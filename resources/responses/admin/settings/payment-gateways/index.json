@@ -103,6 +103,12 @@
             "required": true
           },
           {
+            "key": "config.payer_id",
+            "type": "text",
+            "label": "شناسه پرداخت",
+            "required": false
+          },
+          {
             "key": "config.username",
             "type": "text",
             "label": "نام کاربری",

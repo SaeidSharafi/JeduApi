@@ -10,6 +10,7 @@ return [
         'wallet_topup_enabled'    => 'فعال برای شارژ کیف پول',
         'ims_bank_account_number' => 'شماره حساب بانکی IMS',
         'terminal_id'             => 'شناسه ترمینال',
+        'payer_id'                => 'شناسه پرداخت',
         'username'                => 'نام کاربری',
         'password'                => 'رمز عبور',
         'test_mode'               => 'حالت آزمایشی',

@@ -12,6 +12,7 @@ final class MellatGatewaySettingData extends Data
         public string $terminal_id,
         public string $username,
         public ?string $password,
+        public ?string $payer_id = null,
         public bool $test_mode = false,
     ) {}
 
@@ -24,6 +25,12 @@ final class MellatGatewaySettingData extends Data
                     'type'     => 'text',
                     'label'    => __('payment_gateways.fields.terminal_id'),
                     'required' => true,
+                ],
+                [
+                    'key'      => 'payer_id',
+                    'type'     => 'text',
+                    'label'    => __('payment_gateways.fields.payer_id'),
+                    'required' => false,
                 ],
                 [
                     'key'      => 'username',

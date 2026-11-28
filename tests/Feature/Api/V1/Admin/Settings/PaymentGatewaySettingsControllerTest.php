@@ -82,6 +82,9 @@ describe('index', function (): void {
         // Ensure config keys in Mellat's schema are prefixed with 'config.'
         $terminalIdField = collect($mellat['schema']['credentials'])->firstWhere('key', 'config.terminal_id');
         expect($terminalIdField)->not->toBeNull();
+
+        $payerIdField = collect($mellat['schema']['credentials'])->firstWhere('key', 'config.payer_id');
+        expect($payerIdField)->not->toBeNull();
     });
 
     it('exposes wallet_topup_enabled as a boolean general field for every gateway', function (): void {
@@ -273,6 +276,7 @@ describe('update success', function (): void {
                 'terminal_id' => '999888',
                 'username'    => 'mellat_user',
                 'password'    => 'supersecret',
+                'payer_id'    => '7001',
                 'test_mode'   => true,
             ],
         ];
@@ -291,6 +295,7 @@ describe('update success', function (): void {
         $response->assertOk()
             ->assertJsonPath('data.label', 'Mellat Bank Gateway')
             ->assertJsonPath('data.config.terminal_id', '999888')
+            ->assertJsonPath('data.config.payer_id', '7001')
             ->assertJsonPath('data.config.test_mode', true);
     });
 

@@ -52,6 +52,9 @@ final class MellatGatewayPaymentProcessor implements PaymentProcessorContract
 
     public function process(Payment $payment): PaymentProcessResultData
     {
+        // Shared terminals use payerId to tell the merchant's services apart in Mellat reports.
+        $payerId = (int) ($this->getConfig('payer_id') ?? 0);
+
         for ($attempt = 1; ; $attempt++) {
             $transaction          = $this->referenceService->generateFor($payment);
             $transactionReference = $transaction->transaction_reference;
@@ -73,7 +76,7 @@ final class MellatGatewayPaymentProcessor implements PaymentProcessorContract
                 'localTime'      => date('His'),
                 'additionalData' => '',
                 'callBackUrl'    => $callbackUrl,
-                'payerId'        => 0,
+                'payerId'        => $payerId,
             ];
 
             try {

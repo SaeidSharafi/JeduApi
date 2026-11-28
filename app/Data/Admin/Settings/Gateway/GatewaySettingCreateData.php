@@ -181,8 +181,8 @@ final class GatewaySettingCreateData extends Data
                 'example'     => '1234567890',
             ],
             'config' => [
-                'description' => 'Provider-specific settings, keyed by the route gateway. For example `mellat` accepts `terminal_id`, `username`, `password` and `test_mode`; `digipay` accepts `client_id`, `client_secret`, `username`, `password` and `sandbox_mode`.',
-                'example'     => ['terminal_id' => '123456', 'username' => 'merchant', 'password' => null, 'test_mode' => false],
+                'description' => 'Provider-specific settings, keyed by the route gateway. For example `mellat` accepts `terminal_id`, `payer_id`, `username`, `password` and `test_mode`; `digipay` accepts `client_id`, `client_secret`, `username`, `password` and `sandbox_mode`.',
+                'example'     => ['terminal_id' => '123456', 'payer_id' => '1001', 'username' => 'merchant', 'password' => null, 'test_mode' => false],
             ],
         ];
     }

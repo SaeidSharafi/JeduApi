@@ -106,6 +106,7 @@ final class PaymentGatewaySettingsController extends Controller
      * ### Gateway: `mellat`
      * - `config`:
      *   - `terminal_id` (string, required): Terminal ID provided by Mellat bank.
+     *   - `payer_id` (string, optional): Payer identifier sent to Mellat. On a terminal shared by several services it distinguishes this service in the bank's reports. Default: `0`.
      *   - `username` (string, required): Mellat merchant username.
      *   - `password` (string, required on first save / nullable on update): Mellat merchant password. **Encrypted at rest.** Omit or send `null` to keep existing.
      *   - `test_mode` (boolean, optional): Enable test/sandbox mode. Default: `false`.

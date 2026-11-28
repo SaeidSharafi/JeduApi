@@ -10,6 +10,7 @@ return [
         'wallet_topup_enabled'    => 'Enabled for wallet top-up',
         'ims_bank_account_number' => 'IMS Bank Account Number',
         'terminal_id'             => 'Terminal ID',
+        'payer_id'                => 'Payer ID',
         'username'                => 'Username',
         'password'                => 'Password',
         'test_mode'               => 'Test Mode',

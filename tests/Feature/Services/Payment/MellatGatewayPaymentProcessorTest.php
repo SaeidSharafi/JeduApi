@@ -75,7 +75,8 @@ describe('MellatGatewayPaymentProcessor', function (): void {
             ->once()
             ->with(Mockery::on(function (array $payload) use ($amount): bool {
                 // orderId now uses generated transaction reference, so we only assert amount
-                return $payload['amount'] === $amount
+                return $payload['amount']  === $amount
+                    && $payload['payerId'] === 0
                     && is_string($payload['orderId'])
                     && ctype_digit($payload['orderId'])
                     && (int) $payload['orderId'] > 0;
@@ -91,6 +92,28 @@ describe('MellatGatewayPaymentProcessor', function (): void {
             ->and($result->redirect_data)->toBe(['RefId' => $refId])
             ->and($result->payment->status)->toBe(PaymentStatusEnum::PENDING)
             ->and($result->payment->transactions()->count())->toBe(1);
+    });
+
+    it('sends the configured payer id to Mellat', function (): void {
+        config()->set('payments.mellat.config.payer_id', '7001');
+
+        $payment = Payment::factory()->create([
+            'amount' => 100_000,
+            'method' => PaymentMethodEnum::MELLAT_GATEWAY,
+            'status' => PaymentStatusEnum::PENDING,
+        ]);
+        $soapClient = Mockery::mock(SoapClient::class);
+        $soapClient->shouldReceive('bpPayRequest')
+            ->once()
+            ->with(Mockery::on(fn (array $payload): bool => $payload['payerId'] === 7001))
+            ->andReturn((object) ['return' => '0,REF-PAYER']);
+        $factory = Mockery::mock(SoapClientFactory::class);
+        $factory->shouldReceive('create')->once()->andReturn($soapClient);
+        $processor = new MellatGatewayPaymentProcessor($factory, app(PaymentTransactionReferenceService::class), app(SettingsService::class));
+
+        $result = $processor->process($payment);
+
+        expect($result->redirect_data)->toBe(['RefId' => 'REF-PAYER']);
     });
 
     it('uses a fresh reference after Mellat rejects a duplicate', function (): void {

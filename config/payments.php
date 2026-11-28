@@ -42,6 +42,7 @@ return [
             'https://sandbox.banktest.ir/mellat/bpm.shaparak.ir/pgwchannel/startpay.mellat'),
         'config' => [
             'terminal_id' => env('MELLAT_TERMINAL_ID'),
+            'payer_id'    => env('MELLAT_PAYER_ID', 0),
             'username'    => env('MELLAT_USERNAME'),
             'password'    => env('MELLAT_PASSWORD'),
             'test_mode'   => env('MELLAT_TEST_MODE', false),
