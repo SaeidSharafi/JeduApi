@@ -60,10 +60,10 @@ task('search:rebuild', function () {
  * This environment's full-text search engine, stated as fact rather than inferred.
  *
  * The engine is a stored setting, but a deploy cannot rely on the row surviving:
- * `migrate-fresh` (used while this project is in development) removes it, and the
- * migrations that once created the PGroonga indexes will never run again on a live
- * database. Passing the engine explicitly makes this task the one place that establishes
- * it, and it is idempotent — a deploy that changes nothing performs no DDL.
+ * an explicit `-o migrate-fresh=true` deploy removes it, and the migrations that
+ * once created the PGroonga indexes never run again on a live database. Passing
+ * the engine explicitly makes this task the one place that establishes it, and
+ * it is idempotent — a deploy that changes nothing performs no DDL.
  */
 task('search:engine', function () {
     run('cd {{release_path}} && {{php_binary}} artisan pgroonga:engine typesense');
