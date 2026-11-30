@@ -21,11 +21,12 @@ final class SmsLog extends Model
     protected function casts(): array
     {
         return [
-            'data'       => 'array',
-            'to'         => 'array',
-            'sent_at'    => 'datetime',
-            'created_at' => 'datetime',
-            'updated_at' => 'datetime',
+            'data'         => 'array',
+            'to'           => 'array',
+            'sent_at'      => 'datetime',
+            'delivered_at' => 'datetime',
+            'created_at'   => 'datetime',
+            'updated_at'   => 'datetime',
         ];
     }
 }
