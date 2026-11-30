@@ -47,9 +47,12 @@ return [
     'disks' => [
 
         'local' => [
-            'driver'     => 'local',
-            'root'       => storage_path('app/private'),
-            'serve'      => true,
+            'driver' => 'local',
+            'root'   => storage_path('app/private'),
+            // Served through controllers (paid downloads, private files), so the
+            // framework's signed /storage route is disabled: that path belongs
+            // to PublicMediaController and the public disk.
+            'serve'      => false,
             'visibility' => 'private',
             'throw'      => false,
             'report'     => false,
@@ -79,9 +82,12 @@ return [
         // AWS_PUBLIC_BUCKET is optional for providers that need a dedicated
         // public bucket instead of a prefix policy.
         's3-public' => [
-            'root'       => env('AWS_PUBLIC_PREFIX', 'public'),
-            'bucket'     => env('AWS_PUBLIC_BUCKET', env('AWS_BUCKET')),
-            'url'        => env('AWS_PUBLIC_URL', env('AWS_URL')),
+            'root'   => env('AWS_PUBLIC_PREFIX', 'public'),
+            'bucket' => env('AWS_PUBLIC_BUCKET', env('AWS_BUCKET')),
+            // Same-origin: the storefront and the admin panel address public
+            // files through /storage, which PublicMediaController serves from
+            // this disk, so no object-storage host is baked into a build.
+            'url'        => env('AWS_PUBLIC_URL') ?: mb_rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
         ] + $s3,
 

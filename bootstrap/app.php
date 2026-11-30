@@ -97,6 +97,12 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
+            // Public media on a stable, origin-independent path. No session or
+            // API middleware: the storefront fetches these on every image miss.
+            Route::get('/storage/{path}', App\Http\Controllers\PublicMediaController::class)
+                ->where('path', '.*')
+                ->name('public-media');
+
             Route::middleware('api')
                 ->prefix('api/v1')
                 ->name('api.v1.')
