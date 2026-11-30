@@ -144,6 +144,13 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        // Test runs use this channel so negative-path tests do not append to the
+        // development log files. Explicit channels are silenced by LOG_LEVEL=emergency.
+        'testing' => [
+            'driver'  => 'monolog',
+            'handler' => NullHandler::class,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],
