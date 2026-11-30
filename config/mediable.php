@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+$publicDisk  = env('MEDIABLE_DEFAULT_DISK', env('APP_ENV') === 'e2e' ? 'e2e' : 'public');
+$privateDisk = env('MEDIABLE_PRIVATE_DISK', 'local');
+
+if (! in_array($publicDisk, ['public', 'e2e', 's3-public'], true)
+    || ! in_array($privateDisk, ['local', 's3-private'], true)) {
+    throw new InvalidArgumentException('Media storage must use separate public and private disks.');
+}
+
 return [
     /*
      * The database connection name to use
@@ -25,7 +33,9 @@ return [
     /*
      * Filesystem disk to use if none is specified
      */
-    'default_disk' => env('MEDIABLE_DEFAULT_DISK', env('APP_ENV') === 'e2e' ? 'e2e' : 'public'),
+    'default_disk' => $publicDisk,
+
+    'private_disk' => $privateDisk,
 
     /*
      * Filesystems that can be used for media storage
@@ -36,6 +46,9 @@ return [
         'public',
         'local',
         'e2e',
+        's3',
+        's3-public',
+        's3-private',
     ],
 
     /*

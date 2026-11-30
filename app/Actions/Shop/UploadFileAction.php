@@ -12,8 +12,13 @@ final class UploadFileAction
 {
     public function handle(UploadedFile $file, bool $isPublic = true): Media
     {
-        return MediaUploader::fromSource($file)
-            ->toDisk($isPublic ? config('mediable.default_disk', 'public') : 'local')
+        $uploader = MediaUploader::fromSource($file);
+        if (! $isPublic) {
+            $uploader->makePrivate();
+        }
+
+        return $uploader
+            ->toDisk($isPublic ? config('mediable.default_disk', 'public') : config('mediable.private_disk', 'local'))
             ->toDirectory('forms/attachments')
             ->onDuplicateIncrement()
             ->upload();

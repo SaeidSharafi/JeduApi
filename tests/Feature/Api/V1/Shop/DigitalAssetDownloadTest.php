@@ -65,6 +65,22 @@ it('streams file for owner with active enrollment and attached main media', func
     ]))->assertOk();
 });
 
+it('redirects an enrolled buyer to a temporary URL for a named S3 disk', function (): void {
+    $disk = Storage::fake('s3-private');
+    $disk->buildTemporaryUrlsUsing(fn (): string => 'https://objects.example.com/signed-download');
+    $media = Plank\Mediable\Facades\MediaUploader::fromSource(Illuminate\Http\UploadedFile::fake()->image('download.jpg'))
+        ->toDisk('s3-private')->makePrivate()->upload();
+    $digitalAsset = DigitalAsset::factory()->create();
+    $digitalAsset->attachMedia($media, MediaTagEnum::MAIN->value);
+    $enrollment = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
+    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+
+    $this->get(route('api.v1.shop.student.digital-assets.download', [
+        'enrollment'   => $enrollment->uuid,
+        'digitalAsset' => $digitalAsset->uuid,
+    ]))->assertRedirect('https://objects.example.com/signed-download');
+});
+
 it('returns 404 when no downloadable media file exists for digital asset', function (): void {
     $digitalAsset = DigitalAsset::factory()->create(); // no media attached
     $enrollment   = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);

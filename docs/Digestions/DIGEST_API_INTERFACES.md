@@ -516,13 +516,13 @@ Order routes use plural form: `/api/v1/admin/orders`, `/api/v1/admin/orders/prev
 - `__invoke(MediaUploadData $request)`: **Route:** `POST /api/v1/admin/media/upload` - **Request DTO:** MediaUploadData - **Response DTO:** MediaData
 
 #### ViewMediaController (`app/Http/Controllers/Api/Admin/FileManagement/ViewMediaController.php`)
-- `__invoke(Media $media)`: **Route:** `GET /api/v1/admin/media/{media}` - **Response:** Media file stream
+- `__invoke(Media $media)`: **Route:** `GET /api/v1/admin/media/{media}` - **Response:** `MediaData` metadata. Private-disk media returns 404 on this route.
 
 #### UploadPrivateController (`app/Http/Controllers/Api/Admin/FileManagement/UploadPrivateController.php`)
-- `__invoke(PrivateFileUploadData $request)`: **Route:** `POST /api/v1/admin/private-file/upload` - **Request DTO:** PrivateFileUploadData - **Response DTO:** PrivateFileData
+- `__invoke(PrivateFileUploadData $request)`: **Route:** `POST /api/v1/admin/private-file/upload` - **Request:** multipart `file` and optional `alt` - **Response DTO:** `MediaData` with the authenticated admin download URL; no storage URL.
 
 #### ViewPrivateFileController (`app/Http/Controllers/Api/Admin/FileManagement/ViewPrivateFileController.php`)
-- `__invoke(PrivateFile $file)`: **Route:** `GET /api/v1/admin/private-file/{file}` - **Response:** Private file stream
+- `__invoke(PrivateFile $file)`: **Route:** `GET /api/v1/admin/private-file/{file}` - **Response:** `PrivateFileData` metadata with the authenticated admin download URL.
 
 #### PrivateFileDownloadController (`app/Http/Controllers/Api/Admin/PrivateFileDownloadController.php`)
 - `__invoke(PrivateFile $file)`: **Route:** `GET /api/v1/admin/private-file/{file}/download` - **Response:** File download
@@ -663,7 +663,7 @@ Every DB-backed select-option endpoint is paginated with Laravel's `paginate()`:
 - `__invoke()`: **Route:** `GET /api/v1/shop/student/digital-assets` - Lists user's enrolled digital assets with download availability.
 
 ##### DigitalAssetDownloadController (`app/Http/Controllers/Api/Shop/Student/DigitalAssetDownloadController.php`)
-- `__invoke(Enrollment $enrollment, DigitalAsset $digitalAsset)`: **Route:** `GET /api/v1/shop/student/digital-assets/{enrollment:uuid}/download/{digitalAsset}` - Generates signed download URL for digital asset file.
+- `__invoke(Enrollment $enrollment, DigitalAsset $digitalAsset)`: **Route:** `GET /api/v1/shop/student/digital-assets/{enrollment:uuid}/download/{digitalAsset}` - Checks ownership, active enrollment, asset association, and that the main file exists. Streams non-S3 files; redirects with HTTP 302 to a signed, expiring URL for files on any disk configured with the S3 driver.
 
 ##### OrderController (`app/Http/Controllers/Api/Shop/Student/OrderController.php`)
 - `index()`: **Route:** `GET /api/v1/shop/student/orders` - Lists authenticated user orders as one ordered `items` list of purchased lines (standalone `type: product` lines and `type: bundle` Bundle entries nesting their physical components and Enrollment/status data), plus payments. **Response DTO:** `OrderData` paginator.

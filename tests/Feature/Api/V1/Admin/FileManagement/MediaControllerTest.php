@@ -56,6 +56,20 @@ describe('Staff MediaController', function (): void {
         Bus::assertDispatched(Plank\Mediable\Jobs\CreateImageVariants::class);
     });
 
+    it('stores public uploads on the selected public disk', function (): void {
+        config(['mediable.default_disk' => 's3-public']);
+        $disk = Storage::fake('s3-public');
+        $this->authorized_user([]);
+
+        $response = $this->postJson(route('api.v1.admin.media.upload'), [
+            'file' => UploadedFile::fake()->image('cover.jpg'),
+        ])->assertCreated();
+
+        $media = Media::findOrFail($response->json('data.id'));
+        expect($media->disk)->toBe('s3-public')
+            ->and($disk->getVisibility($media->getDiskPath()))->toBe('public');
+    });
+
     it('does not dispatch CreateImageVariants job for non-image files', function (): void {
         $this->authorized_user([]);
         $file     = UploadedFile::fake()->create('test-document.pdf', 5000, 'application/pdf');

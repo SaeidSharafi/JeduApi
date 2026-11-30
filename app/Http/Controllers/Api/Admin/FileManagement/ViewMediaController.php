@@ -25,6 +25,10 @@ final class ViewMediaController extends Controller
      */
     public function __invoke(Request $request, Media $media): ApiResponseInterface
     {
+        if (config("filesystems.disks.{$media->disk}.visibility") === 'private') {
+            return apiResponse()->notFound(__('messages.file_not_found'));
+        }
+
         $media->load('variants');
 
         return apiResponse()->success(MediaData::fromModel($media), message: __('messages.media_retrieved'));

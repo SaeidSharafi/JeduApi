@@ -34,7 +34,8 @@ final class MediaData extends Data
     public static function fromModel(Media $media, ?string $tag = null): self
     {
         $thumbnail = null;
-        if ($media->isOriginal()) {
+        $isPrivate = config("filesystems.disks.{$media->disk}.visibility") === 'private';
+        if (! $isPrivate && $media->isOriginal()) {
             if ($media->relationLoaded('variants')) {
                 $thumbnail = $media->findVariant('thumb');
                 $thumbnail = $thumbnail ? ThumbnailData::fromModel($thumbnail) : null;
@@ -44,7 +45,7 @@ final class MediaData extends Data
 
         return new self(
             $media->id,
-            $media->getUrl(),
+            $isPrivate ? route('api.v1.admin.private-upload.download', ['file' => $media->id]) : $media->getUrl(),
             $media->size,
             $media->filename,
             $media->getAttribute('alt'),

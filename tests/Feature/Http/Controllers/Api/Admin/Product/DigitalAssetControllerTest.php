@@ -189,6 +189,23 @@ it('can get single digital asset', function (): void {
         });
 });
 
+it('rejects a publicly stored file as the paid attachment', function (): void {
+    $this->authorized_user([App\Enums\PermissionEnum::FILE_CREATE->value]);
+    $asset    = DigitalAsset::factory()->make();
+    $category = App\Models\Category::factory()->create();
+
+    $this->postJson(route('api.v1.admin.digital-assets.store'), [
+        'short_name'       => $asset->short_name,
+        'full_name'        => $asset->full_name,
+        'slug'             => $asset->slug,
+        'difficulty_level' => $asset->difficulty_level->value,
+        'status'           => $asset->status,
+        'categories'       => [$category->id],
+        'attachments'      => ['main' => $this->cover->id],
+        'media'            => ['cover' => [$this->cover->id]],
+    ])->assertUnprocessable()->assertJsonValidationErrors('attachments.main');
+});
+
 it('can create digital asset', function (): void {
     $this->authorized_user([App\Enums\PermissionEnum::FILE_CREATE->value]);
     $digitalAsset = DigitalAsset::factory()

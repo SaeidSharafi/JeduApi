@@ -2,6 +2,20 @@
 
 declare(strict_types=1);
 
+$s3 = [
+    'driver'                    => 's3',
+    'key'                       => env('AWS_ACCESS_KEY_ID'),
+    'secret'                    => env('AWS_SECRET_ACCESS_KEY'),
+    'region'                    => env('AWS_DEFAULT_REGION'),
+    'bucket'                    => env('AWS_BUCKET'),
+    'url'                       => env('AWS_URL'),
+    'endpoint'                  => env('AWS_ENDPOINT'),
+    'use_path_style_endpoint'   => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
+    'throw'                     => false,
+    'report'                    => false,
+    'temporary_url_expiry_days' => (int) env('TEMPORARY_URL_EXPIRY_DAYS', 7),
+];
+
 return [
 
     /*
@@ -33,11 +47,12 @@ return [
     'disks' => [
 
         'local' => [
-            'driver' => 'local',
-            'root'   => storage_path('app/private'),
-            'serve'  => true,
-            'throw'  => false,
-            'report' => false,
+            'driver'     => 'local',
+            'root'       => storage_path('app/private'),
+            'serve'      => true,
+            'visibility' => 'private',
+            'throw'      => false,
+            'report'     => false,
         ],
 
         'public' => [
@@ -56,19 +71,26 @@ return [
             'report' => true,
         ],
 
-        's3' => [
-            'driver'                    => 's3',
-            'key'                       => env('AWS_ACCESS_KEY_ID'),
-            'secret'                    => env('AWS_SECRET_ACCESS_KEY'),
-            'region'                    => env('AWS_DEFAULT_REGION'),
-            'bucket'                    => env('AWS_BUCKET'),
-            'url'                       => env('AWS_URL'),
-            'endpoint'                  => env('AWS_ENDPOINT'),
-            'use_path_style_endpoint'   => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
-            'throw'                     => false,
-            'report'                    => false,
-            'temporary_url_expiry_days' => (int) env('TEMPORARY_URL_EXPIRY_DAYS', 7),
-        ],
+        's3' => $s3 + ['visibility' => 'private'],
+
+        // Anonymous read comes from a bucket policy scoped to the public prefix
+        // (`Principal: "*"`, resource `arn:aws:s3:::bucket/public/*`), which is
+        // how SeaweedFS exposes public media without exposing private objects.
+        // AWS_PUBLIC_BUCKET is optional for providers that need a dedicated
+        // public bucket instead of a prefix policy.
+        's3-public' => [
+            'root'       => env('AWS_PUBLIC_PREFIX', 'public'),
+            'bucket'     => env('AWS_PUBLIC_BUCKET', env('AWS_BUCKET')),
+            'url'        => env('AWS_PUBLIC_URL', env('AWS_URL')),
+            'visibility' => 'public',
+        ] + $s3,
+
+        's3-private' => [
+            'root'       => env('AWS_PRIVATE_PREFIX', 'private'),
+            'bucket'     => env('AWS_PRIVATE_BUCKET', env('AWS_BUCKET')),
+            'url'        => null,
+            'visibility' => 'private',
+        ] + $s3,
 
     ],
 

@@ -21,6 +21,7 @@
         "laravel/sanctum": "^4.0",
         "laravel/scout": "^10.19",
         "laravel/tinker": "^2.10.1",
+        "league/flysystem-aws-s3-v3": "^3.0",
         "maatwebsite/excel": "^4.0",
         "nunomaduro/essentials": "@dev",
         "phpoffice/phpspreadsheet": "^5.9",

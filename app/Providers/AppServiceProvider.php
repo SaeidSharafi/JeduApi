@@ -140,7 +140,8 @@ final class AppServiceProvider extends ServiceProvider
                     config('mediable.image_variants.thumb.height')
                 );
             })
-                ->toDestination(config('mediable.default_disk', 'public'), 'thumb')
+                ->toDirectory('thumb')
+                ->matchOriginalVisibility()
                 ->optimize()->outputWebpFormat(),
         );
         // @codeCoverageIgnoreEnd

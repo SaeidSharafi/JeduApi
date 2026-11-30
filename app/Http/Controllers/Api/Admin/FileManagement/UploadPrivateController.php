@@ -39,7 +39,8 @@ final class UploadPrivateController extends Controller
         $fileUpload = $request->file('file');
         $alt        = (string) $request->string('alt');
         $file       = MediaUploader::fromSource($fileUpload)
-            ->toDisk('local')
+            ->toDisk(config('mediable.private_disk', 'local'))
+            ->makePrivate()
             ->withAltAttribute($alt)
             ->onDuplicateIncrement()
             ->upload();

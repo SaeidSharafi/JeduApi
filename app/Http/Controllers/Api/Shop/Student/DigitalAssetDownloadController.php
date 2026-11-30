@@ -86,8 +86,8 @@ final class DigitalAssetDownloadController extends Controller
             return apiResponse()->notFound(__('messages.file.storage_not_found'));
         }
 
-        if ($media->disk === 's3') {
-            $expiryDays = (int) config('filesystems.disks.s3.temporary_url_expiry_days', 7);
+        if (config("filesystems.disks.{$media->disk}.driver") === 's3') {
+            $expiryDays = (int) config("filesystems.disks.{$media->disk}.temporary_url_expiry_days", 7);
             $expiryDays = max(1, min($expiryDays, 7));
             $expiresAt  = now()->addDays($expiryDays);
 

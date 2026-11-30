@@ -54,6 +54,23 @@ describe('Admin Private File', function (): void {
                     ->etc();
             });
     });
+    it('stores private uploads on the selected disk without exposing an object URL', function (): void {
+        config(['mediable.private_disk' => 's3-private']);
+        $disk = Storage::fake('s3-private');
+        $this->authorized_user([App\Enums\PermissionEnum::FILE_VIEW_ANY->value]);
+
+        $response = $this->postJson(route('api.v1.admin.private-upload.upload'), [
+            'file' => UploadedFile::fake()->image('private.jpg'),
+        ])->assertCreated();
+
+        $file = Media::findOrFail($response->json('data.id'));
+        expect($file->disk)->toBe('s3-private')
+            ->and($disk->getVisibility($file->getDiskPath()))->toBe('private');
+        $response->assertJsonPath('data.url', route('api.v1.admin.private-upload.download', ['file' => $file->id]));
+        $this->getJson(route('api.v1.admin.media.view', ['media' => $file->id]))->assertNotFound();
+        $this->get(route('api.v1.admin.private-upload.download', ['file' => $file->id]))->assertDownload();
+    });
+
     it('can download a private file', function (): void {
         $file = MediaUploader::fromSource(UploadedFile::fake()->image('course.jpg'))
             ->toDisk('local')

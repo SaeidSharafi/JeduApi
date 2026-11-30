@@ -67,6 +67,11 @@ final class CreateDigitalAssetData extends Data
     public static function rules(): array
     {
 
+        $privateDisks = array_filter(
+            config('mediable.allowed_disks'),
+            fn (string $disk): bool => config("filesystems.disks.{$disk}.visibility") === 'private',
+        );
+
         return array_merge(
             [
                 'short_name' => ['required', 'string', 'max:100'],
@@ -103,7 +108,7 @@ final class CreateDigitalAssetData extends Data
                 'categories'          => ['required', 'array'],
                 'categories.*'        => ['required', 'integer', 'exists:categories,id'],
                 'attachments'         => ['array'],
-                'attachments.main'    => ['required', 'integer', 'exists:media,id'],
+                'attachments.main'    => ['required', 'integer', Rule::exists('media', 'id')->whereIn('disk', $privateDisks)],
                 'attachments.preview' => ['nullable', 'integer', 'exists:media,id'],
                 'media'               => ['required', 'array'],
                 'media.gallery'       => ['nullable', 'array'],
