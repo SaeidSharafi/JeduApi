@@ -22,27 +22,51 @@ use Throwable;
 final class DownloadFileLibrary
 {
     /**
-     * Page through the library, newest first.
+     * Browse one folder level, newest files first.
      *
-     * @return array{files: list<Entry>, next_cursor: ?string, total: int, truncated: bool}
+     * A search term switches to a recursive lookup inside the current folder so
+     * an operator can jump straight to a known file; folders are only returned
+     * when not searching.
+     *
+     * @return array{files: list<Entry>, folders: list<array{name: string, path: string}>, breadcrumbs: list<array{name: string, path: string}>, folder: string, next_cursor: ?string, total: int, truncated: bool}
      */
-    public function files(?string $search = null, ?string $cursor = null, ?int $perPage = null): array
+    public function browse(?string $folder = null, ?string $search = null, ?string $cursor = null, ?int $perPage = null): array
     {
         $disk      = $this->disk();
         $root      = $this->root();
+        $folder    = $this->normalizeFolder($folder);
+        $full      = $this->absoluteFolder($folder);
         $perPage   = $this->pageSize($perPage);
         $blocked   = $this->blockedExtensions();
+        $needle    = filled($search) ? mb_strtolower(mb_trim((string) $search)) : null;
         $entries   = [];
+        $folders   = [];
         $truncated = false;
 
-        foreach ($disk->listContents($root, true) as $item) {
-            if (! $item->isFile()) {
+        if ($full !== '' && ! $disk->directoryExists($full)) {
+            throw ValidationException::withMessages([
+                'folder' => __('messages.digital_asset.library_folder_missing'),
+            ]);
+        }
+
+        foreach ($disk->listContents($full, $needle !== null) as $item) {
+            $path = $this->relativePath($item->path(), $root);
+
+            if ($path === null || $path === $folder) {
                 continue;
             }
 
-            $path = $this->relativePath($item->path(), $root);
+            $relative = $folder === '' ? $path : mb_substr($path, mb_strlen($folder) + 1);
 
-            if ($path === null || ! $this->isListablePath($path)) {
+            if ($item->isDir()) {
+                if ($needle === null && $this->isListablePath($relative)) {
+                    $folders[] = ['name' => basename($relative), 'path' => $path];
+                }
+
+                continue;
+            }
+
+            if (! $this->isListablePath($relative)) {
                 continue;
             }
 
@@ -58,6 +82,10 @@ final class DownloadFileLibrary
                 continue;
             }
 
+            if ($needle !== null && mb_strpos(mb_strtolower($path), $needle) === false) {
+                continue;
+            }
+
             $entries[] = [
                 'path'        => $path,
                 'name'        => basename($path),
@@ -67,14 +95,7 @@ final class DownloadFileLibrary
             ];
         }
 
-        if (filled($search)) {
-            $needle  = mb_strtolower(mb_trim((string) $search));
-            $entries = array_values(array_filter(
-                $entries,
-                static fn (array $entry): bool => mb_strpos(mb_strtolower($entry['path']), $needle) !== false
-            ));
-        }
-
+        usort($folders, static fn (array $left, array $right): int => strcmp(mb_strtolower($left['path']), mb_strtolower($right['path'])));
         usort($entries, static fn (array $left, array $right): int => [$right['modified_at'], $left['path']] <=> [$left['modified_at'], $right['path']]);
 
         $entries = $this->afterCursor($entries, $cursor);
@@ -85,6 +106,9 @@ final class DownloadFileLibrary
 
         return [
             'files'       => $page,
+            'folders'     => $folders,
+            'breadcrumbs' => $this->breadcrumbs($folder),
+            'folder'      => $folder,
             'next_cursor' => $hasMore && $last !== false ? $this->encodeCursor($last) : null,
             'total'       => $total,
             'truncated'   => $truncated,
@@ -137,6 +161,62 @@ final class DownloadFileLibrary
     public function root(): string
     {
         return mb_trim((string) config('digital_asset.download_library.path', ''), '/');
+    }
+
+    /**
+     * @return list<array{name: string, path: string}>
+     */
+    private function breadcrumbs(string $folder): array
+    {
+        if ($folder === '') {
+            return [];
+        }
+
+        $crumbs = [];
+        $path   = '';
+
+        foreach (explode('/', $folder) as $segment) {
+            $path     = $path === '' ? $segment : $path.'/'.$segment;
+            $crumbs[] = ['name' => $segment, 'path' => $path];
+        }
+
+        return $crumbs;
+    }
+
+    private function normalizeFolder(?string $folder): string
+    {
+        $folder = mb_trim((string) $folder, "/ \t\n\r\0\x0B");
+
+        if ($folder === '') {
+            return '';
+        }
+
+        if (str_contains($folder, '\\') || str_contains($folder, "\0") || str_starts_with($folder, '/')) {
+            $this->rejectPath();
+        }
+
+        foreach (explode('/', $folder) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..' || str_starts_with($segment, '.')) {
+                $this->rejectPath();
+            }
+
+            if (in_array($segment, $this->ignoredNames(), true)) {
+                $this->rejectPath();
+            }
+        }
+
+        return $folder;
+    }
+
+    private function absoluteFolder(string $folder): string
+    {
+        $root = $this->root();
+
+        if ($folder === '') {
+            return $root;
+        }
+
+        return $root === '' ? $folder : $root.'/'.$folder;
     }
 
     private function disk(): FilesystemAdapter

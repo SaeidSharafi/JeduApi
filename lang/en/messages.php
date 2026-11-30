@@ -380,6 +380,7 @@ return [
         'library_disk_not_private' => 'The download library must use a private disk.',
         'library_path_invalid'     => 'That download path is not allowed.',
         'library_file_missing'     => 'That download file no longer exists.',
+        'library_folder_missing'   => 'That download folder does not exist.',
         'library_file_too_large'   => 'That download file is too large to attach.',
         'library_cursor_invalid'   => 'The pagination cursor is invalid.',
         'library_file_registered'  => 'Download file registered successfully.',

@@ -43,7 +43,7 @@ describe('listing staged downloads', function (): void {
             ->assertForbidden();
     });
 
-    it('lists private files recursively with their size and modified time', function (): void {
+    it('browses the root folder with files and subfolders', function (): void {
         putDownload('jamohtava/products/3166/download-1.jpg', 'jpeg-bytes');
         putDownload('top-level.zip', 'zip-bytes');
         $this->authorized_user([PermissionEnum::FILE_VIEW_ANY->value]);
@@ -51,8 +51,10 @@ describe('listing staged downloads', function (): void {
         $response = $this->getJson(route('api.v1.admin.digital-assets.download-files.index'))
             ->assertOk();
 
-        expect(collect($response->json('data'))->pluck('path')->all())
-            ->toEqualCanonicalizing(['jamohtava/products/3166/download-1.jpg', 'top-level.zip']);
+        expect(collect($response->json('data'))->pluck('path')->all())->toBe(['top-level.zip'])
+            ->and(collect($response->json('metadata.folders'))->pluck('path')->all())->toBe(['jamohtava'])
+            ->and($response->json('metadata.folder'))->toBe('')
+            ->and($response->json('metadata.breadcrumbs'))->toBe([]);
 
         $file = collect($response->json('data'))->firstWhere('path', 'top-level.zip');
         expect($file['name'])->toBe('top-level.zip')
@@ -61,6 +63,40 @@ describe('listing staged downloads', function (): void {
             ->and($file['modified_at'])->not->toBeEmpty();
     });
 
+    it('lists one folder level with breadcrumbs', function (): void {
+        putDownload('jamohtava/products/3166/download-1.jpg', 'jpeg-bytes');
+        putDownload('jamohtava/products/3166/gallery-1.jpg', 'jpeg-bytes');
+        $this->authorized_user([PermissionEnum::FILE_VIEW_ANY->value]);
+
+        $products = $this->getJson(route('api.v1.admin.digital-assets.download-files.index', ['folder' => 'jamohtava/products']))
+            ->assertOk();
+
+        expect($products->json('metadata.folders'))->toBe([['name' => '3166', 'path' => 'jamohtava/products/3166']])
+            ->and($products->json('data'))->toBe([])
+            ->and(collect($products->json('metadata.breadcrumbs'))->pluck('path')->all())
+            ->toBe(['jamohtava', 'jamohtava/products']);
+
+        $files = $this->getJson(route('api.v1.admin.digital-assets.download-files.index', ['folder' => 'jamohtava/products/3166']))
+            ->assertOk();
+
+        expect(collect($files->json('data'))->pluck('name')->sort()->values()->all())
+            ->toBe(['download-1.jpg', 'gallery-1.jpg'])
+            ->and($files->json('metadata.folders'))->toBe([]);
+    });
+
+    it('rejects an unknown or unsafe folder', function (string $folder): void {
+        $this->authorized_user([PermissionEnum::FILE_VIEW_ANY->value]);
+
+        $this->getJson(route('api.v1.admin.digital-assets.download-files.index', ['folder' => $folder]))
+            ->assertUnprocessable();
+    })->with([
+        'missing'    => 'does/not/exist',
+        'traversal'  => '../etc',
+        'dot'        => 'jamohtava/./products',
+        'backslash'  => 'jamohtava\\products',
+        'ignored'    => 'imports',
+    ]);
+
     it('ignores internal directories, dotfiles and dot-directories', function (): void {
         putDownload('imports/sheet.csv');
         putDownload('.hidden.zip');
@@ -68,11 +104,14 @@ describe('listing staged downloads', function (): void {
         putDownload('keep/report.zip');
         $this->authorized_user([PermissionEnum::FILE_VIEW_ANY->value]);
 
-        $paths = collect(
-            $this->getJson(route('api.v1.admin.digital-assets.download-files.index'))->json('data')
-        )->pluck('path')->all();
+        $root = $this->getJson(route('api.v1.admin.digital-assets.download-files.index'))->assertOk();
 
-        expect($paths)->toBe(['keep/report.zip']);
+        expect(collect($root->json('metadata.folders'))->pluck('path')->all())->toBe(['keep'])
+            ->and($root->json('data'))->toBe([]);
+
+        $keep = $this->getJson(route('api.v1.admin.digital-assets.download-files.index', ['folder' => 'keep']))->assertOk();
+
+        expect(collect($keep->json('data'))->pluck('path')->all())->toBe(['keep/report.zip']);
     });
 
     it('filters by a search term', function (): void {

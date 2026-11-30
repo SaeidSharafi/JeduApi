@@ -462,6 +462,7 @@ return [
         'library_disk_not_private' => 'کتابخانه دانلود باید روی دیسک خصوصی باشد.',
         'library_path_invalid'     => 'مسیر فایل انتخابی مجاز نیست.',
         'library_file_missing'     => 'فایل دانلود انتخاب‌شده دیگر وجود ندارد.',
+        'library_folder_missing'   => 'پوشه دانلود انتخاب‌شده وجود ندارد.',
         'library_file_too_large'   => 'حجم فایل دانلود برای پیوست بیش از حد مجاز است.',
         'library_cursor_invalid'   => 'نشانگر صفحه‌بندی معتبر نیست.',
         'library_file_registered'  => 'فایل دانلود با موفقیت ثبت شد.',
