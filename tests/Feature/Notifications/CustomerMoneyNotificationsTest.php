@@ -34,7 +34,7 @@ beforeEach(function (): void {
     Http::fake(['api2.ippanel.com/*' => Http::response(['data' => ['message_id' => 'm-1']], 200)]);
 });
 
-function paidOrder(PaymentMethodEnum $method = PaymentMethodEnum::MELLAT_GATEWAY, int $amount = 250_000): array
+function notificationPaidOrder(PaymentMethodEnum $method = PaymentMethodEnum::MELLAT_GATEWAY, int $amount = 250_000): array
 {
     $user    = User::factory()->create(['phone' => '09123456789']);
     $order   = Order::factory()->create(['customer_id' => $user->id, 'status' => OrderStatusEnum::PENDING]);
@@ -51,7 +51,7 @@ function paidOrder(PaymentMethodEnum $method = PaymentMethodEnum::MELLAT_GATEWAY
 }
 
 it('notifies the customer of an online payment and dedupes a replay', function (): void {
-    [$user, $order, $payment] = paidOrder();
+    [$user, $order, $payment] = notificationPaidOrder();
 
     PaymentCompletedEvent::dispatch($payment);
     PaymentCompletedEvent::dispatch($payment);
@@ -63,7 +63,7 @@ it('notifies the customer of an online payment and dedupes a replay', function (
 });
 
 it('never sends a payment sms for bank transfer or a zero amount', function (PaymentMethodEnum $method, int $amount): void {
-    [$user, , $payment] = paidOrder($method, $amount);
+    [$user, , $payment] = notificationPaidOrder($method, $amount);
 
     PaymentCompletedEvent::dispatch($payment);
 
@@ -75,7 +75,7 @@ it('never sends a payment sms for bank transfer or a zero amount', function (Pay
 ]);
 
 it('notifies the customer when the order completes, once per order', function (): void {
-    [$user, $order] = paidOrder();
+    [$user, $order] = notificationPaidOrder();
 
     $order->update(['status' => OrderStatusEnum::COMPLETED]);
 
@@ -88,7 +88,7 @@ it('notifies the customer when the order completes, once per order', function ()
 });
 
 it('records a failed payment in-app only', function (): void {
-    [$user, $order, $payment] = paidOrder();
+    [$user, $order, $payment] = notificationPaidOrder();
 
     PaymentTransaction::factory()->create([
         'payment_id'   => $payment->id,
@@ -103,7 +103,7 @@ it('records a failed payment in-app only', function (): void {
 });
 
 it('notifies the customer when a refund is opened', function (): void {
-    [$user, $order] = paidOrder();
+    [$user, $order] = notificationPaidOrder();
 
     Refund::factory()->create([
         'order_id' => $order->id,

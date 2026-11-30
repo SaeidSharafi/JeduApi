@@ -32,7 +32,7 @@ beforeEach(function (): void {
     Http::fake(['api2.ippanel.com/*' => Http::response(['data' => ['message_id' => 'm-1']], 200)]);
 });
 
-function customerOrder(): array
+function notificationCustomerOrder(): array
 {
     $user  = User::factory()->create(['phone' => '09123456789']);
     $order = Order::factory()->create(['customer_id' => $user->id]);
@@ -41,7 +41,7 @@ function customerOrder(): array
 }
 
 it('records an in-app order-placed notification', function (): void {
-    [$user, $order] = customerOrder();
+    [$user, $order] = notificationCustomerOrder();
 
     OrderPlacedEvent::dispatch($order);
 
@@ -50,7 +50,7 @@ it('records an in-app order-placed notification', function (): void {
 });
 
 it('notifies ready access in-app and once per order by sms', function (): void {
-    [$user, $order] = customerOrder();
+    [$user, $order] = notificationCustomerOrder();
 
     $first = Enrollment::factory()->create([
         'order_id'            => $order->id,
@@ -76,7 +76,7 @@ it('notifies ready access in-app and once per order by sms', function (): void {
 });
 
 it('notifies a wallet top-up in-app and by sms', function (): void {
-    [$user, $order] = customerOrder();
+    [$user, $order] = notificationCustomerOrder();
 
     $payment = Payment::factory()->create([
         'order_id'    => null,
@@ -93,7 +93,7 @@ it('notifies a wallet top-up in-app and by sms', function (): void {
 });
 
 it('notifies a shop-side cancellation once', function (): void {
-    [$user, $order] = customerOrder();
+    [$user, $order] = notificationCustomerOrder();
 
     $order->update([
         'status'           => OrderStatusEnum::CANCELLED,
@@ -108,7 +108,7 @@ it('notifies a shop-side cancellation once', function (): void {
 });
 
 it('warns before access ends, once per window', function (): void {
-    [$user, $order] = customerOrder();
+    [$user, $order] = notificationCustomerOrder();
 
     Enrollment::factory()->create([
         'order_id'          => $order->id,
