@@ -18,6 +18,7 @@ use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentPurposeEnum;
 use App\Enums\Product\BundleUnavailableReasonEnum;
 use App\Enums\Product\ProductableEnum;
+use App\Events\OrderPlacedEvent;
 use App\Exceptions\ShopPaymentProcessingException;
 use App\Models\Cart;
 use App\Models\CartItem;
@@ -100,6 +101,8 @@ final readonly class CreateOrderFromCartAction
 
             return [$order, $payment];
         });
+
+        OrderPlacedEvent::dispatch($order);
 
         return $this->processPayment($order, $checkoutData, $paymentMethod, $payment, $user);
     }

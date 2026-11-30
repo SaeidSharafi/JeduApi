@@ -47,7 +47,9 @@ describe('index', function (): void {
             'general' => [
                 ['key' => 'enabled', 'type' => 'boolean', 'label' => 'فعال', 'required' => true],
                 ['key' => 'label', 'type' => 'text', 'label' => 'عنوان', 'required' => true],
-                ['key' => 'from', 'type' => 'text', 'label' => 'شماره فرستنده', 'required' => true],
+                ['key' => 'from', 'type' => 'text', 'label' => 'شماره فرستنده پیش‌فرض', 'required' => true],
+                ['key' => 'pattern_from', 'type' => 'text', 'label' => 'شماره فرستنده پیامک پترن (خط خدماتی)', 'required' => false],
+                ['key' => 'text_from', 'type' => 'text', 'label' => 'شماره فرستنده پیامک متنی/انبوه', 'required' => false],
             ],
             'credentials' => [
                 ['key' => 'api_key', 'type' => 'password', 'label' => 'کلید API', 'required' => true, 'sensitive' => true],

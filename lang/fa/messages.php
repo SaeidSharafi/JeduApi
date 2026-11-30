@@ -115,6 +115,58 @@ return [
         'wallet_gift_allocated' => [
             'title'   => 'واریز هدیه به کیف پول',
             'message' => 'هدیه‌ای به مبلغ :amount ریال از کمپین :campaign به کیف پول شما اضافه شد.',
+            'sms'     => 'هدیه‌ای به مبلغ :amount ریال از کمپین :campaign به کیف پول شما اضافه شد.',
+        ],
+        'payment_received' => [
+            'title'           => 'دریافت پرداخت سفارش',
+            'message'         => 'پرداخت سفارش #:order_id به مبلغ :amount ریال با موفقیت ثبت شد.',
+            'message_partial' => 'پیش‌پرداخت سفارش #:order_id به مبلغ :amount ریال دریافت شد. مبلغ باقی‌مانده: :remaining ریال.',
+            'sms'             => 'پرداخت شما برای سفارش #:order_id به مبلغ :amount ریال دریافت شد.',
+        ],
+        'order_completed' => [
+            'title'   => 'تأیید سفارش',
+            'message' => 'سفارش #:order_id تأیید و تکمیل شد.',
+            'sms'     => 'سفارش #:order_id شما تأیید شد.',
+        ],
+        'payment_failed' => [
+            'title'   => 'پرداخت ناموفق',
+            'message' => 'پرداخت سفارش شما انجام نشد. می‌توانید دوباره تلاش کنید.',
+        ],
+        'refund_requested' => [
+            'title'   => 'ثبت درخواست استرداد',
+            'message' => 'درخواست استرداد وجه سفارش #:order_id به مبلغ :amount ریال ثبت شد.',
+        ],
+        'refund_completed' => [
+            'title'   => 'تکمیل استرداد وجه',
+            'message' => 'استرداد وجه سفارش #:order_id به مبلغ :amount ریال انجام شد.',
+        ],
+        'order_placed' => [
+            'title'   => 'ثبت سفارش',
+            'message' => 'سفارش #:order_id ثبت شد.',
+        ],
+        'order_cancelled' => [
+            'title'   => 'لغو سفارش',
+            'message' => 'سفارش #:order_id لغو شد.',
+        ],
+        'access_ready' => [
+            'title'   => 'آماده شدن دسترسی',
+            'message' => 'دسترسی سفارش #:order_id آماده است.',
+            'sms'     => 'دسترسی سفارش #:order_id شما آماده شد.',
+        ],
+        'provisioning_delayed' => [
+            'title'   => 'دسترسی در حال آماده‌سازی',
+            'message' => 'دسترسی سفارش #:order_id در حال آماده‌سازی است و به‌زودی فعال می‌شود.',
+            'sms'     => 'دسترسی سفارش #:order_id در حال آماده‌سازی است.',
+        ],
+        'access_expiring' => [
+            'title'   => 'نزدیک شدن پایان دسترسی',
+            'message' => 'دسترسی سفارش #:order_id تا :days روز دیگر به پایان می‌رسد.',
+            'sms'     => 'دسترسی شما تا :days روز دیگر به پایان می‌رسد.',
+        ],
+        'wallet_topup' => [
+            'title'   => 'شارژ کیف پول',
+            'message' => 'کیف پول شما به مبلغ :amount ریال شارژ شد.',
+            'sms'     => 'کیف پول شما به مبلغ :amount ریال شارژ شد.',
         ],
     ],
     'product' => [

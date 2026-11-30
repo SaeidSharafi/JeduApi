@@ -639,7 +639,9 @@ test('checkout with bank_transfer creates pending order without payment', functi
         'status' => OrderStatusEnum::COMPLETED->value,
     ]);
 
-    // With the new payment processor architecture, bank_transfer creates a COMPLETED payment immediately
+    // Current behavior: the transfer auto-completes. This is the blocker tracked
+    // in docs/plans/customer-notifications.md (Phase 0.5) — until it is fixed,
+    // bank transfer gets the order-completed SMS at checkout.
     assertDatabaseHas('payments', [
         'order_id' => $orderId,
         'method'   => 'bank_transfer',

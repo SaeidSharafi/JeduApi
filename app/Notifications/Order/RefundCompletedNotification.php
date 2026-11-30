@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Notifications\Order;
 
+use App\Contracts\Notifications\CustomerNotificationContract;
+use App\Enums\Notification\CustomerNotificationTypeEnum;
 use App\Models\Refund;
+use App\Notifications\CustomerDatabaseChannel;
 use App\Notifications\SmsChannel;
 use App\Notifications\SmsMessage;
 use Illuminate\Bus\Queueable;
@@ -12,7 +15,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-final class RefundCompletedNotification extends Notification implements ShouldQueue
+final class RefundCompletedNotification extends Notification implements CustomerNotificationContract, ShouldQueue
 {
     use Queueable;
 
@@ -23,11 +26,28 @@ final class RefundCompletedNotification extends Notification implements ShouldQu
     /**
      * Get the notification's delivery channels.
      *
-     * @return array<string>
+     * @return array<int, string>
      */
     public function via(object $notifiable): array
     {
-        return ['mail', SmsChannel::class];
+        return [CustomerDatabaseChannel::class, 'mail', SmsChannel::class];
+    }
+
+    /**
+     * @return array{type: string, title: string, message: string, resource_type: string, resource_id: int}
+     */
+    public function toDatabase(object $notifiable): array
+    {
+        return [
+            'type'    => $this->notificationType()->value,
+            'title'   => (string) __('messages.notifications.refund_completed.title'),
+            'message' => (string) __('messages.notifications.refund_completed.message', [
+                'order_id' => $this->refund->order_id,
+                'amount'   => number_format((int) $this->refund->amount),
+            ]),
+            'resource_type' => 'refund',
+            'resource_id'   => (int) $this->refund->id,
+        ];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -63,6 +83,26 @@ final class RefundCompletedNotification extends Notification implements ShouldQu
         return (new SmsMessage)
             ->content("استرداد وجه سفارش #{$orderId} به مبلغ ".number_format($amount).' ریال تأیید شد.')
             ->parameters(['order_id' => $orderId, 'amount' => $amount])
-            ->type('REFUND');
+            ->type(CustomerNotificationTypeEnum::REFUND_COMPLETED->smsOption()->logType());
+    }
+
+    public function notificationType(): CustomerNotificationTypeEnum
+    {
+        return CustomerNotificationTypeEnum::REFUND_COMPLETED;
+    }
+
+    public function resourceType(): string
+    {
+        return 'refund';
+    }
+
+    public function resourceId(): int|string|null
+    {
+        return $this->refund->id;
+    }
+
+    public function dedupeScope(string $channel): string
+    {
+        return "refund_completed:refund:{$this->refund->id}:{$channel}";
     }
 }

@@ -6,6 +6,8 @@ namespace App\Notifications\Wallet;
 
 use App\Models\WalletCampaign;
 use App\Models\WalletTransaction;
+use App\Notifications\SmsChannel;
+use App\Notifications\SmsMessage;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -41,7 +43,18 @@ final class WalletGiftAllocatedNotification extends Notification implements Shou
      */
     public function via(object $notifiable): array
     {
-        return ['database'];
+        return ['database', SmsChannel::class];
+    }
+
+    public function toSms(object $notifiable): SmsMessage
+    {
+        return (new SmsMessage)
+            ->content((string) __('messages.notifications.wallet_gift_allocated.sms', [
+                'amount'   => number_format((int) $this->transaction->amount),
+                'campaign' => $this->campaign->name,
+            ]))
+            ->parameters(['amount' => (int) $this->transaction->amount])
+            ->type('WALLET');
     }
 
     /**

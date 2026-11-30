@@ -60,7 +60,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - gender (VARCHAR, nullable)
   - birth_date (DATE, nullable)
   - social_links (JSON, nullable)
-  - user_id (BIGINT) FK -> users(id) RESTRICT
+  - user_id (BIGINT, nullable) FK -> users(id) RESTRICT; legacy-imported teacher profiles have no linked account
   - created_by (BIGINT, nullable) FK -> staff(id) SET NULL
   - created_at/updated_at (TIMESTAMPS)
 - Indexes: PK(id), UNIQUE(email)
@@ -666,6 +666,12 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 - Indexes: PK(id), UNIQUE(uuid), INDEX(resource), INDEX(identity_key), INDEX(status), INDEX(resource, status), INDEX(artifacts_expires_at), INDEX(artifacts_redacted_at), INDEX(artifacts_cleanup_retry_after)
 - `file_path` and `error_report_path` are nullable from creation and are cleared during cleanup; row `data` and outcome value columns are nullable so expired snapshots can be redacted while row shells remain
 
+### Table: `legacy_import_map`
+- Purpose: Idempotency crosswalk from a legacy entity and source ID to a newly generated target ID.
+- Columns: `id` (BIGINT, PK), `entity` (VARCHAR, indexed), `legacy_id` (VARCHAR), `target_id` (unsigned BIGINT, no FK), `meta` (JSON, nullable), timestamps.
+- Constraints and indexes: UNIQUE(`entity`, `legacy_id`), INDEX(`entity`). `target_id` intentionally has no FK because it maps multiple target tables; the entity names the target table family.
+- Users phase stores customer mappings here, including `merged_by_phone` metadata when a legacy customer resolves to an existing target user.
+
 ### `import_export_artifacts`
 - `id` primary key; `resource` indexed; `artifact_uuid` unique; `path` unique; `expires_at` indexed; nullable `cleanup_retry_after` indexed; timestamps
 - One row tracks each private export until physical deletion succeeds. No arbitrary storage path or public URL is persisted.
@@ -719,7 +725,12 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 
 ### Table: `sms_logs`
 - Purpose: Outbound SMS logs.
-- Columns: id (PK), status (INT), data (JSONB nullable), content (TEXT nullable), type (VARCHAR), to (JSONB), from (VARCHAR), sent_at (DATETIME), timestamps
+- Columns: id (PK), status (INT, HTTP status or `0` for a skip), data (JSONB nullable, provider response or `{reason}`), content (TEXT nullable), type (VARCHAR, the `SmsMessage` type / option log type), to (JSONB), from (VARCHAR), sent_at (DATETIME), provider (VARCHAR nullable, backfilled `ippanel`), mechanism (VARCHAR nullable: `pattern`, `service_text`, `bulk_text`), provider_message_id (VARCHAR nullable), delivery_status (VARCHAR nullable, normalized DLR), delivered_at (TIMESTAMP nullable), timestamps
+
+### Table: `notification_deliveries`
+- Purpose: Per-channel dedupe ledger for customer notifications; a row is a claim, not a receipt.
+- Columns: id (PK), user_id (FK users, cascade), type (VARCHAR, public type key), resource_type (VARCHAR nullable), resource_id (VARCHAR nullable), channel (VARCHAR: `database`, `sms`, `mail`), dedupe_key (VARCHAR unique), status (VARCHAR, default `pending`; `sent`/`skipped` terminal, `failed` retryable), attempts (SMALLINT), last_error (TEXT nullable), claimed_at (TIMESTAMP nullable), completed_at (TIMESTAMP nullable), timestamps
+- Indexes: UNIQUE(dedupe_key), INDEX(status), INDEX(type, resource_type, resource_id)
 
 ---
 ## Pivot & Relationship Tables

@@ -8,6 +8,7 @@ use App\Enums\Order\OrderStatusEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Events\OrderStatusUpdatedEvent;
+use App\Jobs\Notifications\NotifyProvisioningDelayedJob;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Order;
 use App\Services\Enrollment\ProvisioningPlanResolver;
@@ -86,6 +87,9 @@ final class OrderStatusUpdateListener implements ShouldQueue
                 ProvisionEnrollmentProviderJob::dispatch($attempt->id);
             }
         }
+
+        NotifyProvisioningDelayedJob::dispatch((int) $order->id, 'db')->delay(now()->addMinutes(15));
+        NotifyProvisioningDelayedJob::dispatch((int) $order->id, 'sms')->delay(now()->addMinutes(60));
     }
 
     /** @param array<string, mixed> $plan */

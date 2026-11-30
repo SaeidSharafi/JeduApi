@@ -47,11 +47,13 @@ final class UpdateSmsGatewaySettingAction
         }
 
         $this->settingsService->set($settingKey, [
-            'enabled' => $data->enabled,
-            'label'   => $data->label,
-            'from'    => $data->from,
-            'api_key' => $data->api_key,
-            'sandbox' => $data->sandbox,
+            'enabled'      => $data->enabled,
+            'label'        => $data->label,
+            'from'         => $data->from,
+            'pattern_from' => $data->pattern_from ?: $data->from,
+            'text_from'    => $data->text_from ?: $data->from,
+            'api_key'      => $data->api_key,
+            'sandbox'      => $data->sandbox,
         ], 'json', 'sms');
 
         return $this->buildGatewaySetting->handle($gateway);

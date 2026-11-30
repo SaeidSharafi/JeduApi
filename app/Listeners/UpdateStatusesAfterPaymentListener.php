@@ -7,6 +7,7 @@ namespace App\Listeners;
 use App\Actions\Shop\Wallet\TopupWalletAction;
 use App\Enums\Payment\PaymentPurposeEnum;
 use App\Events\PaymentCompletedEvent;
+use App\Events\Wallet\WalletToppedUpEvent;
 use App\Models\Payment;
 use App\Services\OrderStatusService;
 use Illuminate\Support\Facades\Log;
@@ -24,6 +25,7 @@ final readonly class UpdateStatusesAfterPaymentListener
 
         if ($payment->purpose === PaymentPurposeEnum::WALLET_TOPUP) {
             $this->topupWalletAction->handle($payment);
+            WalletToppedUpEvent::dispatch($payment);
 
             return;
         }

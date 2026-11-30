@@ -543,10 +543,17 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### SmsLog (`app/Models/SmsLog.php`)
 - **Purpose:** SMS delivery tracking and logging
-- **Key Fields:** `status`, `data`, `content`, `type`, `to` (recipients), `from` (sender), `sent_at`
+- **Key Fields:** `status`, `data`, `content`, `type`, `to` (recipients), `from` (sender), `sent_at`, `provider`, `mechanism`, `provider_message_id`, `delivery_status`, `delivered_at`
 - **Constants:** `STATUS_SKIPPED` (`0`) — recorded when no provider call was made (gateway switched off or unconfigured, notification option disabled, a required pattern missing, or an enabled option with nothing to send); the `data.reason` field names the cause with an `SmsSkipReasonEnum` value and `sent_at` holds the attempt time.
 - **Relationships:** Self-contained audit records for outbound SMS
 - **Special Features:** Casts payload and recipient metadata to arrays for structured logging. `to` holds a list for free-text sends and a single phone string for pattern sends, matching the `IpPanelSmsService` call path.
+
+### NotificationDelivery (`app/Models/NotificationDelivery.php`)
+- **Purpose:** Per-channel dedupe ledger for customer notifications (`database`, `sms`, `mail`).
+- **Key Fields:** `user_id`, `type`, `resource_type`, `resource_id`, `channel`, `dedupe_key` (unique), `status`, `attempts`, `last_error`, `claimed_at`, `completed_at`
+- **Constants:** `STATUS_PENDING`, `STATUS_SENT`, `STATUS_SKIPPED`, `STATUS_FAILED`, `STALE_AFTER_SECONDS` (`120`)
+- **Relationships:** `user_id` points at `users`; no Eloquent relation is declared.
+- **Special Features:** `isTerminal()` treats `sent` and `skipped` as final; a `pending` claim older than two minutes may be re-claimed by a retry.
 
 ### BlogCategory (`app/Models/Blog/BlogCategory.php`)
 - **Purpose:** Hierarchical blog content organization

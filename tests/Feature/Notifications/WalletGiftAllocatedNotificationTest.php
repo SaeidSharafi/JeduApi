@@ -9,6 +9,7 @@ use App\Enums\WalletCampaign\CampaignTypeEnum;
 use App\Models\Staff;
 use App\Models\User;
 use App\Models\WalletCampaign;
+use App\Notifications\SmsChannel;
 use App\Notifications\Wallet\WalletGiftAllocatedNotification;
 
 mutates(WalletGiftAllocatedNotification::class);
@@ -32,13 +33,13 @@ function giftCampaign(): WalletCampaign
     ]);
 }
 
-it('delivers through the database channel only', function (): void {
+it('delivers through the database and sms channels', function (): void {
     $notification = new WalletGiftAllocatedNotification(
         App\Models\WalletTransaction::factory()->make(['amount' => 50_000]),
         giftCampaign(),
     );
 
-    expect($notification->via(new User()))->toBe(['database']);
+    expect($notification->via(new User()))->toBe(['database', SmsChannel::class]);
 });
 
 it('builds the database payload from the campaign and the transaction', function (): void {

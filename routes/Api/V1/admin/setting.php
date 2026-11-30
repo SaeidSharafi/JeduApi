@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Admin\Settings\ProvisioningProviderSettingsControll
 use App\Http\Controllers\Api\Admin\Settings\SettingController;
 use App\Http\Controllers\Api\Admin\Settings\SiteIdentityController;
 use App\Http\Controllers\Api\Admin\Settings\SmsGatewaySettingsController;
+use App\Http\Controllers\Api\Admin\Settings\SmsLogController;
 use App\Http\Controllers\Api\Admin\Settings\SmsNotificationSettingsController;
 
 Route::prefix('settings')->name('settings.')->group(function (): void {
@@ -69,10 +70,15 @@ Route::prefix('settings')->name('settings.')->group(function (): void {
     Route::put('sms-gateways/{gateway}', [SmsGatewaySettingsController::class, 'update'])
         ->name('sms-gateways.update');
 
+    Route::get('sms-logs', [SmsLogController::class, 'index'])
+        ->name('sms-logs.index');
+
     Route::get('sms-notifications', [SmsNotificationSettingsController::class, 'index'])
         ->name('sms-notifications.index');
     Route::put('sms-notifications', [SmsNotificationSettingsController::class, 'update'])
         ->name('sms-notifications.update');
+    Route::post('sms-notifications/{option}/test', [SmsNotificationSettingsController::class, 'test'])
+        ->name('sms-notifications.test');
 
     Route::get('provisioning-providers', [ProvisioningProviderSettingsController::class, 'index'])
         ->name('provisioning-providers.index');

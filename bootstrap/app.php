@@ -87,6 +87,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('wallet:allocate-birthday-gifts')
             ->daily()
             ->withoutOverlapping();
+
+        // Access-expiry reminders (30 and 7 days); deduped per window.
+        $schedule->command('enrollments:notify-expiring')
+            ->dailyAt('09:00')
+            ->withoutOverlapping();
     })
     ->withRouting(
         commands: __DIR__.'/../routes/console.php',

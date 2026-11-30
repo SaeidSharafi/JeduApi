@@ -9,11 +9,15 @@ use App\Models\Category;
 use App\Models\Course;
 use App\Models\DigitalAsset;
 use App\Models\Enrollment;
+use App\Models\PaymentTransaction;
+use App\Models\Refund;
 use App\Models\Seminar;
 use App\Models\Term;
 use App\Observers\CategorySearchIndexObserver;
 use App\Observers\EnrollmentObserver;
+use App\Observers\PaymentTransactionObserver;
 use App\Observers\ProductableAvailabilityObserver;
+use App\Observers\RefundObserver;
 use App\Observers\TermAvailabilityObserver;
 use App\Subscribers\CampaignEventSubscriber;
 use Illuminate\Support\Facades\Event;
@@ -38,5 +42,7 @@ final class EventServiceProvider extends ServiceProvider
         Bundle::observe(ProductableAvailabilityObserver::class);
         Term::observe(TermAvailabilityObserver::class);
         Enrollment::observe(EnrollmentObserver::class);
+        PaymentTransaction::observe(PaymentTransactionObserver::class);
+        Refund::observe(RefundObserver::class);
     }
 }

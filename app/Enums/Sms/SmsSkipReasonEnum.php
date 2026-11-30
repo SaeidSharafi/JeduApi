@@ -13,9 +13,12 @@ namespace App\Enums\Sms;
  */
 enum SmsSkipReasonEnum: string
 {
-    case GATEWAY_DISABLED = 'gateway_disabled';
-    case NOT_CONFIGURED   = 'not_configured';
-    case OPTION_DISABLED  = 'option_disabled';
-    case PATTERN_MISSING  = 'pattern_missing';
-    case EMPTY_MESSAGE    = 'empty_message';
+    case GATEWAY_DISABLED       = 'gateway_disabled';
+    case NOT_CONFIGURED         = 'not_configured';
+    case OPTION_DISABLED        = 'option_disabled';
+    case PATTERN_MISSING        = 'pattern_missing';
+    case EMPTY_MESSAGE          = 'empty_message';
+    case ACTIVE_GATEWAY_MISSING = 'active_gateway_missing';
+    case PROVIDER_UNSUPPORTED   = 'provider_unsupported';
+    case NO_PHONE               = 'no_phone';
 }

@@ -13,6 +13,8 @@ final class SmsGatewaySettingData extends Data
         public bool $enabled,
         public string $label,
         public string $from,
+        public ?string $pattern_from = null,
+        public ?string $text_from = null,
         public ?string $api_key = null,
         public bool $sandbox = false,
     ) {}
@@ -44,6 +46,18 @@ final class SmsGatewaySettingData extends Data
                     'label'    => __('sms.fields.from'),
                     'required' => true,
                 ],
+                [
+                    'key'      => 'pattern_from',
+                    'type'     => 'text',
+                    'label'    => __('sms.fields.pattern_from'),
+                    'required' => false,
+                ],
+                [
+                    'key'      => 'text_from',
+                    'type'     => 'text',
+                    'label'    => __('sms.fields.text_from'),
+                    'required' => false,
+                ],
             ],
             'credentials' => [
                 [
@@ -69,11 +83,13 @@ final class SmsGatewaySettingData extends Data
     public static function rules(?ValidationContext $context = null): array
     {
         return [
-            'enabled' => ['required', 'boolean'],
-            'label'   => ['required', 'string'],
-            'from'    => ['required', 'string'],
-            'api_key' => ['nullable', 'string'],
-            'sandbox' => ['sometimes', 'boolean'],
+            'enabled'      => ['required', 'boolean'],
+            'label'        => ['required', 'string'],
+            'from'         => ['required', 'string'],
+            'pattern_from' => ['nullable', 'string'],
+            'text_from'    => ['nullable', 'string'],
+            'api_key'      => ['nullable', 'string'],
+            'sandbox'      => ['sometimes', 'boolean'],
         ];
     }
 

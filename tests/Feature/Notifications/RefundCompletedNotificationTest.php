@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Refund;
 use App\Models\SmsLog;
 use App\Models\User;
+use App\Notifications\CustomerDatabaseChannel;
 use App\Notifications\Order\RefundCompletedNotification;
 use App\Notifications\SmsChannel;
 use App\Notifications\SmsMessage;
@@ -55,7 +56,7 @@ describe('RefundCompletedNotification', function (): void {
         $refund       = createRefundGraph('digipay');
         $notification = new RefundCompletedNotification($refund);
 
-        expect($notification->via(new User()))->toBe(['mail', SmsChannel::class]);
+        expect($notification->via(new User()))->toBe([CustomerDatabaseChannel::class, 'mail', SmsChannel::class]);
     });
 
     it('renders the common refund lines for every mail', function (): void {
