@@ -236,7 +236,7 @@ return [
     'attributes' => [
         'product_delivery_option' => [
             'survey_required' => 'survey requirement',
-            'survey_url' => 'survey URL',
+            'survey_url'      => 'survey URL',
         ],
         'contact_info' => [
             'addresses'          => 'Addresses',
@@ -273,6 +273,29 @@ return [
             'online_course_2_title'        => 'Online Course Block 2 Title',
             'online_course_2_content'      => 'Online Course Block 2 Content',
             'online_course_2_image'        => 'Online Course Block 2 Image',
+        ],
+        'payment_gateway' => [
+            'enabled'                 => 'gateway activation',
+            'shop_enabled'            => 'checkout availability',
+            'wallet_topup_enabled'    => 'wallet top-up availability',
+            'label'                   => 'gateway label',
+            'description'             => 'gateway description',
+            'icon'                    => 'gateway icon',
+            'ims_bank_account_number' => 'IMS settlement account number',
+            'config'                  => 'gateway configuration',
+            'terminal_id'             => 'terminal ID',
+            'payer_id'                => 'payer ID',
+            'username'                => 'username',
+            'password'                => 'password',
+            'test_mode'               => 'test mode',
+            'client_id'               => 'client ID',
+            'client_secret'           => 'client secret',
+            'sandbox_mode'            => 'sandbox mode',
+            'api_key'                 => 'API key',
+            'api_secret'              => 'API signing secret',
+            'webhook_secret'          => 'callback signing secret',
+            'gateway'                 => 'gateway override',
+            'additional_data'         => 'center routing domain',
         ],
         'about_us_block' => [
             'title'   => 'Title',

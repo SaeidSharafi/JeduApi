@@ -51,9 +51,9 @@ final class UpdateProvisioningProviderSettingAction
             if (in_array($key, $secretFields, true)) {
                 $keepsStored = $value === null || $value === SettingSecretRedactor::REDACTED;
 
-                // Hand the placeholder to SettingsService, which owns the
-                // "keep the stored secret" rule; an explicit "" clears it.
-                $settings[$key]  = $keepsStored ? SettingSecretRedactor::REDACTED : $value;
+                // SettingsService keeps a stored secret when the submitted value
+                // is null, omitted, or masked; an explicit "" clears it.
+                $settings[$key]  = $value;
                 $effective[$key] = $keepsStored ? ($stored[$key] ?? '') : $value;
 
                 continue;
@@ -62,15 +62,6 @@ final class UpdateProvisioningProviderSettingAction
             $resolved        = $value ?? $default;
             $settings[$key]  = $resolved;
             $effective[$key] = $resolved;
-        }
-
-        // Carry over a registered secret the panel does not expose yet (Skyroom
-        // also stores a legacy `secret`), so a save through the panel cannot
-        // silently drop a credential it never showed.
-        foreach ($secretFields as $field) {
-            if (! array_key_exists($field, $settings) && array_key_exists($field, $stored)) {
-                $settings[$field] = $stored[$field];
-            }
         }
 
         if (($effective['enabled'] ?? false) === true) {

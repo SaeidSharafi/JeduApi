@@ -18,8 +18,10 @@ final class RefundProcessorFactory
             PaymentMethodEnum::DIGIPAY => app(DigipayRefundProcessor::class),
             PaymentMethodEnum::WALLET  => app(WalletRefundProcessor::class),
             PaymentMethodEnum::BANK_TRANSFER,
-            PaymentMethodEnum::MELLAT_GATEWAY => app(ManualRefundProcessor::class),
-            default                           => throw new InvalidArgumentException(
+            PaymentMethodEnum::MELLAT_GATEWAY,
+            PaymentMethodEnum::ACECR_GATEWAY,
+            PaymentMethodEnum::ACECR_LEGACY_GATEWAY => app(ManualRefundProcessor::class),
+            default                                 => throw new InvalidArgumentException(
                 __('messages.payment.refund_processor_not_found', ['pm' => $paymentMethod])
             ),
         };

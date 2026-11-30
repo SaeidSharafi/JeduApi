@@ -95,15 +95,13 @@ describe('GatewayService', function (): void {
             ]);
     });
 
-    it('returns every gateway that has a setting key when no settings exist', function (): void {
+    it('uses configured checkout defaults when no settings exist', function (): void {
         $service = app(GatewayService::class);
 
         $gateways = $service->getShopActiveGateways();
 
-        // Enum order: BANK_TRANSFER, MELLAT_GATEWAY, WALLET, NO_PAYMENT, DIGIPAY.
-        // NO_PAYMENT has no setting key and must never appear.
         expect($gateways)->toBe(['bank_transfer', 'mellat_gateway', 'wallet', 'digipay'])
-            ->not->toContain('no_payment');
+            ->not->toContain('no_payment', 'acecr_gateway', 'acecr_legacy_gateway');
     });
 
     it('returns gateway details with all expected fields for active gateways', function (): void {
@@ -114,7 +112,7 @@ describe('GatewayService', function (): void {
         $details = $service->getShopActiveGatewaysDetails();
 
         expect(collect($details)->pluck('key')->all())
-            ->toBe(['bank_transfer', 'mellat_gateway', 'wallet', 'digipay']);
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay']);
 
         foreach ($details as $gateway) {
             expect($gateway)->toHaveKeys(['key', 'enabled', 'shop_enabled', 'label', 'description', 'icon_url'])
@@ -131,16 +129,16 @@ describe('GatewayService', function (): void {
         $service = app(GatewayService::class);
 
         expect($service->getShopActiveGateways())
-            ->toBe(['bank_transfer', 'wallet', 'digipay'])
+            ->toBe(['bank_transfer', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay'])
             ->not->toContain('mellat_gateway');
 
         expect(collect($service->getShopActiveGatewaysDetails())->pluck('key')->all())
-            ->toBe(['bank_transfer', 'wallet', 'digipay']);
+            ->toBe(['bank_transfer', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay']);
 
         // The master switch outranks any context flag: config marks Mellat top-up
         // eligible, yet the disabled setting removes it from the top-up list too.
         expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'wallet', 'digipay'])
+            ->toBe(['bank_transfer', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay'])
             ->not->toContain('mellat_gateway');
     });
 
@@ -149,11 +147,11 @@ describe('GatewayService', function (): void {
         $service = app(GatewayService::class);
 
         expect($service->getShopActiveGateways())
-            ->toBe(['bank_transfer', 'mellat_gateway', 'digipay'])
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay'])
             ->not->toContain('wallet');
 
         expect(collect($service->getShopActiveGatewaysDetails())->pluck('key')->all())
-            ->toBe(['bank_transfer', 'mellat_gateway', 'digipay']);
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay']);
     });
 
     it('includes the gateway key inside each details entry', function (): void {
@@ -177,11 +175,11 @@ describe('GatewayService', function (): void {
         $service = app(GatewayService::class);
 
         expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'mellat_gateway', 'digipay'])
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay'])
             ->not->toContain('wallet');
 
         expect(collect($service->getShopActiveGatewaysDetails(PaymentPurposeEnum::WALLET_TOPUP))->pluck('key')->all())
-            ->toBe(['bank_transfer', 'mellat_gateway', 'digipay']);
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay']);
 
         // The checkout list still offers the wallet — eligibility is per purpose.
         expect($service->getShopActiveGateways(PaymentPurposeEnum::ORDER))->toContain('wallet');
@@ -191,9 +189,9 @@ describe('GatewayService', function (): void {
         createGatewaySettings(walletTopupDisabledKey: SettingKeyEnum::WALLET);
         $service = app(GatewayService::class);
 
-        expect($service->getShopActiveGateways())->toBe(['bank_transfer', 'mellat_gateway', 'wallet', 'digipay'])
+        expect($service->getShopActiveGateways())->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay'])
             ->and(collect($service->getShopActiveGatewaysDetails())->pluck('key')->all())
-            ->toBe(['bank_transfer', 'mellat_gateway', 'wallet', 'digipay']);
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay']);
     });
 
     it('keeps wallet top-up independent of shop_enabled', function (): void {
@@ -202,9 +200,9 @@ describe('GatewayService', function (): void {
 
         // Hidden from checkout but still allowed to fund a wallet.
         expect($service->getShopActiveGateways(PaymentPurposeEnum::ORDER))
-            ->toBe(['bank_transfer', 'wallet', 'digipay'])
+            ->toBe(['bank_transfer', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay'])
             ->and($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'mellat_gateway', 'wallet', 'digipay']);
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay']);
     });
 
     it('excludes a disabled gateway from the wallet top-up list', function (): void {
@@ -212,7 +210,7 @@ describe('GatewayService', function (): void {
         $service = app(GatewayService::class);
 
         expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'mellat_gateway', 'wallet'])
+            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet'])
             ->not->toContain('digipay');
     });
 

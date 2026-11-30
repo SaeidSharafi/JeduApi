@@ -35,12 +35,9 @@ final class EncryptSettingSecretsCommand extends Command
         $totalSkipped   = 0;
 
         foreach (SettingKeyEnum::cases() as $key) {
-            $secretFields = $key->secretFields();
+            $secretFields = $key->readableSecretFields();
 
-            // Payment gateway secrets live under a nested config object and are out of
-            // this command's scope — encrypting them here would not be reversible by
-            // the gateway's own read path.
-            if ($secretFields === [] || str_starts_with($key->value, 'payment.')) {
+            if ($secretFields === []) {
                 continue;
             }
 
@@ -62,13 +59,15 @@ final class EncryptSettingSecretsCommand extends Command
             }
 
             foreach ($secretFields as $field) {
-                if (! isset($value[$field]) || ! is_string($value[$field]) || $value[$field] === '') {
+                $plaintext = data_get($value, $field);
+
+                if (! is_string($plaintext) || $plaintext === '') {
                     $totalSkipped++;
 
                     continue;
                 }
 
-                if ($this->isAlreadyEncrypted($value[$field])) {
+                if ($this->isAlreadyEncrypted($plaintext)) {
                     $this->line("  <fg=gray>SKIP</> {$key->value}.{$field} — already encrypted.");
                     $totalSkipped++;
 
@@ -76,8 +75,8 @@ final class EncryptSettingSecretsCommand extends Command
                 }
 
                 $this->line("  <fg=green>ENCRYPT</> {$key->value}.{$field}");
-                $value[$field] = Crypt::encryptString($value[$field]);
-                $changed       = true;
+                data_set($value, $field, Crypt::encryptString($plaintext));
+                $changed = true;
                 $totalEncrypted++;
             }
 

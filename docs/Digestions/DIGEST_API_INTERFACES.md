@@ -429,8 +429,12 @@ Order routes use plural form: `/api/v1/admin/orders`, `/api/v1/admin/orders/prev
 
 ### Payment Gateway Settings Controller
 - **PaymentGatewaySettingsController** (`app/Http/Controllers/Api/Admin/Settings/PaymentGatewaySettingsController.php`):
-  - `index()`: **Route:** `GET /api/v1/admin/settings/payment-gateways` - Returns gateway config (with secrets redacted)
-  - `update(PaymentGatewaySettingsUpdateData $request)`: **Route:** `PUT /api/v1/admin/settings/payment-gateways` - Updates gateway credentials and settings
+  - `index()`: **Route:** `GET /api/v1/admin/settings/payment-gateways` - Returns `{key, label, schema, settings}` for every gateway with a setting key. `show()` returns only the `settings` object. All three responses are built by `BuildPaymentGatewaySettingAction`, which masks every registered credential path (`***REDACTED***`), including values inherited from `config/payments.php` fallbacks.
+  - `update()`: **Route:** `PUT /api/v1/admin/settings/payment-gateways/{gateway}` - Updates the selected gateway’s credentials and settings, then returns the masked settings. An omitted, `null`, or `***REDACTED***` credential keeps the saved value; an explicit `""` on routes that preserve empty strings clears it. Legacy flat Mellat/Digipay credentials are read and masked, and are migrated to the nested `config.*` shape on the next save. Validation errors stay keyed by the request path (`config.webhook_secret`, `config.username`, …) while the message uses the translated label from `validation.attributes.payment_gateway.*`.
+
+- `acecr_gateway` is disabled by default; its checkout and wallet top-up availability follow the existing settings flags. Admin can set `config.api_key`, `config.api_secret`, and `config.webhook_secret`; they are encrypted and returned only as masks. Omission, `null`, or a mask keeps the saved value. `ACECR_REST_*` credentials remain deployment fallbacks. Enabling requires all three effective credentials. Optional `config.gateway` overrides the center default. `ACECR_REST_API_URL` is the HTTPS API base ending in `/api/v1`. The public HTTPS callback host must be approved by ACECR. Initiation returns a GET redirect to the hosted payment page; the existing public GET/POST callback requires an ACECR signature and checks provider status before completing.
+
+- `acecr_legacy_gateway` is independently disabled by default. Its `config.terminal_id` is the ACECR integrated merchant identifier without `Integrated:` (not the direct Mellat terminal ID). `config.additional_data` is the editable center routing domain, defaulting to Qazvin. Uses the normal payment callback route on a provider-approved HTTPS host and returns a Mellat POST redirect with `RefId`. Direct `mellat_gateway` settings (including `payer_id`) are unchanged.
 
 ### SMS Gateway Settings Controller
 - **SmsGatewaySettingsController** (`app/Http/Controllers/Api/Admin/Settings/SmsGatewaySettingsController.php`):

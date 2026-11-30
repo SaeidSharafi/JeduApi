@@ -39,7 +39,7 @@ describe('PaymentServiceProvider', function (): void {
         $taggedProcessors = $this->app->tagged(PaymentServiceProvider::PAYMENT_PROCESSOR_TAG);
         $processors       = iterator_to_array($taggedProcessors);
 
-        expect($processors)->toHaveCount(4);
+        expect($processors)->toHaveCount(6);
 
         $processorClasses = array_map(fn ($processor): string|false => get_class($processor), $processors);
 

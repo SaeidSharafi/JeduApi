@@ -60,6 +60,20 @@ it('encrypts plaintext secret fields and leaves non-secret fields untouched', fu
     expect(Crypt::decryptString($stored['secret']))->toBe('my-plaintext-secret');
 });
 
+it('encrypts nested payment gateway secrets', function (): void {
+    insertPlaintextSetting(SettingKeyEnum::MELLAT, [
+        'enabled' => true,
+        'config'  => ['terminal_id' => '111', 'username' => 'merchant', 'password' => 'mellat-plain-pass'],
+    ]);
+
+    artisan('settings:encrypt-secrets')->assertExitCode(0);
+
+    $stored = Setting::where('key', SettingKeyEnum::MELLAT->value)->first()->value;
+
+    expect(Crypt::decryptString($stored['config']['password']))->toBe('mellat-plain-pass')
+        ->and($stored['config']['terminal_id'])->toBe('111');
+});
+
 it('is idempotent — re-running does not double-encrypt already-encrypted values', function (): void {
     insertPlaintextSetting(SettingKeyEnum::SKYROOM, [
         'base_url' => 'https://www.skyroom.online/skyroom/api',

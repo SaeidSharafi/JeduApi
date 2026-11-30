@@ -11,6 +11,7 @@ use App\Events\StorefrontCacheInvalidated;
 use App\Models\AdminActionLog;
 use App\Models\Setting;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Crypt;
 
@@ -48,12 +49,13 @@ final class SettingsService
         $value = $setting->value;
 
         // Decrypt secret fields for secret-bearing keys (backward-compatible: plaintext passes through).
-        $secretFields = $key->secretFields();
+        $secretFields = $key->readableSecretFields();
 
-        if (is_array($value) && $key->hasSecrets()) {
+        if (is_array($value) && $secretFields !== []) {
             foreach ($secretFields as $field) {
-                if (isset($value[$field]) && is_string($value[$field])) {
-                    $value[$field] = $this->tryDecrypt($value[$field]);
+                $stored = data_get($value, $field);
+                if (is_string($stored)) {
+                    data_set($value, $field, $this->tryDecrypt($stored));
                 }
             }
         }
@@ -71,37 +73,8 @@ final class SettingsService
      */
     public function set(SettingKeyEnum $key, mixed $value, string $type = 'json', ?string $group = null): Setting
     {
-        $secretFields = $key->secretFields();
-
-        if (is_array($value) && $secretFields !== []) {
-            // Load existing stored value once — needed to restore placeholders.
-            $existing = null;
-
-            foreach ($secretFields as $field) {
-                if (! isset($value[$field]) || ! is_string($value[$field])) {
-                    continue;
-                }
-
-                // Placeholder received — preserve the existing stored secret instead of overwriting.
-                if ($value[$field] === SettingSecretRedactor::REDACTED) {
-                    if ($existing === null) {
-                        $existing = Setting::where('key', $key->value)->value('value');
-
-                        if (is_string($existing)) {
-                            $existing = json_decode($existing, true) ?? [];
-                        }
-                    }
-
-                    $value[$field] = $existing[$field] ?? '';
-
-                    continue;
-                }
-
-                // Normal explicit update — encrypt non-empty value.
-                if ($value[$field] !== '') {
-                    $value[$field] = Crypt::encryptString($value[$field]);
-                }
-            }
+        if (is_array($value) && $key->hasSecrets()) {
+            $value = $this->resolveSecretFields($key, $value);
         }
 
         $setting = Setting::setValue($key, $value, $type, $group);
@@ -131,13 +104,103 @@ final class SettingsService
         $this->cache->forget(CacheKey::Settings);
     }
 
+    private function storedValue(SettingKeyEnum $key): mixed
+    {
+        $value = Setting::where('key', $key->value)->value('value');
+
+        return is_string($value) ? json_decode($value, true) : $value;
+    }
+
+    /**
+     * Apply the shared secret-write contract to a saved value.
+     *
+     * Omitted, null, and masked registered secrets keep the stored credential
+     * (including a flat legacy value). A non-empty string replaces it and is
+     * encrypted; an explicit empty string clears it.
+     *
+     * @param  array<string, mixed>  $value
+     * @return array<string, mixed>
+     */
+    private function resolveSecretFields(SettingKeyEnum $key, array $value): array
+    {
+        $stored = null;
+
+        foreach ($key->secretFields() as $field) {
+            $submitted = data_get($value, $field);
+
+            if ($submitted === null || $submitted === SettingSecretRedactor::REDACTED) {
+                $stored ??= $this->storedValue($key);
+                $retained = data_get($stored, $field) ?? $this->legacySecret($key, $stored, $field);
+
+                if (is_string($retained) && $retained !== '') {
+                    data_set($value, $field, $this->encryptIfPlaintext($retained));
+                } elseif (Arr::has($value, $field)) {
+                    // Keep the declared shape without inventing a credential.
+                    data_set($value, $field, '');
+                } else {
+                    data_forget($value, $field);
+                }
+
+                continue;
+            }
+
+            if (! is_string($submitted)) {
+                data_forget($value, $field);
+
+                continue;
+            }
+
+            if ($submitted !== '') {
+                data_set($value, $field, Crypt::encryptString($submitted));
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * A flat pre-nesting credential stored under the same short name.
+     */
+    private function legacySecret(SettingKeyEnum $key, mixed $stored, string $field): ?string
+    {
+        if (! is_array($stored)) {
+            return null;
+        }
+
+        $short = str_starts_with($field, 'config.') ? mb_substr($field, mb_strlen('config.')) : $field;
+
+        if (! in_array($short, $key->legacySecretFields(), true)) {
+            return null;
+        }
+
+        $legacy = data_get($stored, $short);
+
+        return is_string($legacy) ? $legacy : null;
+    }
+
+    private function encryptIfPlaintext(string $value): string
+    {
+        return $this->isEncrypted($value) ? $value : Crypt::encryptString($value);
+    }
+
+    private function isEncrypted(string $value): bool
+    {
+        try {
+            Crypt::decryptString($value);
+
+            return true;
+        } catch (DecryptException) {
+            return false;
+        }
+    }
+
     /**
      * Creates an audit log entry when a secret-bearing setting is written.
      * Secret fields are redacted — never stored in the log.
      */
     private function auditIntegrationWrite(SettingKeyEnum $key, mixed $value): void
     {
-        if ($key->secretFields() === []) {
+        if (! $key->hasSecrets()) {
             return;
         }
 

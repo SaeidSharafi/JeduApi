@@ -128,7 +128,7 @@ final class GatewaySettingCreateData extends Data
             $configClass = $gateway->settingDataClass();
 
             if ($configClass && is_subclass_of($configClass, Data::class)) {
-                $rules['config'] = ['required', 'array'];
+                $rules['config'] = $gateway === PaymentMethodEnum::ACECR_GATEWAY ? ['nullable', 'array'] : ['required', 'array'];
 
                 $configPayload = $context ? data_get($context->payload, 'config', []) : [];
                 $configRules   = $configClass::getValidationRules($configPayload);
@@ -142,6 +142,46 @@ final class GatewaySettingCreateData extends Data
         }
 
         return $rules;
+    }
+
+    /**
+     * Translated attribute names for the common fields and every gateway
+     * `config.*` field this request can validate.
+     *
+     * @return array<string, string>
+     */
+    public static function attributes(...$args): array
+    {
+        $attributes = [
+            'enabled'                 => __('validation.attributes.payment_gateway.enabled'),
+            'shop_enabled'            => __('validation.attributes.payment_gateway.shop_enabled'),
+            'wallet_topup_enabled'    => __('validation.attributes.payment_gateway.wallet_topup_enabled'),
+            'label'                   => __('validation.attributes.payment_gateway.label'),
+            'description'             => __('validation.attributes.payment_gateway.description'),
+            'icon'                    => __('validation.attributes.payment_gateway.icon'),
+            'ims_bank_account_number' => __('validation.attributes.payment_gateway.ims_bank_account_number'),
+            'config'                  => __('validation.attributes.payment_gateway.config'),
+        ];
+
+        foreach ([
+            'terminal_id',
+            'payer_id',
+            'username',
+            'password',
+            'test_mode',
+            'client_id',
+            'client_secret',
+            'sandbox_mode',
+            'api_key',
+            'api_secret',
+            'webhook_secret',
+            'gateway',
+            'additional_data',
+        ] as $field) {
+            $attributes["config.{$field}"] = __('validation.attributes.payment_gateway.'.$field);
+        }
+
+        return $attributes;
     }
 
     /**

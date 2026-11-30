@@ -49,6 +49,39 @@ return [
         ],
     ],
 
+    'acecr' => [
+        'enabled'              => false,
+        'shop_enabled'         => false,
+        'wallet_topup_enabled' => false,
+        'label'                => 'درگاه جهاد دانشگاهی (REST)',
+        'description'          => null,
+        'icon'                 => null,
+    ],
+
+    'acecr_legacy' => [
+        'enabled'              => false,
+        'shop_enabled'         => false,
+        'wallet_topup_enabled' => false,
+        'label'                => 'درگاه جهاد دانشگاهی (قدیمی)',
+        'description'          => null,
+        'icon'                 => null,
+        'server_url'           => 'https://pay.acecr.ac.ir/Mellat',
+        'gateway_url'          => 'https://bpm.shaparak.ir/pgwchannel/startpay.mellat',
+        'additional_data'      => 'qazvin.jdereg.ir',
+        'config'               => [
+            'terminal_id'     => null,
+            'additional_data' => 'qazvin.jdereg.ir',
+        ],
+    ],
+
+    // Deployment defaults; kept separate from the config exposed in admin settings.
+    'acecr_rest' => [
+        'api_url'        => env('ACECR_REST_API_URL', 'https://pay.acecr.ac.ir/api/v1'),
+        'api_key'        => env('ACECR_REST_API_KEY'),
+        'api_secret'     => env('ACECR_REST_API_SECRET'),
+        'webhook_secret' => env('ACECR_REST_WEBHOOK_SECRET'),
+    ],
+
     'bank_transfer' => [
         'enabled'                 => true,
         'shop_enabled'            => true,

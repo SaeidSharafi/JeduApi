@@ -6,6 +6,8 @@ namespace App\Providers;
 
 use App\Actions\Payment\PreparePendingPaymentAction;
 use App\Contracts\Payment\PendingPaymentPreparerContract;
+use App\Services\Payment\AcecrGatewayPaymentProcessor;
+use App\Services\Payment\AcecrLegacyGatewayPaymentProcessor;
 use App\Services\Payment\BankTransferPaymentProcessor;
 use App\Services\Payment\Digipay\DigipayAdminService;
 use App\Services\Payment\Digipay\DigipayAuthenticator;
@@ -34,6 +36,8 @@ final class PaymentServiceProvider extends ServiceProvider
         $this->app->singleton(WalletPaymentProcessor::class);
         $this->app->singleton(BankTransferPaymentProcessor::class);
         $this->app->singleton(MellatGatewayPaymentProcessor::class);
+        $this->app->singleton(AcecrGatewayPaymentProcessor::class);
+        $this->app->singleton(AcecrLegacyGatewayPaymentProcessor::class);
         $this->app->singleton(DigipayConfigRepository::class);
         $this->app->singleton(DigipayAuthenticator::class);
         $this->app->singleton(DigipayClient::class);
@@ -47,6 +51,8 @@ final class PaymentServiceProvider extends ServiceProvider
             WalletPaymentProcessor::class,
             BankTransferPaymentProcessor::class,
             MellatGatewayPaymentProcessor::class,
+            AcecrGatewayPaymentProcessor::class,
+            AcecrLegacyGatewayPaymentProcessor::class,
             DigipayPaymentProcessor::class,
             ...($this->app->environment('e2e') && config('payments.simulator.enabled')
                 ? [SimulatorPaymentProcessor::class]

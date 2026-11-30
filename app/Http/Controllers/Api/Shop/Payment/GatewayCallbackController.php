@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -35,10 +36,11 @@ final class GatewayCallbackController extends Controller
     public function handle(Request $request, Payment $payment, GatewayCallbackData $data, VerifyPaymentAction $action, RedirectPaymentResultAction $redirectAction): RedirectResponse
     {
         $callbackPayload = $data->gateway_response ?? $request->all();
+        $logPayload      = Arr::except($callbackPayload, ['signature', 'CardHolderPan', 'CardHolderInfo']);
 
         Log::info('Gateway callback received', [
             'payment_uuid' => $payment->uuid,
-            'data'         => $callbackPayload,
+            'data'         => $logPayload,
             'ip'           => $request->ip(),
         ]);
 
@@ -60,7 +62,7 @@ final class GatewayCallbackController extends Controller
             Log::critical('Unhandled gateway callback error', [
                 'error'        => $e->getMessage(),
                 'payment_uuid' => $payment->uuid,
-                'request'      => $callbackPayload,
+                'request'      => $logPayload,
             ]);
 
             return $redirectAction->handle($payment->fresh(), $e);

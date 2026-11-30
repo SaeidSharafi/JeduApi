@@ -494,6 +494,13 @@ final class MellatGatewayPaymentProcessor implements PaymentProcessorContract
      */
     private function getConfig(string $key, mixed $default = null)
     {
-        return data_get($this->config, 'config.'.$key, $default);
+        $nested = data_get($this->config, 'config.'.$key);
+
+        if ($nested !== null) {
+            return $nested;
+        }
+
+        // Older rows stored credentials at the top level instead of under `config`.
+        return data_get($this->config, $key, $default);
     }
 }

@@ -27,6 +27,8 @@ enum SettingKeyEnum: string
     case SEARCH_ENGINE = 'search.engine';
 
     case MELLAT        = 'payments.mellat';
+    case ACECR         = 'payments.acecr';
+    case ACECR_LEGACY  = 'payments.acecr_legacy';
     case WALLET        = 'payments.wallet';
     case BANK_TRANSFER = 'payments.bank_transfer';
     case DIGIPAY       = 'payments.digipay';
@@ -50,10 +52,38 @@ enum SettingKeyEnum: string
             self::SKYROOM     => ['api_key', 'secret'],
             self::NILIROOM    => ['api_token'],
             self::SMS_IPPANEL => ['api_key'],
-            self::MELLAT      => ['password'],
-            self::DIGIPAY     => ['client_secret', 'password'],
+            self::MELLAT      => ['config.password'],
+            self::ACECR       => ['config.api_key', 'config.api_secret', 'config.webhook_secret'],
+            self::DIGIPAY     => ['config.client_secret', 'config.password'],
             default           => [],
         };
+    }
+
+    /**
+     * Flat secret paths written by older gateway versions.
+     *
+     * These are read and masked only; writes always use the canonical
+     * {@see self::secretFields()} path.
+     *
+     * @return list<string>
+     */
+    public function legacySecretFields(): array
+    {
+        return match ($this) {
+            self::MELLAT  => ['password'],
+            self::DIGIPAY => ['client_secret', 'password'],
+            default       => [],
+        };
+    }
+
+    /**
+     * Every secret path that must be decrypted and masked on read.
+     *
+     * @return list<string>
+     */
+    public function readableSecretFields(): array
+    {
+        return array_values(array_unique([...$this->secretFields(), ...$this->legacySecretFields()]));
     }
 
     /**
@@ -85,6 +115,6 @@ enum SettingKeyEnum: string
      */
     public function hasSecrets(): bool
     {
-        return $this->secretFields() !== [];
+        return $this->readableSecretFields() !== [];
     }
 }

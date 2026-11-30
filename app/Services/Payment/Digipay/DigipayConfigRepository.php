@@ -10,8 +10,7 @@ use App\Services\SettingsService;
 
 final class DigipayConfigRepository
 {
-    /** @var array<string, mixed> */
-    private array $settings;
+    private mixed $settings;
 
     public function __construct(SettingsService $settingsService)
     {
@@ -40,7 +39,7 @@ final class DigipayConfigRepository
 
     public function isSandbox(): bool
     {
-        return (bool) ($this->settings['sandbox_mode'] ?? false);
+        return (bool) $this->value('sandbox_mode');
     }
 
     public function getBaseUrl(): string
@@ -55,14 +54,33 @@ final class DigipayConfigRepository
         return (int) config('payments.digipay.timeout', 30);
     }
 
+    /**
+     * Stored credential, preferring the nested admin shape over the flat shape
+     * written by older rows, then the deployment default.
+     */
+    private function value(string $key): mixed
+    {
+        $nested = data_get($this->settings, 'config');
+
+        if (is_array($nested) && array_key_exists($key, $nested)) {
+            return $nested[$key];
+        }
+
+        if (is_array($this->settings) && array_key_exists($key, $this->settings)) {
+            return $this->settings[$key];
+        }
+
+        return config('payments.digipay.config.'.$key);
+    }
+
     private function required(string $key): string
     {
-        $value = $this->settings[$key] ?? '';
+        $value = $this->value($key);
 
         if (empty($value)) {
             throw new DigipayException(__('payment_gateways.digipay.errors.config_missing', ['key' => $key]));
         }
 
-        return $value;
+        return (string) $value;
     }
 }

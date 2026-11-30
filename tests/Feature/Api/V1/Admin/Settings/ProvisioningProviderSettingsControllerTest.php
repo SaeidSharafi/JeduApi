@@ -436,7 +436,8 @@ describe('update', function (): void {
 
         $stored = Setting::where('key', SettingKeyEnum::IMS->value)->firstOrFail();
 
-        expect($stored->value['api_key'])->toBe('stored-ims-key');
+        // A retained plaintext credential is encrypted on the next save.
+        expect(Crypt::decryptString($stored->value['api_key']))->toBe('stored-ims-key');
     });
 
     it('keeps the stored api key when the field is null', function (): void {
@@ -451,7 +452,8 @@ describe('update', function (): void {
 
         $stored = Setting::where('key', SettingKeyEnum::IMS->value)->firstOrFail();
 
-        expect($stored->value['api_key'])->toBe('stored-ims-key');
+        // A retained plaintext credential is encrypted on the next save.
+        expect(Crypt::decryptString($stored->value['api_key']))->toBe('stored-ims-key');
     });
 
     it('keeps the stored api key when the redacted placeholder is sent back', function (): void {
@@ -466,7 +468,8 @@ describe('update', function (): void {
 
         $stored = Setting::where('key', SettingKeyEnum::IMS->value)->firstOrFail();
 
-        expect($stored->value['api_key'])->toBe('stored-ims-key');
+        // A retained plaintext credential is encrypted on the next save.
+        expect(Crypt::decryptString($stored->value['api_key']))->toBe('stored-ims-key');
     });
 
     it('clears the stored api key on an explicit empty value', function (): void {
@@ -717,8 +720,8 @@ describe('update', function (): void {
 
         $stored = Setting::where('key', SettingKeyEnum::MOODLE->value)->firstOrFail();
 
-        expect($stored->value['token'])->toBe('moodle-token-secret')
-            ->and($stored->value['auth_userkey_token'])->toBe('moodle-userkey-secret');
+        expect(Crypt::decryptString($stored->value['token']))->toBe('moodle-token-secret')
+            ->and(Crypt::decryptString($stored->value['auth_userkey_token']))->toBe('moodle-userkey-secret');
     });
 
     it('rejects enabling moodle when a required field is missing', function (array $payload, string $field): void {
@@ -775,7 +778,7 @@ describe('update', function (): void {
 
         $stored = Setting::where('key', SettingKeyEnum::SPOT_PLAYER->value)->firstOrFail();
 
-        expect($stored->value['api_key'])->toBe('spotplayer-api-key-secret');
+        expect(Crypt::decryptString($stored->value['api_key']))->toBe('spotplayer-api-key-secret');
     });
 
     it('rejects enabling spotplayer without its endpoint or key', function (): void {
@@ -873,7 +876,7 @@ describe('update', function (): void {
 
         $stored = Setting::where('key', SettingKeyEnum::NILIROOM->value)->firstOrFail();
 
-        expect($stored->value['api_token'])->toBe('niliroom-api-token');
+        expect(Crypt::decryptString($stored->value['api_token']))->toBe('niliroom-api-token');
     });
 
     it('rejects enabling niliroom without its url or token', function (): void {

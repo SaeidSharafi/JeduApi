@@ -21,7 +21,7 @@
     "config": {
       "terminal_id": "111111",
       "username": "user",
-      "password": "pass",
+      "password": "***REDACTED***",
       "test_mode": false
     }
   },

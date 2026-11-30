@@ -271,11 +271,13 @@ return [
         'cancelled'          => 'لغو شده',
     ],
     'PaymentMethodEnum' => [
-        'bank_transfer'  => 'انتقال بانکی',
-        'mellat_gateway' => 'درگاه ملت',
-        'wallet'         => 'کیف پول',
-        'no_payment'     => 'بدون پرداخت',
-        'digipay'        => 'دیجی‌پی',
+        'bank_transfer'        => 'انتقال بانکی',
+        'mellat_gateway'       => 'درگاه ملت',
+        'acecr_gateway'        => 'درگاه جهاد دانشگاهی (REST)',
+        'acecr_legacy_gateway' => 'درگاه جهاد دانشگاهی (قدیمی)',
+        'wallet'               => 'کیف پول',
+        'no_payment'           => 'بدون پرداخت',
+        'digipay'              => 'دیجی‌پی',
     ],
     'PaymentPurposeEnum' => [
         'order'        => 'سفارش',

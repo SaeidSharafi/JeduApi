@@ -20,6 +20,51 @@ beforeEach(function (): void {
         ]);
 });
 
+it('reads credentials from the nested admin config shape', function (): void {
+    $this->settingsService = mock(SettingsService::class);
+    $this->settingsService->shouldReceive('get')
+        ->with(SettingKeyEnum::DIGIPAY, Mockery::type('array'))
+        ->andReturn([
+            'enabled' => true,
+            'config'  => [
+                'client_id'     => 'nested-client',
+                'client_secret' => 'nested-secret',
+                'username'      => 'nested-user',
+                'password'      => 'nested-pass',
+                'sandbox_mode'  => true,
+            ],
+        ]);
+
+    $repo = new DigipayConfigRepository($this->settingsService);
+
+    expect($repo->getClientId())->toBe('nested-client')
+        ->and($repo->getClientSecret())->toBe('nested-secret')
+        ->and($repo->getUsername())->toBe('nested-user')
+        ->and($repo->getPassword())->toBe('nested-pass')
+        ->and($repo->isSandbox())->toBeTrue();
+});
+
+it('prefers a nested value over a legacy flat value', function (): void {
+    $this->settingsService = mock(SettingsService::class);
+    $this->settingsService->shouldReceive('get')
+        ->with(SettingKeyEnum::DIGIPAY, Mockery::type('array'))
+        ->andReturn([
+            'client_id'     => 'flat-client',
+            'client_secret' => 'flat-secret',
+            'username'      => 'flat-user',
+            'password'      => 'flat-pass',
+            'config'        => ['client_id' => 'nested-client', 'password' => 'nested-pass'],
+        ]);
+
+    $repo = new DigipayConfigRepository($this->settingsService);
+
+    expect($repo->getClientId())->toBe('nested-client')
+        ->and($repo->getPassword())->toBe('nested-pass')
+        // Missing nested values fall back to the legacy flat shape.
+        ->and($repo->getClientSecret())->toBe('flat-secret')
+        ->and($repo->getUsername())->toBe('flat-user');
+});
+
 it('returns client_id from settings', function (): void {
     $repo = new DigipayConfigRepository($this->settingsService);
 

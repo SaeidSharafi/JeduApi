@@ -82,6 +82,8 @@ describe('RefundCompletedNotification', function (): void {
         'wallet'                     => ['wallet', [], 'مبلغ به کیف پول شما اضافه شد.'],
         'bank transfer'              => ['bank_transfer', [], 'مبلغ توسط مدیر سیستم به حساب شما واریز خواهد شد.'],
         'mellat gateway'             => ['mellat_gateway', [], 'مبلغ توسط مدیر سیستم به حساب شما واریز خواهد شد.'],
+        'acecr legacy'               => ['acecr_legacy_gateway', [], 'مبلغ توسط مدیر سیستم به حساب شما واریز خواهد شد.'],
+        'acecr rest'                 => ['acecr_gateway', [], 'مبلغ توسط مدیر سیستم به حساب شما واریز خواهد شد.'],
     ]);
 
     it('does not show a tracking code line for wallet refunds', function (): void {

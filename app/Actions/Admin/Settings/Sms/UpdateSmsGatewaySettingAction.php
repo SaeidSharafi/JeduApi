@@ -35,8 +35,8 @@ final class UpdateSmsGatewaySettingAction
         $stored     = is_array($stored) ? $stored : [];
 
         // A null (or omitted) key and the masked placeholder both mean "keep the
-        // stored secret": hand the placeholder to SettingsService, which owns
-        // that preservation rule. Only a non-empty string is a new secret.
+        // stored secret". SettingsService owns that preservation rule; an explicit
+        // empty string clears the credential.
         $keepsStoredKey = $data->api_key === null || $data->api_key === SettingSecretRedactor::REDACTED;
         $effectiveKey   = $keepsStoredKey ? ($stored['api_key'] ?? null) : $data->api_key;
 
@@ -50,7 +50,7 @@ final class UpdateSmsGatewaySettingAction
             'enabled' => $data->enabled,
             'label'   => $data->label,
             'from'    => $data->from,
-            'api_key' => $keepsStoredKey ? SettingSecretRedactor::REDACTED : $data->api_key,
+            'api_key' => $data->api_key,
             'sandbox' => $data->sandbox,
         ], 'json', 'sms');
 

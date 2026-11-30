@@ -271,11 +271,13 @@ return [
         'cancelled'          => 'Cancelled',
     ],
     'PaymentMethodEnum' => [
-        'bank_transfer'  => 'Bank Transfer',
-        'mellat_gateway' => 'Mellat Gateway',
-        'wallet'         => 'Wallet',
-        'no_payment'     => 'No Payment',
-        'digipay'        => 'Digipay',
+        'bank_transfer'        => 'Bank Transfer',
+        'mellat_gateway'       => 'Mellat Gateway',
+        'acecr_gateway'        => 'ACECR REST Gateway',
+        'acecr_legacy_gateway' => 'ACECR Legacy Gateway',
+        'wallet'               => 'Wallet',
+        'no_payment'           => 'No Payment',
+        'digipay'              => 'Digipay',
     ],
     'PaymentPurposeEnum' => [
         'order'        => 'Order',

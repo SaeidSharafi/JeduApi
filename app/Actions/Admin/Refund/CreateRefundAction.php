@@ -133,7 +133,7 @@ final class CreateRefundAction
                         if (! $data->skip_gateway && $paymentMethod === PaymentMethodEnum::WALLET->value) {
                             $processor->process($lockedRefund, $order, $refundAmount);
                         }
-                        if (in_array($paymentMethod, [PaymentMethodEnum::BANK_TRANSFER->value, PaymentMethodEnum::MELLAT_GATEWAY->value], true)) {
+                        if (in_array($paymentMethod, [PaymentMethodEnum::BANK_TRANSFER->value, PaymentMethodEnum::MELLAT_GATEWAY->value, PaymentMethodEnum::ACECR_GATEWAY->value, PaymentMethodEnum::ACECR_LEGACY_GATEWAY->value], true)) {
                             $processor->process($lockedRefund, $order, $refundAmount);
                         }
 

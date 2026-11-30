@@ -46,8 +46,10 @@ final class RefundCompletedNotification extends Notification implements ShouldQu
             'digipay' => $message->line('کد رهگیری: '.($this->refund->transaction_details['gateway_tracking_code'] ?? '—')),
             'wallet'  => $message->line('مبلغ به کیف پول شما اضافه شد.'),
             'bank_transfer',
-            'mellat_gateway' => $message->line('مبلغ توسط مدیر سیستم به حساب شما واریز خواهد شد.'),
-            default          => $message,
+            'mellat_gateway',
+            'acecr_gateway',
+            'acecr_legacy_gateway' => $message->line('مبلغ توسط مدیر سیستم به حساب شما واریز خواهد شد.'),
+            default                => $message,
         };
 
         return $message->line('دسترسی شما به این دوره لغو شده است.');

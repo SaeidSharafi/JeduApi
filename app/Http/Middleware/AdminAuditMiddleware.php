@@ -316,6 +316,8 @@ final class AdminAuditMiddleware
             'new_password',
             'token',
             'api_key',
+            'api_secret',
+            'webhook_secret',
             'secret',
         ];
 

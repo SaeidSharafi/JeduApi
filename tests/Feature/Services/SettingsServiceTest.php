@@ -324,6 +324,74 @@ test('set() and get() round-trip encrypts and decrypts IMS api_key', function ()
         ->and($value['base_url'])->toBe('https://ims.example.com');
 });
 
+// ─── Nested gateway secret tests ─────────────────────────────────────────────
+
+test('set() keeps a nested gateway secret when it is omitted from a later save', function (): void {
+    $service = app(SettingsService::class);
+
+    $service->set(SettingKeyEnum::MELLAT, [
+        'enabled' => true,
+        'config'  => ['terminal_id' => '111', 'username' => 'merchant', 'password' => 'mellat-pass'],
+    ]);
+
+    $service->set(SettingKeyEnum::MELLAT, [
+        'enabled' => false,
+        'config'  => ['terminal_id' => '111', 'username' => 'merchant'],
+    ]);
+
+    $stored = json_decode(DB::table('settings')->where('key', 'payments.mellat')->value('value'), true);
+
+    expect(Crypt::decryptString($stored['config']['password']))->toBe('mellat-pass')
+        ->and($stored['enabled'])->toBeFalse()
+        ->and($service->get(SettingKeyEnum::MELLAT)['config']['password'])->toBe('mellat-pass');
+});
+
+test('set() keeps a nested gateway secret when the mask is submitted back', function (): void {
+    $service = app(SettingsService::class);
+
+    $service->set(SettingKeyEnum::DIGIPAY, [
+        'enabled' => true,
+        'config'  => ['client_id' => 'client', 'client_secret' => 'digipay-secret', 'username' => 'user', 'password' => 'digipay-pass'],
+    ]);
+
+    $service->set(SettingKeyEnum::DIGIPAY, [
+        'enabled' => true,
+        'config'  => ['client_id' => 'client', 'client_secret' => SettingSecretRedactor::REDACTED, 'username' => 'user', 'password' => SettingSecretRedactor::REDACTED],
+    ]);
+
+    $value = $service->get(SettingKeyEnum::DIGIPAY);
+
+    expect($value['config']['client_secret'])->toBe('digipay-secret')
+        ->and($value['config']['password'])->toBe('digipay-pass');
+});
+
+test('set() migrates a legacy flat credential into the nested shape and encrypts it', function (): void {
+    Setting::factory()->create([
+        'key'   => SettingKeyEnum::MELLAT->value,
+        'value' => ['enabled' => true, 'password' => 'legacy-plain-pass', 'config' => ['terminal_id' => '111']],
+    ]);
+
+    app(SettingsService::class)->set(SettingKeyEnum::MELLAT, [
+        'enabled' => true,
+        'config'  => ['terminal_id' => '222'],
+    ]);
+
+    $stored = json_decode(DB::table('settings')->where('key', 'payments.mellat')->value('value'), true);
+
+    expect($stored)->not->toHaveKey('password')
+        ->and(Crypt::decryptString($stored['config']['password']))->toBe('legacy-plain-pass')
+        ->and($stored['config']['terminal_id'])->toBe('222');
+});
+
+test('get() reads a legacy flat gateway credential without error', function (): void {
+    Setting::factory()->create([
+        'key'   => SettingKeyEnum::MELLAT->value,
+        'value' => ['enabled' => true, 'password' => 'legacy-flat-pass'],
+    ]);
+
+    expect(app(SettingsService::class)->get(SettingKeyEnum::MELLAT)['password'])->toBe('legacy-flat-pass');
+});
+
 // ─── Audit logging tests ──────────────────────────────────────────────────────
 
 test('set() creates an audit log entry when an integration key is written', function (): void {
@@ -398,6 +466,21 @@ test('set() audit log redacts every SKYROOM secret field', function (): void {
     expect($log->request_data['value']['api_key'])->toBe(SettingSecretRedactor::REDACTED)
         ->and($log->request_data['value']['secret'])->toBe(SettingSecretRedactor::REDACTED)
         ->and($log->request_data['value']['base_url'])->toBe('https://www.skyroom.online/skyroom/api');
+});
+
+test('set() audit log masks nested gateway credentials', function (): void {
+    $staff = Staff::factory()->create();
+    $this->actingAs($staff, 'staff');
+
+    app(SettingsService::class)->set(SettingKeyEnum::MELLAT, [
+        'enabled' => true,
+        'config'  => ['terminal_id' => '111', 'username' => 'merchant', 'password' => 'nested-mellat-secret'],
+    ]);
+
+    $log = AdminActionLog::where('route_name', 'settings.integration.payments.mellat')->firstOrFail();
+
+    expect($log->request_data['value']['config']['password'])->toBe(SettingSecretRedactor::REDACTED)
+        ->and($log->request_data['value']['config']['terminal_id'])->toBe('111');
 });
 
 test('set() does NOT create audit log for non-integration keys', function (): void {

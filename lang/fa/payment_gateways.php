@@ -54,6 +54,26 @@ return [
         ],
     ],
 
+    'acecr' => [
+        'api_key'        => 'کلید API مرکز',
+        'api_secret'     => 'کلید محرمانه امضای API',
+        'webhook_secret' => 'کلید محرمانه امضای بازگشت پرداخت',
+        'gateway'        => 'درگاه جایگزین (خالی = پیش‌فرض مرکز)',
+        'errors'         => [
+            'invalid_callback' => 'داده‌های بازگشتی از درگاه ACECR نامعتبر است',
+        ],
+    ],
+
+    'acecr_legacy' => [
+        'additional_data' => 'دامنه مسیریابی مرکز',
+        'merchant_id'     => 'شناسه یکپارچه پذیرنده (بدون پیشوند Integrated:)',
+        'errors'          => [
+            'invalid_callback'    => 'داده‌های بازگشتی از درگاه ACECR نامعتبر است',
+            'verification_failed' => 'تأیید تراکنش درگاه ACECR با شکست مواجه شد',
+            'settlement_failed'   => 'تسویه تراکنش درگاه ACECR با شکست مواجه شد',
+        ],
+    ],
+
     'mellat' => [
         'errors' => [
             'invalid_callback'                     => 'داده‌های بازگشتی از درگاه ملت نامعتبر است',

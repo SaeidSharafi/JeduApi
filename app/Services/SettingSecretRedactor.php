@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\System\SettingKeyEnum;
+use Illuminate\Support\Arr;
 
 /**
  * Redacts sensitive/secret fields from setting values before API responses and
  * audit logging.
  *
- * The secret field list is derived from {@see SettingKeyEnum::secretFields()},
+ * The secret field list is derived from {@see SettingKeyEnum::readableSecretFields()},
  * the single registry of encrypted fields, so a field cannot be encrypted at
  * rest without also being redacted on read. All other fields pass through
  * unchanged.
@@ -42,8 +43,8 @@ final class SettingSecretRedactor
         $secretFields = self::registry()[$settingKey] ?? [];
 
         foreach ($secretFields as $field) {
-            if (array_key_exists($field, $value)) {
-                $value[$field] = self::REDACTED;
+            if (data_get($value, $field) !== null || Arr::has($value, $field)) {
+                data_set($value, $field, self::REDACTED);
             }
         }
 
@@ -69,7 +70,7 @@ final class SettingSecretRedactor
             $secretFields = [];
 
             foreach (SettingKeyEnum::cases() as $key) {
-                $fields = $key->secretFields();
+                $fields = $key->readableSecretFields();
 
                 if ($fields !== []) {
                     $secretFields[$key->value] = $fields;

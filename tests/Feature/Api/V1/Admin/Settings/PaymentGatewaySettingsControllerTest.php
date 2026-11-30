@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\System\SettingKeyEnum;
+use App\Models\Setting;
+use App\Services\SettingSecretRedactor;
 use App\Services\SettingsService;
 
 /**
@@ -30,6 +32,116 @@ function persistedGatewayPayload(array $payload): array
 
 beforeEach(function (): void {
     $this->admin_user();
+});
+
+it('encrypts and masks ACECR REST credentials and preserves masked or omitted values on update', function (): void {
+    $path    = '/api/v1/admin/settings/payment-gateways/acecr_gateway';
+    $payload = ['enabled' => true, 'shop_enabled' => true, 'label' => 'ACECR REST'];
+    $secrets = ['api_key' => 'private-center-key', 'api_secret' => 'private-signing-key', 'webhook_secret' => 'private-callback-key'];
+
+    $this->putJson($path, [...$payload, 'config' => [...$secrets, 'gateway' => 'mellat']])
+        ->assertOk()->assertJsonPath('data.config.api_key', SettingSecretRedactor::REDACTED)
+        ->assertJsonMissing(['api_secret' => $secrets['api_secret']]);
+
+    $stored = Setting::query()->where('key', SettingKeyEnum::ACECR->value)->sole()->value;
+    foreach ($secrets as $key => $value) {
+        expect($stored['config'][$key])->not->toBe($value);
+        expect(Illuminate\Support\Facades\Crypt::decryptString($stored['config'][$key]))->toBe($value);
+    }
+
+    $this->putJson($path, [...$payload, 'config' => ['api_key' => SettingSecretRedactor::REDACTED, 'gateway' => 'mellat']])->assertOk();
+    $this->putJson($path, $payload)->assertOk();
+    $this->getJson($path)->assertOk()
+        ->assertJsonPath('data.config.api_secret', SettingSecretRedactor::REDACTED)
+        ->assertJsonPath('data.config.webhook_secret', SettingSecretRedactor::REDACTED);
+    $response = $this->getJson('/api/v1/admin/settings/payment-gateways')->assertOk();
+    expect($response->getContent())->not->toContain(...array_values($secrets));
+
+    $effective = app(SettingsService::class)->get(SettingKeyEnum::ACECR);
+    expect($effective['config'])->toMatchArray($secrets);
+});
+
+it('masks Mellat and Digipay nested credentials while runtime reads stay usable', function (): void {
+    $this->putJson('/api/v1/admin/settings/payment-gateways/mellat_gateway', [
+        'enabled' => true, 'shop_enabled' => true, 'label' => 'Mellat',
+        'config'  => ['terminal_id' => '111', 'username' => 'merchant', 'password' => 'mellat-pass', 'payer_id' => '0', 'test_mode' => false],
+    ])->assertOk()->assertJsonPath('data.config.password', SettingSecretRedactor::REDACTED);
+
+    $this->putJson('/api/v1/admin/settings/payment-gateways/digipay', [
+        'enabled' => true, 'shop_enabled' => true, 'label' => 'Digipay',
+        'config'  => ['client_id' => 'client', 'client_secret' => 'digipay-secret', 'username' => 'user', 'password' => 'digipay-pass', 'sandbox_mode' => false],
+    ])->assertOk()
+        ->assertJsonPath('data.config.client_secret', SettingSecretRedactor::REDACTED)
+        ->assertJsonPath('data.config.password', SettingSecretRedactor::REDACTED);
+
+    $response = $this->getJson('/api/v1/admin/settings/payment-gateways')->assertOk();
+    expect($response->getContent())->not->toContain('mellat-pass', 'digipay-secret', 'digipay-pass');
+
+    $mellat  = app(SettingsService::class)->get(SettingKeyEnum::MELLAT);
+    $digipay = app(SettingsService::class)->get(SettingKeyEnum::DIGIPAY);
+
+    expect($mellat['config']['password'])->toBe('mellat-pass')
+        ->and($digipay['config']['client_secret'])->toBe('digipay-secret')
+        ->and($digipay['config']['password'])->toBe('digipay-pass');
+});
+
+it('masks legacy flat gateway credentials and does not store them back as plaintext', function (): void {
+    Setting::factory()->create([
+        'key'   => SettingKeyEnum::MELLAT->value,
+        'value' => ['enabled' => true, 'password' => 'legacy-flat-pass', 'config' => ['terminal_id' => '111']],
+    ]);
+
+    $this->getJson('/api/v1/admin/settings/payment-gateways/mellat_gateway')
+        ->assertOk()
+        ->assertJsonPath('data.password', SettingSecretRedactor::REDACTED);
+
+    $this->putJson('/api/v1/admin/settings/payment-gateways/mellat_gateway', [
+        'enabled' => true, 'shop_enabled' => true, 'label' => 'Mellat',
+        'config'  => ['terminal_id' => '222', 'username' => 'merchant', 'password' => SettingSecretRedactor::REDACTED],
+    ])->assertOk();
+
+    $stored = Setting::query()->where('key', SettingKeyEnum::MELLAT->value)->sole()->value;
+
+    expect($stored)->not->toHaveKey('password')
+        ->and(Illuminate\Support\Facades\Crypt::decryptString($stored['config']['password']))->toBe('legacy-flat-pass');
+});
+
+it('masks a credential supplied by the configuration fallback', function (): void {
+    config(['payments.mellat.config.password' => 'env-fallback-secret']);
+
+    $response = $this->getJson('/api/v1/admin/settings/payment-gateways/mellat_gateway')->assertOk()
+        ->assertJsonPath('data.config.password', SettingSecretRedactor::REDACTED);
+
+    expect($response->getContent())->not->toContain('env-fallback-secret');
+});
+
+it('rejects enabling ACECR REST without effective signing credentials', function (): void {
+    config([
+        'payments.acecr_rest.api_key'        => null,
+        'payments.acecr_rest.api_secret'     => null,
+        'payments.acecr_rest.webhook_secret' => null,
+    ]);
+
+    $this->putJson('/api/v1/admin/settings/payment-gateways/acecr_gateway', [
+        'enabled' => true, 'shop_enabled' => true, 'label' => 'ACECR REST',
+    ])->assertUnprocessable()
+        ->assertJsonValidationErrors(['config.api_key', 'config.api_secret', 'config.webhook_secret'])
+        ->tap(function ($response): void {
+            expect($response->json('errors')['config.webhook_secret'][0])
+                ->toContain(__('validation.attributes.payment_gateway.webhook_secret'))
+                ->not->toContain('config.webhook_secret');
+        });
+});
+
+it('translates gateway validation attribute names in error messages', function (): void {
+    $response = $this->putJson('/api/v1/admin/settings/payment-gateways/mellat_gateway', [
+        'enabled' => true, 'shop_enabled' => true, 'label' => 'Mellat',
+        'config'  => ['terminal_id' => '111'],
+    ])->assertUnprocessable();
+
+    expect($response->json('errors')['config.username'][0])
+        ->toContain(__('validation.attributes.payment_gateway.username'))
+        ->not->toContain('config.username');
 });
 
 describe('index', function (): void {
@@ -85,6 +197,25 @@ describe('index', function (): void {
 
         $payerIdField = collect($mellat['schema']['credentials'])->firstWhere('key', 'config.payer_id');
         expect($payerIdField)->not->toBeNull();
+    });
+
+    it('lists the ACECR integrations separately without exposing REST credentials', function (): void {
+        config([
+            'payments.acecr_rest.api_key'        => 'private-api-key',
+            'payments.acecr_rest.api_secret'     => 'private-api-secret',
+            'payments.acecr_rest.webhook_secret' => 'private-webhook-secret',
+        ]);
+
+        $response = $this->getJson('/api/v1/admin/settings/payment-gateways')->assertOk();
+        $gateways = collect($response->json('data'))->keyBy('key');
+        $legacy   = $gateways->get(PaymentMethodEnum::ACECR_LEGACY_GATEWAY->value);
+        $rest     = $gateways->get(PaymentMethodEnum::ACECR_GATEWAY->value);
+
+        expect(collect($legacy['schema']['credentials'])->pluck('key')->all())->toBe(['config.terminal_id', 'config.additional_data'])
+            ->and(collect($rest['schema']['credentials'])->pluck('key')->all())->toBe(['config.api_key', 'config.api_secret', 'config.webhook_secret', 'config.gateway'])
+            ->and($legacy['settings']['enabled'])->toBeFalse()
+            ->and($rest['settings']['enabled'])->toBeFalse()
+            ->and($response->getContent())->not->toContain('private-api-key', 'private-api-secret', 'private-webhook-secret');
     });
 
     it('exposes wallet_topup_enabled as a boolean general field for every gateway', function (): void {
@@ -253,7 +384,7 @@ describe('update success', function (): void {
             ->with(SettingKeyEnum::WALLET, persistedGatewayPayload($payload))
             ->once()
             ->shouldReceive('get')
-            ->with(SettingKeyEnum::WALLET)
+            ->with(SettingKeyEnum::WALLET, Mockery::any())
             ->once()
             ->andReturn(persistedGatewayPayload($payload));
 
@@ -286,7 +417,7 @@ describe('update success', function (): void {
             ->with(SettingKeyEnum::MELLAT, persistedGatewayPayload($payload))
             ->once()
             ->shouldReceive('get')
-            ->with(SettingKeyEnum::MELLAT)
+            ->with(SettingKeyEnum::MELLAT, Mockery::any())
             ->once()
             ->andReturn(persistedGatewayPayload($payload));
 
@@ -316,7 +447,7 @@ describe('update success', function (): void {
             ->with(SettingKeyEnum::WALLET, persistedGatewayPayload($payload))
             ->once()
             ->shouldReceive('get')
-            ->with(SettingKeyEnum::WALLET)
+            ->with(SettingKeyEnum::WALLET, Mockery::any())
             ->once()
             ->andReturn(persistedGatewayPayload($payload));
 
@@ -342,7 +473,7 @@ describe('update success', function (): void {
             ->with(SettingKeyEnum::WALLET, persistedGatewayPayload($payload))
             ->once()
             ->shouldReceive('get')
-            ->with(SettingKeyEnum::WALLET)
+            ->with(SettingKeyEnum::WALLET, Mockery::any())
             ->once()
             ->andReturn(persistedGatewayPayload($payload));
 

@@ -54,6 +54,26 @@ return [
         ],
     ],
 
+    'acecr' => [
+        'api_key'        => 'Center API key',
+        'api_secret'     => 'API signing secret',
+        'webhook_secret' => 'Callback signing secret',
+        'gateway'        => 'Gateway override (blank uses the center default)',
+        'errors'         => [
+            'invalid_callback' => 'Invalid callback data from ACECR gateway',
+        ],
+    ],
+
+    'acecr_legacy' => [
+        'additional_data' => 'Center routing domain',
+        'merchant_id'     => 'Integrated merchant ID (without Integrated: prefix)',
+        'errors'          => [
+            'invalid_callback'    => 'Invalid callback data from ACECR Legacy',
+            'verification_failed' => 'ACECR Legacy verification failed',
+            'settlement_failed'   => 'ACECR Legacy settlement failed',
+        ],
+    ],
+
     'mellat' => [
         'errors' => [
             'invalid_callback'                     => 'Invalid callback data from Mellat',
