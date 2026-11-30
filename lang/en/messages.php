@@ -376,6 +376,14 @@ return [
         'enrollment_not_active'    => 'Your enrollment is not active.',
         'not_found_for_enrollment' => 'Digital asset not found for this enrollment.',
         'no_downloadable_file'     => 'No downloadable file is available for this digital asset.',
+        'library_disk_unknown'     => 'The download library disk is not configured or not allowed.',
+        'library_disk_not_private' => 'The download library must use a private disk.',
+        'library_path_invalid'     => 'That download path is not allowed.',
+        'library_file_missing'     => 'That download file no longer exists.',
+        'library_file_too_large'   => 'That download file is too large to attach.',
+        'library_cursor_invalid'   => 'The pagination cursor is invalid.',
+        'library_file_registered'  => 'Download file registered successfully.',
+        'library_file_reused'      => 'An existing media record was reused for this download file.',
     ],
 
     'wallet' => [

@@ -1,0 +1,17 @@
+{
+    "message": "Operation successful.",
+    "data": [
+        {
+            "path": "jamohtava/products/3166/download-1.jpg",
+            "name": "download-1.jpg",
+            "size": 482133,
+            "size_label": "482 KB",
+            "modified_at": "1404-09-09 14:12:00"
+        }
+    ],
+    "metadata": {
+        "next_cursor": "MTc2NDQ3MTUyMHxqYW1vaHRhdmEvcHJvZHVjdHMvMzE2Ni9kb3dubG9hZC0xLmpwZw",
+        "total": 57,
+        "truncated": false
+    }
+}

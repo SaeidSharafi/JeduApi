@@ -458,6 +458,14 @@ return [
         'enrollment_not_active'    => 'ثبت‌نام شما هنوز فعال یا تایید نشده است.',
         'not_found_for_enrollment' => 'دارایی دیجیتال مرتبط با این ثبت‌نام یافت نشد.',
         'no_downloadable_file'     => 'هیچ فایل قابل دانلودی برای این دارایی دیجیتال تعریف نشده است.',
+        'library_disk_unknown'     => 'دیسک کتابخانه دانلود تعریف نشده یا مجاز نیست.',
+        'library_disk_not_private' => 'کتابخانه دانلود باید روی دیسک خصوصی باشد.',
+        'library_path_invalid'     => 'مسیر فایل انتخابی مجاز نیست.',
+        'library_file_missing'     => 'فایل دانلود انتخاب‌شده دیگر وجود ندارد.',
+        'library_file_too_large'   => 'حجم فایل دانلود برای پیوست بیش از حد مجاز است.',
+        'library_cursor_invalid'   => 'نشانگر صفحه‌بندی معتبر نیست.',
+        'library_file_registered'  => 'فایل دانلود با موفقیت ثبت شد.',
+        'library_file_reused'      => 'رکورد رسانه موجود برای این فایل استفاده شد.',
     ],
 
     'payment' => [

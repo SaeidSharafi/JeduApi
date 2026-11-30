@@ -139,6 +139,12 @@ Reference for uploaded-doc chat: routes, auth, documented request/response contr
 - `destroy(DigitalAsset $digitalAsset)`: **Route:** `DELETE /api/v1/admin/digital-asset/{digital_asset}` - **Delegates to:** Digital asset deletion
 - **DTO Fields:** DigitalAsset DTOs use `short_name` (max 100 chars) and `full_name` (max 191 chars)
 
+### DownloadFileIndexController (`app/Http/Controllers/Api/Admin/Product/DownloadFileIndexController.php`)
+- `__invoke()`: **Route:** `GET /api/v1/admin/digital-assets/download-files` - **Auth:** `FILE_VIEW_ANY` (`view-any` on `DigitalAsset`) - **Query:** `search` (path substring), `cursor` (opaque `metadata.next_cursor`), `per_page` (1-100, default 20) - **Response:** `DownloadFileData` list with `path`, `name`, `size`, `size_label`, Jalali `modified_at`; `metadata` carries `next_cursor`, `total`, `truncated`. Paths are relative to the configured root and never include storage URLs.
+
+### SelectDownloadFileController (`app/Http/Controllers/Api/Admin/Product/SelectDownloadFileController.php`)
+- `__invoke(SelectDownloadFileData $request)`: **Route:** `POST /api/v1/admin/digital-assets/download-files/select` - **Auth:** `FILE_VIEW_ANY` - **Request DTO:** `SelectDownloadFileData` (`path`, root-relative) - **Response DTO:** `DownloadFileSelectionData` (`id`, `path`, `name`, `size`, `mime_type`, `extension`, `created`). Reuses the `media` row for the same disk/folder/filename; the returned `id` feeds the existing `attachments.main` field. Invalid, out-of-root, blocked-extension, oversized or missing files return 422.
+
 ### SeminarController (`app/Http/Controllers/Api/Admin/Product/SeminarController.php`)
 - `index()`: **Route:** `GET /api/v1/admin/seminar` - **Delegates to:** Seminar listing - **Response DTO:** SeminarData collection
 - `store(SeminarCreateData $request)`: **Route:** `POST /api/v1/admin/seminar` - **Request DTO:** SeminarCreateData (curriculum_summary_text, outcomes_json array) - **Response DTO:** SeminarData

@@ -9,10 +9,12 @@ use App\Http\Controllers\Api\Admin\Product\ArchiveProductController;
 use App\Http\Controllers\Api\Admin\Product\BundleController;
 use App\Http\Controllers\Api\Admin\Product\CourseController;
 use App\Http\Controllers\Api\Admin\Product\DigitalAssetController;
+use App\Http\Controllers\Api\Admin\Product\DownloadFileIndexController;
 use App\Http\Controllers\Api\Admin\Product\ProductController;
 use App\Http\Controllers\Api\Admin\Product\ProductDeliveryOptionController;
 use App\Http\Controllers\Api\Admin\Product\RelatedProductController;
 use App\Http\Controllers\Api\Admin\Product\ReviewBundleController;
+use App\Http\Controllers\Api\Admin\Product\SelectDownloadFileController;
 use App\Http\Controllers\Api\Admin\Product\SeminarController;
 
 // Product Management and Categories
@@ -27,6 +29,12 @@ Route::prefix('categories/{category}')->name('categories.')->group(function (): 
 
 Route::apiResource('courses', CourseController::class);
 Route::apiResource('bundles', BundleController::class);
+// Staged download picker: browse the private library, then attach a media ID.
+Route::get('digital-assets/download-files', DownloadFileIndexController::class)
+    ->name('digital-assets.download-files.index');
+Route::post('digital-assets/download-files/select', SelectDownloadFileController::class)
+    ->name('digital-assets.download-files.select');
+
 Route::apiResource('digital-assets', DigitalAssetController::class);
 Route::apiResource('seminars', SeminarController::class);
 

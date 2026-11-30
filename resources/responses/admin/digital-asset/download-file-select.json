@@ -1,0 +1,13 @@
+{
+    "message": "Download file registered successfully.",
+    "data": {
+        "id": 9021,
+        "path": "jamohtava/products/3166/download-1.jpg",
+        "name": "download-1.jpg",
+        "size": 482133,
+        "mime_type": "image/jpeg",
+        "extension": "jpg",
+        "created": true
+    },
+    "metadata": []
+}
