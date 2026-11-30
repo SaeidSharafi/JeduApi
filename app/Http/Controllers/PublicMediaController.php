@@ -30,7 +30,16 @@ final class PublicMediaController extends Controller
             abort(404);
         }
 
-        $disk = Storage::disk((string) config('mediable.default_disk'));
+        $diskName = (string) config('mediable.default_disk');
+        $disk     = Storage::disk($diskName);
+        $root     = mb_trim((string) config("filesystems.disks.{$diskName}.root"), '/');
+
+        // Flysystem's url() prepends the disk root, so a generated URL looks
+        // like /storage/public/<key>. The disk adds that root itself when it
+        // resolves the path, so strip it here; paths without it still work.
+        if ($root !== '' && $path !== $root && str_starts_with($path, $root.'/')) {
+            $path = mb_substr($path, mb_strlen($root) + 1);
+        }
 
         if (! $disk->exists($path)) {
             abort(404);

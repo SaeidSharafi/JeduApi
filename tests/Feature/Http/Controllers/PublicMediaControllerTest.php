@@ -34,6 +34,16 @@ it('serves from whichever disk is configured as public', function (): void {
     expect($response->streamedContent())->toBe('local-bytes');
 });
 
+it('accepts the disk-root segment that url() prepends', function (): void {
+    config(['filesystems.disks.s3-public.root' => 'public']);
+    Storage::disk('s3-public')->put('jamohtava/cover.jpg', 'rooted-bytes');
+
+    $response = $this->get('/storage/public/jamohtava/cover.jpg');
+
+    $response->assertOk();
+    expect($response->streamedContent())->toBe('rooted-bytes');
+});
+
 it('returns 404 for a missing object', function (): void {
     $this->get('/storage/jamohtava/missing.jpg')->assertNotFound();
 });
