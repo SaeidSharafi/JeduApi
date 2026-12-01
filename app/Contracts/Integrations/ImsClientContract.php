@@ -42,6 +42,12 @@ interface ImsClientContract
     /** @param array<string, mixed> $payload @return array<string, mixed> */
     public function storeBulkGrades(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdType, array $payload): array;
 
+    /** @return array<string, mixed> */
+    public function destroyGrade(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdType, int $gradeId): array;
+
+    /** @param array<string, mixed> $payload @return array<string, mixed> */
+    public function storeEarlyLeave(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdType, array $payload): array;
+
     public function isEnabled(): bool;
 
     public function assertConfigured(): void;

@@ -30,6 +30,7 @@ enum CacheKey: string
     case OrganizationPage       = 'shop.organization-page:{limit}';
     case StudentQuizzes         = 'student_quizzes:{userId}';
     case TeacherQuizzes         = 'teacher_quizzes:{userId}';
+    case TeacherImsCourses      = 'teacher_ims_courses:{userId}';
     case GoodForStart           = 'shop.category.{slug}.good-for-start.courses-{limit}';
     case CataloguePriceBound    = 'shop.catalogue.price-bound.{scope}';
     case Search                 = 'search:{hash}';
@@ -83,6 +84,7 @@ enum CacheKey: string
             self::Slider, self::PartnersInHome, self::PartnersInCourse,
             self::Partners, self::OrganizationPage, self::StudentStory, self::StudentQuizzes,
             self::TeacherQuizzes, self::Search => 300,
+            self::TeacherImsCourses            => 60,
             self::OtpValue                     => (int) config('otp.ttl_seconds', 300),
             self::OtpMarker                    => (int) config('otp.marker_ttl_seconds', 900),
             self::OtpAttempts                  => (int) config('otp.verify_attempt_window_seconds', 300),
@@ -110,6 +112,7 @@ enum CacheKey: string
             self::Slider, self::PartnersInHome, self::PartnersInCourse,
             self::Partners, self::OrganizationPage, self::StudentStory, self::StudentQuizzes,
             self::TeacherQuizzes, self::Search => 900,
+            self::TeacherImsCourses            => 300,
             self::CataloguePriceBound          => 900,
             self::SearchSuggest                => 14400,
             default                            => null,
@@ -125,7 +128,7 @@ enum CacheKey: string
             self::Slider, self::PartnersInHome,
             self::StudentStory => CacheTag::HomePage,
             self::PartnersInCourse, self::Partners, self::StudentQuizzes,
-            self::TeacherQuizzes => CacheTag::Content,
+            self::TeacherQuizzes, self::TeacherImsCourses => CacheTag::Content,
             self::GoodForStart, self::CataloguePriceBound,
             self::OrganizationPage                   => CacheTag::Catalog,
             self::Search, self::SearchSuggest        => CacheTag::Search,

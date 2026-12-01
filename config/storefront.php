@@ -26,6 +26,18 @@ return [
 
     'url' => env('STOREFRONT_URL'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Browser-facing shop URL
+    |--------------------------------------------------------------------------
+    |
+    | Unlike `url`, this is the host a browser uses (FRONTEND_SHOP_DOMAIN). It
+    | is used to build public course links such as /courses/{slug}.
+    |
+    */
+
+    'public_url' => env('FRONTEND_SHOP_DOMAIN', 'http://localhost:3000'),
+
     'revalidate_secret' => env('STOREFRONT_REVALIDATE_SECRET'),
 
     'timeout' => (int) env('STOREFRONT_REVALIDATE_TIMEOUT', 3),

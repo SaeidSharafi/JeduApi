@@ -1,0 +1,119 @@
+{
+    "message": "عملیات با موفقیت انجام شد.",
+    "data": {
+        "current_page": 1,
+        "data": [
+            {
+                "id": "02-14051-288-0002",
+                "title": "اکسل-گروه 2",
+                "status": "active",
+                "code": "02-14051-288-0002",
+                "term": "بهار ۱۴۰۵",
+                "start_date": "1405-03-04",
+                "end_date": "1405-03-20",
+                "delivery_method": "online",
+                "thumbnail_url": "https://jedu.ir/storage/media/cover-excel.svg",
+                "source": "shop_ims",
+                "public_url": "https://jedu.ir/courses/excel-group-2",
+                "students_count": 18,
+                "instructors": [
+                    {
+                        "name": "سارا احمدی"
+                    }
+                ],
+                "capacity": 25,
+                "capabilities": {
+                    "grades": {
+                        "enabled": true,
+                        "reason": null,
+                        "reason_label": null
+                    },
+                    "attendance": {
+                        "enabled": true,
+                        "reason": null,
+                        "reason_label": null
+                    },
+                    "sso": {
+                        "enabled": true,
+                        "provider": "moodle",
+                        "reason": null,
+                        "reason_label": null
+                    }
+                },
+                "product_delivery_option_uuid": "01a0a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
+            },
+            {
+                "id": "01-14033-532-0001",
+                "title": "تهیه و تنظیم گزارشات آماری",
+                "status": "completed",
+                "code": "01-14033-532-0001",
+                "term": "پاییز ۱۴۰۳",
+                "start_date": "1403-07-07",
+                "end_date": "1403-07-21",
+                "delivery_method": "online",
+                "thumbnail_url": null,
+                "source": "ims",
+                "public_url": null,
+                "students_count": 0,
+                "instructors": [
+                    {
+                        "name": "IMS Instructor"
+                    }
+                ],
+                "capacity": 30,
+                "capabilities": {
+                    "grades": {
+                        "enabled": true,
+                        "reason": null,
+                        "reason_label": null
+                    },
+                    "attendance": {
+                        "enabled": false,
+                        "reason": "attendance_not_available",
+                        "reason_label": "حضور و غیاب برای این دوره فعال نیست."
+                    },
+                    "sso": {
+                        "enabled": false,
+                        "provider": null,
+                        "reason": "no_sso_provider",
+                        "reason_label": "ورود به سامانه آموزش برای این دوره فعال نیست."
+                    }
+                },
+                "product_delivery_option_uuid": null
+            }
+        ],
+        "first_page_url": "http://jedu.test/api/v1/shop/teacher/courses?page=1",
+        "from": 1,
+        "last_page": 1,
+        "last_page_url": "http://jedu.test/api/v1/shop/teacher/courses?page=1",
+        "links": [
+            {
+                "url": null,
+                "label": "&laquo; Previous",
+                "page": null,
+                "active": false
+            },
+            {
+                "url": "http://jedu.test/api/v1/shop/teacher/courses?page=1",
+                "label": "1",
+                "page": 1,
+                "active": true
+            },
+            {
+                "url": null,
+                "label": "Next &raquo;",
+                "page": null,
+                "active": false
+            }
+        ],
+        "next_page_url": null,
+        "path": "http://jedu.test/api/v1/shop/teacher/courses",
+        "per_page": 15,
+        "prev_page_url": null,
+        "to": 2,
+        "total": 2
+    },
+    "metadata": {
+        "ims_available": true
+    }
+}

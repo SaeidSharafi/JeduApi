@@ -331,7 +331,7 @@ it('storeAttendance throws UnrecoverableProvisioningException on 422', function 
     }
 });
 
-it('updateAttendance succeeds', function (): void {
+it('updateAttendance upserts through the IMS POST endpoint', function (): void {
     Http::fake([
         'https://ims.test/api/v2/teacher/course/IMS-1/attendance' => Http::response(['message' => 'ok'], 200),
     ]);
@@ -340,7 +340,7 @@ it('updateAttendance succeeds', function (): void {
 
     expect($response['message'])->toBe('ok');
 
-    Http::assertSent(fn ($request): bool => $request->method() === 'PUT');
+    Http::assertSent(fn ($request): bool => $request->method() === 'POST');
 });
 
 it('destroyAttendance succeeds', function (): void {
@@ -364,6 +364,40 @@ it('getGrades and storeBulkGrades succeed', function (): void {
 
     $postRes = $this->imsService->storeBulkGrades('IMS-1', '1234567890', CivilIdTypeEnum::NATIONAL_CODE, ['enrolments' => []]);
     expect($postRes['message'])->toBe('ok');
+});
+
+it('destroyGrade deletes a grade for a teacher', function (): void {
+    Http::fake([
+        'https://ims.test/api/v2/teacher/course/IMS-1/grade/82' => Http::response(['message' => 'deleted'], 200),
+    ]);
+
+    $response = $this->imsService->destroyGrade('IMS-1', '1234567890', CivilIdTypeEnum::NATIONAL_CODE, 82);
+
+    expect($response['message'])->toBe('deleted');
+
+    Http::assertSent(fn ($request): bool => $request->method() === 'DELETE'
+        && $request->url()                                     === 'https://ims.test/api/v2/teacher/course/IMS-1/grade/82'
+        && $request->hasHeader('X-Teacher-Civil-Id', '1234567890')
+        && $request->hasHeader('X-Teacher-Civil-Id-Type', 'national_code'));
+});
+
+it('storeEarlyLeave posts the reason to IMS', function (): void {
+    Http::fake([
+        'https://ims.test/api/v2/teacher/course/IMS-1/early-leave' => Http::response(['message' => 'stored'], 200),
+    ]);
+
+    $response = $this->imsService->storeEarlyLeave('IMS-1', '1234567890', CivilIdTypeEnum::NATIONAL_CODE, [
+        'attendance_date'   => '2026-07-19',
+        'attendance_id'     => 12,
+        'left_early_reason' => 'Doctor appointment',
+    ]);
+
+    expect($response['message'])->toBe('stored');
+
+    Http::assertSent(fn ($request): bool => $request->method() === 'POST'
+        && $request->url()                                     === 'https://ims.test/api/v2/teacher/course/IMS-1/early-leave'
+        && $request->data()['attendance_id']                   === 12
+        && $request->hasHeader('X-Teacher-Civil-Id', '1234567890'));
 });
 
 it('fetches a single enrollment grade report with the IMS student identity', function (): void {

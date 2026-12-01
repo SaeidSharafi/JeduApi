@@ -1,79 +1,73 @@
 {
-    "enrolments": [
-        {
-            "id": 38582,
-            "status": 1,
-            "student": {
-                "id": 359,
-                "first_name": "سعید",
-                "last_name": "قهرمانی",
-                "national_code": "1234567890",
-                "civil_id": "1234567890",
-                "civil_id_type": "national_code",
-                "full_name": "سعید قهرمانی"
+    "message": "عملیات با موفقیت انجام شد.",
+    "data": {
+        "course": {
+            "id": "02-14051-288-0002",
+            "title": "اکسل-گروه 2",
+            "status": "active",
+            "code": "02-14051-288-0002",
+            "term": "بهار ۱۴۰۵",
+            "start_date": "1405-03-04",
+            "end_date": "1405-03-20",
+            "delivery_method": "online",
+            "thumbnail_url": "https://jedu.ir/storage/media/cover-excel.svg",
+            "source": "shop_ims",
+            "public_url": "https://jedu.ir/courses/excel-group-2",
+            "students_count": 18,
+            "instructors": [
+                {
+                    "name": "سارا احمدی"
+                }
+            ],
+            "capacity": 25,
+            "capabilities": {
+                "grades": {
+                    "enabled": true,
+                    "reason": null,
+                    "reason_label": null
+                },
+                "attendance": {
+                    "enabled": true,
+                    "reason": null,
+                    "reason_label": null
+                },
+                "sso": {
+                    "enabled": true,
+                    "provider": "moodle",
+                    "reason": null,
+                    "reason_label": null
+                }
             },
-            "grades": {
-                "it": 90,
-                "_it": true,
-                "windows": null,
-                "word": null,
-                "excel": null,
-                "access": null,
-                "powerpoint": null,
-                "internet": null
-            },
-            "grade_id": null
-        }
-    ],
-    "course": {
-        "code": "02-14051-288-0002",
-        "name": "اکسل-گروه 2",
-        "start_date": "2026-05-24T20:30:00.000000Z",
-        "end_date": "2026-06-09T20:30:00.000000Z",
-        "capacity": 30
+            "product_delivery_option_uuid": "01a0a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
+        },
+        "fields": [
+            {
+                "name": "it",
+                "label": "مفاهیم پایه فناوری اطلاعات",
+                "active": true,
+                "gradepass": 80
+            }
+        ],
+        "enrolments": [
+            {
+                "id": 38582,
+                "status": 1,
+                "student": {
+                    "id": 359,
+                    "first_name": "سعید",
+                    "last_name": "قهرمانی",
+                    "national_code": "1234567890",
+                    "civil_id": "1234567890",
+                    "civil_id_type": "national_code",
+                    "full_name": "سعید قهرمانی"
+                },
+                "grades": {
+                    "it": 90,
+                    "_it": true
+                },
+                "grade_id": null
+            }
+        ]
     },
-    "fields": [
-        {
-            "name": "it",
-            "label": "مفاهیم پایه فناوری اطلاعات",
-            "active": true,
-            "gradepass": 80
-        },
-        {
-            "name": "windows",
-            "label": "کامپیوتر و مدیریت فایل",
-            "active": true,
-            "gradepass": 80
-        },
-        {
-            "name": "word",
-            "label": "واژه پردازها",
-            "active": true,
-            "gradepass": 80
-        },
-        {
-            "name": "excel",
-            "label": "صفحه گسترده ها",
-            "active": true,
-            "gradepass": 50
-        },
-        {
-            "name": "access",
-            "label": "بانک های اطلاعاتی",
-            "active": true,
-            "gradepass": 80
-        },
-        {
-            "name": "powerpoint",
-            "label": "ارائه مطالب",
-            "active": true,
-            "gradepass": 80
-        },
-        {
-            "name": "internet",
-            "label": "اطلاعات و ارتباطات",
-            "active": true,
-            "gradepass": 80
-        }
-    ]
+    "metadata": []
 }

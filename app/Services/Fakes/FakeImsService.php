@@ -97,6 +97,18 @@ final class FakeImsService implements ImsClientContract
         return ['data' => $payload];
     }
 
+    /** @return array<string, mixed> */
+    public function destroyGrade(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdType, int $gradeId): array
+    {
+        return ['message' => 'deleted'];
+    }
+
+    /** @param array<string, mixed> $payload @return array<string, mixed> */
+    public function storeEarlyLeave(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdType, array $payload): array
+    {
+        return ['message' => 'stored'];
+    }
+
     private function stableId(string $value): int
     {
         return (hexdec(mb_substr(hash('sha256', $value), 0, 8)) % 900000) + 100000;

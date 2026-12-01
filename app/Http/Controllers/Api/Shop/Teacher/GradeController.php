@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Shop\Teacher;
 
+use App\Actions\Shop\Teacher\BuildInstructorCourseHeaderAction;
 use App\Contracts\ApiResponseInterface;
 use App\Contracts\Integrations\ImsClientContract;
 use App\Data\Shop\Teacher\StoreBulkGradeData;
@@ -12,6 +13,7 @@ use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Helpers\JalaliDateHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Teacher;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -27,7 +29,10 @@ use Illuminate\Support\Facades\Auth;
  */
 final class GradeController extends Controller
 {
-    public function __construct(private readonly ImsClientContract $imsService) {}
+    public function __construct(
+        private readonly ImsClientContract $imsService,
+        private readonly BuildInstructorCourseHeaderAction $buildCourseHeader,
+    ) {}
 
     /**
      * List grades for a course.
@@ -38,18 +43,33 @@ final class GradeController extends Controller
      *
      * @responseFile 200 resources/responses/shop/teacher/grade/index.json
      */
-    public function index(Request $request, string $courseCode): JsonResponse
-    {
+    public function index(
+        Request $request,
+        string $courseCode,
+    ): ApiResponseInterface {
         /** @var Teacher|null $teacher */
         $teacher = Auth::user()?->teacherData;
         abort_unless((bool) $teacher, 403);
 
-        $teacherCivilId  = Auth::user()?->civil_id;
-        $civilIdTypeEnum = Auth::user()?->civil_id_type;
+        /** @var User $user */
+        $user = Auth::user();
 
-        $data = $this->imsService->getGrades($courseCode, $teacherCivilId, $civilIdTypeEnum, $request->query());
+        $data = $this->imsService->getGrades(
+            $courseCode,
+            (string) $user->civil_id,
+            $user->civil_id_type,
+            $request->query(),
+        );
 
-        return response()->json(JalaliDateHelper::responseDatesToJalali($data));
+        // Build the header from the raw IMS course before dates are converted.
+        $imsCourse = is_array($data['course'] ?? null) ? $data['course'] : ['code' => $courseCode];
+
+        $data           = JalaliDateHelper::responseDatesToJalali($data);
+        $data['course'] = $this->buildCourseHeader
+            ->handle($teacher, $courseCode, $imsCourse)
+            ->toArray();
+
+        return apiResponse()->success($data);
     }
 
     /**
@@ -109,11 +129,33 @@ final class GradeController extends Controller
     /**
      * Delete a course grade record.
      *
-     * <aside class="notice">NOT IMPLEMENTED YET</aside>
+     * Deletes the grade record in the IMS by its grade ID.
+     *
+     * @urlParam courseCode string required The IMS course code. Example: IMS-100
+     * @urlParam grade integer required The IMS grade ID (`grade_id` from the index response). Example: 82
+     *
+     * @response 204
+     * @response 404
      */
-    public function destroy(string $courseCode): Response
+    public function destroy(string $courseCode, string $grade): Response
     {
-        // TODO implement the grade delete
+        /** @var Teacher|null $teacher */
+        $teacher = Auth::user()?->teacherData;
+        abort_unless((bool) $teacher, 403);
+
+        $gradeId = filter_var($grade, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        abort_if($gradeId === false, 404);
+
+        /** @var User $user */
+        $user = Auth::user();
+
+        $this->imsService->destroyGrade(
+            $courseCode,
+            (string) $user->civil_id,
+            $user->civil_id_type,
+            $gradeId,
+        );
+
         return response()->noContent();
     }
 }

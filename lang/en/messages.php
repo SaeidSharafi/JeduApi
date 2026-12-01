@@ -547,4 +547,15 @@ return [
         'event_ended_at_required'  => 'The event_ended_at field is required when event_start_at is provided.',
         'event_start_at_required'  => 'The event_start_at field is required when event_ended_at is provided.',
     ],
+
+    'teacher_courses' => [
+        'capabilities' => [
+            'not_linked_to_ims'          => 'This course is not linked to the education system.',
+            'ims_unavailable'            => 'The education system is unavailable right now.',
+            'grades_not_configured'      => 'No grade type is configured for this course.',
+            'attendance_not_available'   => 'Attendance is not available for this course.',
+            'no_sso_provider'            => 'No sign-in provider is configured for this course.',
+            'course_archived'            => 'This course is archived.',
+        ],
+    ],
 ];

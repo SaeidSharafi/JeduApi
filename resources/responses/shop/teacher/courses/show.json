@@ -1,0 +1,46 @@
+{
+    "message": "عملیات با موفقیت انجام شد.",
+    "data": {
+        "course": {
+            "id": "02-14051-288-0002",
+            "title": "اکسل-گروه 2",
+            "status": "active",
+            "code": "02-14051-288-0002",
+            "term": "بهار ۱۴۰۵",
+            "start_date": "1405-03-04",
+            "end_date": "1405-03-20",
+            "delivery_method": "online",
+            "thumbnail_url": "https://jedu.ir/storage/media/cover-excel.svg",
+            "source": "shop_ims",
+            "public_url": "https://jedu.ir/courses/excel-group-2",
+            "students_count": 18,
+            "instructors": [
+                {
+                    "name": "سارا احمدی"
+                }
+            ],
+            "capacity": 25,
+            "capabilities": {
+                "grades": {
+                    "enabled": true,
+                    "reason": null,
+                    "reason_label": null
+                },
+                "attendance": {
+                    "enabled": true,
+                    "reason": null,
+                    "reason_label": null
+                },
+                "sso": {
+                    "enabled": true,
+                    "provider": "moodle",
+                    "reason": null,
+                    "reason_label": null
+                }
+            },
+            "product_delivery_option_uuid": "01a0a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b"
+        },
+        "description": "آموزش کاربردی اکسل از مقدماتی تا پیشرفته"
+    },
+    "metadata": []
+}

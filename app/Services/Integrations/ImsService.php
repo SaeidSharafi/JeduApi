@@ -134,13 +134,15 @@ final class ImsService extends AbstractIntegrationService implements ImsClientCo
     {
         $this->assertConfigured();
 
+        // The IMS attendance API has no PUT: its POST action upserts the rows,
+        // so an existing session is updated through the same endpoint.
         $response = Http::baseUrl($this->config['base_url'])
             ->timeout((int) ($this->config['timeout'] ?? 15))
             ->acceptJson()
             ->withToken($this->config['api_key'])
             ->withHeaders(['X-Teacher-Civil-Id' => $teacherCivilId])
             ->withHeaders(['X-Teacher-Civil-Id-Type' => $civilIdTypeEnum->value])
-            ->put("/api/v2/teacher/course/{$courseCode}/attendance", $payload);
+            ->post("/api/v2/teacher/course/{$courseCode}/attendance", $payload);
 
         $this->handleHttpErrors($response, "/api/v2/teacher/course/{$courseCode}/attendance");
 
@@ -252,6 +254,51 @@ final class ImsService extends AbstractIntegrationService implements ImsClientCo
             ->post("/api/v2/teacher/course/{$courseCode}/grade/bulk", $payload);
 
         $this->handleHttpErrors($response, "/api/v2/teacher/course/{$courseCode}/grade/bulk");
+
+        return (array) ($response->json() ?? []);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function storeEarlyLeave(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdTypeEnum, array $payload): array
+    {
+        $this->assertConfigured();
+
+        $endpoint = "/api/v2/teacher/course/{$courseCode}/early-leave";
+
+        $response = Http::baseUrl($this->config['base_url'])
+            ->timeout((int) ($this->config['timeout'] ?? 15))
+            ->acceptJson()
+            ->withToken($this->config['api_key'])
+            ->withHeaders(['X-Teacher-Civil-Id' => $teacherCivilId])
+            ->withHeaders(['X-Teacher-Civil-Id-Type' => $civilIdTypeEnum->value])
+            ->post($endpoint, $payload);
+
+        $this->handleHttpErrors($response, $endpoint);
+
+        return (array) ($response->json() ?? []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function destroyGrade(string $courseCode, string $teacherCivilId, CivilIdTypeEnum $civilIdTypeEnum, int $gradeId): array
+    {
+        $this->assertConfigured();
+
+        $endpoint = "/api/v2/teacher/course/{$courseCode}/grade/{$gradeId}";
+
+        $response = Http::baseUrl($this->config['base_url'])
+            ->timeout((int) ($this->config['timeout'] ?? 15))
+            ->acceptJson()
+            ->withToken($this->config['api_key'])
+            ->withHeaders(['X-Teacher-Civil-Id' => $teacherCivilId])
+            ->withHeaders(['X-Teacher-Civil-Id-Type' => $civilIdTypeEnum->value])
+            ->delete($endpoint);
+
+        $this->handleHttpErrors($response, $endpoint);
 
         return (array) ($response->json() ?? []);
     }

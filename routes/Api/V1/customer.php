@@ -123,11 +123,20 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
                 Route::get('/', [TeacherCourseController::class, 'index'])
                     ->name('index');
 
+                Route::get('/by-code/{courseCode}', [TeacherCourseController::class, 'showByCode'])
+                    ->name('show-by-code');
+
+                Route::get('/{deliveryOption}', [TeacherCourseController::class, 'show'])
+                    ->whereUuid('deliveryOption')
+                    ->name('show');
+
                 Route::post('/{deliveryOption:uuid}/moodle/sso', TeacherCourseMoodleSsoController::class)
                     ->name('moodle.sso');
 
                 Route::apiResource('/{courseCode}/attendances', AttendanceController::class)->except('destroy');
                 Route::delete('/{courseCode}/attendances', [AttendanceController::class, 'destroy']);
+                Route::post('/{courseCode}/attendances/early-leave', [AttendanceController::class, 'storeEarlyLeave'])
+                    ->name('attendances.early-leave');
                 Route::apiResource('/{courseCode}/grades', GradeController::class);
                 Route::post('/{courseCode}/grades/bulk', [GradeController::class, 'storeBulk']);
 
