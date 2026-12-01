@@ -14,7 +14,7 @@ final class TermSelectOptionData extends Data
         #[MapInputName('name')]
         public string $title,
         #[MapInputName('academic_year')]
-        public string $subtitle,
+        public ?string $subtitle,
         public ?string $image_url = null,
     ) {}
 }

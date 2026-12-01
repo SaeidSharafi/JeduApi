@@ -14,7 +14,7 @@ final class VendorSelectOptionData extends Data
         #[MapInputName('name')]
         public string $title,
         #[MapInputName('address')]
-        public string $subtitle,
+        public ?string $subtitle,
         #[MapInputName('logo_url')]
         public ?string $image_url = null,
     ) {}
