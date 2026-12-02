@@ -9,10 +9,11 @@ return [
     | Active SMS Gateway
     |--------------------------------------------------------------------------
     |
-    | Exactly one gateway may be enabled at a time. `active` names the one the
-    | send path uses and must match that single `enabled` gateway; set
-    | `SMS_ACTIVE_GATEWAY` when switching providers. `SmsManager` refuses to
-    | send when that invariant is broken instead of guessing or failing over.
+    | Exactly one gateway may be enabled at a time; the admin save enforces it.
+    | The single enabled gateway is active. `active` is only the fallback used
+    | to attribute skipped attempts while no gateway is enabled; `SmsManager`
+    | refuses to send when more than one gateway is enabled instead of guessing
+    | or failing over.
     |
     */
 

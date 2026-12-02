@@ -209,6 +209,42 @@ describe('update', function (): void {
         expect($stored->value['api_key'])->not->toBe('navaphone-key')
             ->and(Crypt::decryptString($stored->value['api_key']))->toBe('navaphone-key')
             ->and($stored->group)->toBe('sms');
+
+        $ippanel = Setting::where('key', SettingKeyEnum::SMS_IPPANEL->value)->firstOrFail();
+
+        expect($ippanel->value['enabled'])->toBeFalse();
+    });
+
+    it('disables the previously enabled gateway and keeps its credential', function (): void {
+        $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
+
+        Setting::factory()->create([
+            'key'   => SettingKeyEnum::SMS_NAVAPHONE->value,
+            'value' => [
+                'enabled'      => true,
+                'label'        => 'Navaphone',
+                'from'         => '982182800000',
+                'pattern_from' => '982182800000',
+                'text_from'    => '982182800000',
+                'api_key'      => Crypt::encryptString('navaphone-key'),
+                'sandbox'      => false,
+            ],
+            'type'  => 'json',
+            'group' => 'sms',
+        ]);
+
+        $this->putJson(smsGatewayUrl('update', ['gateway' => SmsGatewayEnum::IPPANEL->value]), [
+            'enabled' => true,
+            'label'   => 'IPPanel',
+            'from'    => '1000',
+            'api_key' => 'ippanel-key',
+        ])->assertOk();
+
+        $navaphone = Setting::where('key', SettingKeyEnum::SMS_NAVAPHONE->value)->firstOrFail();
+
+        expect($navaphone->value['enabled'])->toBeFalse()
+            ->and($navaphone->value['from'])->toBe('982182800000')
+            ->and(Crypt::decryptString($navaphone->value['api_key']))->toBe('navaphone-key');
     });
 
     it('keeps the stored api key when the field is omitted', function (): void {

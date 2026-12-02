@@ -14,9 +14,11 @@ use Illuminate\Support\Facades\Log;
 /**
  * Resolves the one active SMS provider and exposes its capabilities.
  *
- * Exactly one gateway may be enabled at a time. When the stored settings break
- * that invariant the manager refuses to send and logs, instead of picking one
- * or failing over to another provider.
+ * The single gateway whose stored settings resolve to `enabled` is the active
+ * one; `config('sms.active')` is only a fallback used to attribute skipped
+ * attempts while no gateway is enabled. When the stored settings break the
+ * one-gateway invariant the manager refuses to send and logs, instead of
+ * picking one or failing over to another provider.
  */
 final class SmsManager
 {
@@ -42,9 +44,7 @@ final class SmsManager
             return null;
         }
 
-        $configured = SmsGatewayEnum::tryFrom((string) config('sms.active'));
-
-        return $configured === $enabled[0] ? $enabled[0] : null;
+        return $enabled[0];
     }
 
     public function providerFor(SmsGatewayEnum $gateway): SmsProviderContract

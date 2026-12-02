@@ -37,7 +37,7 @@ beforeEach(function (): void {
         'sms.gateways.navaphone.sandbox'                  => false,
         'sms.gateways.navaphone.service_line'             => false,
         'sms.gateways.ippanel.enabled'                    => false,
-        'sms.active'                                      => 'navaphone',
+        'sms.active'                                      => 'ippanel',
         'sms.notifications.otp.enabled'                   => true,
         'sms.notifications.otp.pattern_code'              => '4346',
         'sms.notifications.refund_completed.enabled'      => true,
