@@ -101,6 +101,22 @@ describe('Pattern SMS sending', function (): void {
             ->and(SmsLog::query()->count())->toBe(1);
     });
 
+    it('returns an actionable failure for authentication rejections', function (int $status, string $translationKey): void {
+        Http::fake([
+            'navaphone.com/sms/api/v2/send/pattern' => Http::response('Unauthorized', $status),
+        ]);
+
+        $result = $this->service->sendPatternMessage(new PatternRef('42'), [], '09191111111', 'OTP');
+
+        expect($result->ok)->toBeFalse()
+            ->and($result->httpStatus)->toBe($status)
+            ->and($result->error)->toBe(__('sms.errors.'.$translationKey))
+            ->and(SmsLog::latest()->first()->status)->toBe($status);
+    })->with([
+        '401 unauthorized' => [401, 'navatel_unauthorized'],
+        '403 forbidden'    => [403, 'navatel_forbidden'],
+    ]);
+
     it('throws on HTTP 500 after logging the HTTP status', function (): void {
         Http::fake([
             'navaphone.com/sms/api/v2/send/pattern' => Http::response(['message' => 'failed'], 500),

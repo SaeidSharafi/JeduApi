@@ -37,6 +37,28 @@ it('sends a test pattern with sample variables and logs it', function (): void {
     expect(SmsLog::query()->where('type', 'TEST')->count())->toBe(1);
 });
 
+it('returns the Navatel credential error instead of a 500', function (): void {
+    config([
+        'sms.gateways.ippanel.enabled'       => false,
+        'sms.gateways.navaphone.enabled'     => true,
+        'sms.gateways.navaphone.api_key'     => 'bad-key',
+        'sms.gateways.navaphone.from'        => '982182802615',
+        'sms.notifications.otp.pattern_code' => '507',
+    ]);
+    Http::fake(['navaphone.com/*' => Http::response('Unauthorized', 401)]);
+    $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
+
+    $this->postJson(
+        route('api.v1.admin.settings.sms-notifications.test', ['option' => 'otp']),
+        ['phone' => '09123456789'],
+    )->assertOk()
+        ->assertJsonPath('data.ok', false)
+        ->assertJsonPath('data.http_status', 401)
+        ->assertJsonPath('data.error', __('sms.errors.navatel_unauthorized'));
+
+    expect(SmsLog::query()->where('type', 'TEST')->latest('id')->first()->status)->toBe(401);
+});
+
 it('rejects a test when the option has no pattern', function (): void {
     $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
     config(['sms.notifications.otp.pattern_code' => '']);

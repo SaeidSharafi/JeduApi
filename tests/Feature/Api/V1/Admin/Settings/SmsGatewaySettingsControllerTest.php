@@ -43,9 +43,9 @@ describe('index', function (): void {
             ->assertJsonPath('data.0.settings.sandbox', false)
             ->assertJsonPath('data.0.settings.api_key', SettingSecretRedactor::REDACTED)
             ->assertJsonPath('data.1.key', SmsGatewayEnum::NAVAPHONE->value)
-            ->assertJsonPath('data.1.label', 'نوافون')
+            ->assertJsonPath('data.1.label', 'نواتل')
             ->assertJsonPath('data.1.settings.enabled', false)
-            ->assertJsonPath('data.1.settings.label', 'نوافون')
+            ->assertJsonPath('data.1.settings.label', 'نواتل')
             ->assertJsonPath('data.1.settings.from', '')
             ->assertJsonPath('data.1.settings.sandbox', false)
             ->assertJsonPath('data.1.settings.api_key', SettingSecretRedactor::REDACTED);

@@ -156,6 +156,16 @@ final class NavaphoneSmsService implements SmsProviderContract
                 'from'    => $from,
             ]);
 
+            $authError = match ($httpStatus) {
+                401     => __('sms.errors.navatel_unauthorized'),
+                403     => __('sms.errors.navatel_forbidden'),
+                default => null,
+            };
+
+            if ($authError !== null) {
+                return SmsSendResult::failure($authError, $httpStatus, $rawBody);
+            }
+
             $response->throw();
 
             return SmsSendResult::failure('HTTP '.$httpStatus, $httpStatus, $rawBody);
