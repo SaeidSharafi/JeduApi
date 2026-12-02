@@ -30,6 +30,7 @@ final class SettingsService
         SettingKeyEnum::SKYROOM,
         SettingKeyEnum::NILIROOM,
         SettingKeyEnum::SMS_IPPANEL,
+        SettingKeyEnum::SMS_NAVAPHONE,
     ];
 
     public function __construct(private readonly CacheStore $cache) {}

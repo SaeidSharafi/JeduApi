@@ -15,7 +15,8 @@ use App\Enums\System\SettingKeyEnum;
  */
 enum SmsGatewayEnum: string
 {
-    case IPPANEL = 'ippanel';
+    case IPPANEL   = 'ippanel';
+    case NAVAPHONE = 'navaphone';
 
     /**
      * The setting key this gateway's configuration is persisted under.
@@ -23,19 +24,23 @@ enum SmsGatewayEnum: string
     public function settingKey(): SettingKeyEnum
     {
         return match ($this) {
-            self::IPPANEL => SettingKeyEnum::SMS_IPPANEL,
+            self::IPPANEL   => SettingKeyEnum::SMS_IPPANEL,
+            self::NAVAPHONE => SettingKeyEnum::SMS_NAVAPHONE,
         };
     }
 
     /**
      * The data class that owns this gateway's field schema and request rules.
      *
+     * Both gateways share one flat schema: a sender number, a token, and the
+     * same testing switch, so the panel renders them identically.
+     *
      * @return class-string<SmsGatewaySettingData>
      */
     public function settingDataClass(): string
     {
         return match ($this) {
-            self::IPPANEL => SmsGatewaySettingData::class,
+            self::IPPANEL, self::NAVAPHONE => SmsGatewaySettingData::class,
         };
     }
 

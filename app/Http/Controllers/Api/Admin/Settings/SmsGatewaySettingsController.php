@@ -34,7 +34,7 @@ final class SmsGatewaySettingsController extends Controller
      * a never-saved gateway still returns a fully populated settings object.
      *
      * Each item contains:
-     * - `key` (string): Gateway identifier. Currently `ippanel`.
+     * - `key` (string): Gateway identifier. Currently `ippanel` and `navaphone`.
      * - `label` (string): Localized display label.
      * - `schema` (object): Grouped field definitions. Groups: `general`, `credentials`, `testing`.
      * - `settings` (object): Effective values. `api_key` is always masked.
@@ -60,7 +60,7 @@ final class SmsGatewaySettingsController extends Controller
      * `data`, so a detail page can be opened by deep link without first
      * fetching the list.
      *
-     * @urlParam gateway string required The gateway key. Enum: `ippanel`. Example: ippanel
+     * @urlParam gateway string required The gateway key. Enum: `ippanel`, `navaphone`. Example: ippanel
      *
      * @responseFile 200 resources/responses/admin/settings/sms-gateways/show.json
      * @responseFile 403 resources/responses/403.json
@@ -82,7 +82,7 @@ final class SmsGatewaySettingsController extends Controller
      * Turning the gateway on without a sender number or a stored key is
      * rejected with a `422` naming the offending field.
      *
-     * @urlParam gateway string required The gateway key. Enum: `ippanel`. Example: ippanel
+     * @urlParam gateway string required The gateway key. Enum: `ippanel`, `navaphone`. Example: ippanel
      *
      * @responseFile 200 resources/responses/admin/settings/sms-gateways/show.json
      * @responseFile 403 resources/responses/403.json

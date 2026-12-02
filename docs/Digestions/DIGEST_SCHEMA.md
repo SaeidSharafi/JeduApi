@@ -725,7 +725,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 
 ### Table: `sms_logs`
 - Purpose: Outbound SMS logs.
-- Columns: id (PK), status (INT, HTTP status or `0` for a skip), data (JSONB nullable, provider response or `{reason}`), content (TEXT nullable), type (VARCHAR, the `SmsMessage` type / option log type), to (JSONB), from (VARCHAR), sent_at (DATETIME), provider (VARCHAR nullable, backfilled `ippanel`), mechanism (VARCHAR nullable: `pattern`, `service_text`, `bulk_text`), provider_message_id (VARCHAR nullable), delivery_status (VARCHAR nullable, normalized DLR), delivered_at (TIMESTAMP nullable), timestamps
+- Columns: id (PK), status (INT, HTTP status on a failed call, the provider business status on a 2xx response — HTTP status for IPPanel, Navaphone's `status` envelope value otherwise — or `0` for a skip), data (JSONB nullable, provider response or `{reason}`), content (TEXT nullable), type (VARCHAR, the `SmsMessage` type / option log type), to (JSONB), from (VARCHAR), sent_at (DATETIME), provider (VARCHAR nullable, backfilled `ippanel`; currently `ippanel` or `navaphone`), mechanism (VARCHAR nullable: `pattern`, `service_text`, `bulk_text`), provider_message_id (VARCHAR nullable), delivery_status (VARCHAR nullable, normalized DLR), delivered_at (TIMESTAMP nullable), timestamps
 
 ### Table: `notification_deliveries`
 - Purpose: Per-channel dedupe ledger for customer notifications; a row is a claim, not a receipt.

@@ -10,9 +10,9 @@ return [
     |--------------------------------------------------------------------------
     |
     | Exactly one gateway may be enabled at a time. `active` names the one the
-    | send path uses; the admin write action keeps it in sync with the single
-    | `enabled` gateway, and `SmsManager` refuses to send when that invariant is
-    | broken instead of guessing or failing over.
+    | send path uses and must match that single `enabled` gateway; set
+    | `SMS_ACTIVE_GATEWAY` when switching providers. `SmsManager` refuses to
+    | send when that invariant is broken instead of guessing or failing over.
     |
     */
 
@@ -44,6 +44,16 @@ return [
             'api_key'      => env('IPPANEL_API_KEY'),
             'sandbox'      => (bool) env('IPPANEL_SANDBOX', false),
             'service_line' => (bool) env('SMS_IPPANEL_SERVICE_LINE', false),
+        ],
+        'navaphone' => [
+            'enabled'      => (bool) env('SMS_NAVAPHONE_ENABLED', false),
+            'label'        => 'sms.gateways.navaphone.label',
+            'from'         => env('NAVAPHONE_FROM', ''),
+            'pattern_from' => env('NAVAPHONE_PATTERN_FROM'),
+            'text_from'    => env('NAVAPHONE_TEXT_FROM'),
+            'api_key'      => env('NAVAPHONE_API_KEY'),
+            'sandbox'      => (bool) env('NAVAPHONE_SANDBOX', false),
+            'service_line' => false,
         ],
     ],
 

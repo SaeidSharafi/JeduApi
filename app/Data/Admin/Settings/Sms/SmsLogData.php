@@ -10,9 +10,11 @@ use Spatie\LaravelData\Data;
 /**
  * One outbound SMS attempt as the admin delivery log shows it.
  *
- * `status` is the HTTP status, or `0` for a skipped attempt whose reason lives
- * in `data.reason`; `mechanism` tells the admin whether the message left as a
- * pattern, service-line text or bulk text.
+ * `status` is the provider outcome code: the HTTP status on a failed HTTP
+ * call, the provider business status on a 2xx response (which is the HTTP
+ * status for every provider except Navaphone), or `0` for a skipped attempt
+ * whose reason lives in `data.reason`; `mechanism` tells the admin whether the
+ * message left as a pattern, service-line text or bulk text.
  */
 final class SmsLogData extends Data
 {

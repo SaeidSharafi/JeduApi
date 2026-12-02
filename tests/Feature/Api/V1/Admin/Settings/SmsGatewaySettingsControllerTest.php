@@ -34,14 +34,21 @@ describe('index', function (): void {
         $response = $this->getJson(smsGatewayUrl('index'));
 
         $response->assertOk()
-            ->assertJsonCount(1, 'data')
+            ->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.key', SmsGatewayEnum::IPPANEL->value)
             ->assertJsonPath('data.0.label', 'آی‌پی‌پنل')
             ->assertJsonPath('data.0.settings.enabled', true)
             ->assertJsonPath('data.0.settings.label', 'آی‌پی‌پنل')
             ->assertJsonPath('data.0.settings.from', '1000')
             ->assertJsonPath('data.0.settings.sandbox', false)
-            ->assertJsonPath('data.0.settings.api_key', SettingSecretRedactor::REDACTED);
+            ->assertJsonPath('data.0.settings.api_key', SettingSecretRedactor::REDACTED)
+            ->assertJsonPath('data.1.key', SmsGatewayEnum::NAVAPHONE->value)
+            ->assertJsonPath('data.1.label', 'نوافون')
+            ->assertJsonPath('data.1.settings.enabled', false)
+            ->assertJsonPath('data.1.settings.label', 'نوافون')
+            ->assertJsonPath('data.1.settings.from', '')
+            ->assertJsonPath('data.1.settings.sandbox', false)
+            ->assertJsonPath('data.1.settings.api_key', SettingSecretRedactor::REDACTED);
 
         expect($response->json('data.0.schema'))->toBe([
             'general' => [
@@ -126,6 +133,14 @@ describe('show', function (): void {
             ->assertJsonPath('data.key', SmsGatewayEnum::IPPANEL->value);
     });
 
+    it('returns the navaphone gateway', function (): void {
+        $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
+
+        $this->getJson(smsGatewayUrl('show', ['gateway' => SmsGatewayEnum::NAVAPHONE->value]))
+            ->assertOk()
+            ->assertJsonPath('data.key', SmsGatewayEnum::NAVAPHONE->value);
+    });
+
     it('returns 404 for an unknown gateway key', function (): void {
         $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
 
@@ -167,6 +182,32 @@ describe('update', function (): void {
 
         expect($stored->value['api_key'])->not->toBe('fresh-key')
             ->and(Crypt::decryptString($stored->value['api_key']))->toBe('fresh-key')
+            ->and($stored->group)->toBe('sms');
+    });
+
+    it('stores navaphone values and returns the masked gateway item', function (): void {
+        $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
+
+        $response = $this->putJson(smsGatewayUrl('update', ['gateway' => SmsGatewayEnum::NAVAPHONE->value]), [
+            'enabled' => true,
+            'label'   => 'Navaphone',
+            'from'    => '982182800000',
+            'api_key' => 'navaphone-key',
+            'sandbox' => true,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.key', SmsGatewayEnum::NAVAPHONE->value)
+            ->assertJsonPath('data.settings.enabled', true)
+            ->assertJsonPath('data.settings.label', 'Navaphone')
+            ->assertJsonPath('data.settings.from', '982182800000')
+            ->assertJsonPath('data.settings.sandbox', true)
+            ->assertJsonPath('data.settings.api_key', SettingSecretRedactor::REDACTED);
+
+        $stored = Setting::where('key', SettingKeyEnum::SMS_NAVAPHONE->value)->firstOrFail();
+
+        expect($stored->value['api_key'])->not->toBe('navaphone-key')
+            ->and(Crypt::decryptString($stored->value['api_key']))->toBe('navaphone-key')
             ->and($stored->group)->toBe('sms');
     });
 
