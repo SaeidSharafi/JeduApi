@@ -9,7 +9,7 @@ use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Provisioning\ProvisioningDiagnosticsService;
 
-covers(ProvisioningDiagnosticsService::class);
+mutates(ProvisioningDiagnosticsService::class);
 
 it('exposes the provider failure message verbatim', function (string $lastError): void {
     $enrollment = Enrollment::factory()->create();
@@ -152,6 +152,33 @@ it('returns newest attempt history first and preserves terminal retryability', f
         ->and($diagnostics->attempts[1]->sequence)->toBe(2)
         ->and($diagnostics->attempts[2]->sequence)->toBe(1)
         ->and($diagnostics->attempts[0]->created_at)->not->toBeNull();
+});
+
+it('derives diagnostic retryability from provider outcome status', function (): void {
+    $enrollment = Enrollment::factory()->create();
+    $enrollment->update([
+        'provisioning_plan' => ['version' => 1, 'providers' => [
+            ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+            ['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready'],
+        ], 'status' => 'degraded'],
+        'provisioning_data' => ['providers' => [
+            'moodle' => ['status' => 'failed'],
+            'ims'    => ['status' => 'manual_action_required'],
+        ]],
+    ]);
+    ProvisioningAttempt::create([
+        'enrollment_id' => $enrollment->id,
+        'provider'      => ProvisioningProviderEnum::MOODLE,
+        'trigger'       => ProvisioningTriggerEnum::PAYMENT,
+        'status'        => ProvisioningAttemptStatusEnum::FAILED,
+        'sequence'      => 1,
+        'retryable'     => false,
+    ]);
+
+    $diagnostics = app(ProvisioningDiagnosticsService::class)->diagnostics($enrollment);
+
+    expect($diagnostics->providers[0]->retryable)->toBeTrue()
+        ->and($diagnostics->providers[1]->retryable)->toBeTrue();
 });
 
 it('returns empty typed collections when no providers or attempts exist', function (): void {

@@ -20,7 +20,7 @@ describe('RetryProvisioningController', function (): void {
         Queue::fake();
     });
 
-    it('can retry provisioning with failed providers', function (): void {
+    it('dispatches degraded failed provider', function (): void {
         $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
 
         $pdo = ProductDeliveryOption::factory()->create([
@@ -30,6 +30,8 @@ describe('RetryProvisioningController', function (): void {
         $enrollment = Enrollment::factory()->create([
             'product_delivery_option_id' => $pdo->id,
             'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+            'provisioning_plan'          => ['version' => 1, 'providers' => [['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready']]],
+            'provisioning_status'        => 'degraded',
             'provisioning_data'          => [
                 'providers' => [
                     'moodle' => ['status' => 'failed', 'error' => 'Connection timeout'],
@@ -75,7 +77,11 @@ describe('RetryProvisioningController', function (): void {
         $enrollment = Enrollment::factory()->create([
             'product_delivery_option_id' => $pdo->id,
             'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
-            'provisioning_data'          => [
+            'provisioning_plan'          => ['version' => 1, 'providers' => [
+                ['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready'],
+                ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+            ]],
+            'provisioning_data' => [
                 'providers' => [
                     'ims'    => ['status' => 'failed'],
                     'moodle' => ['status' => 'failed'],
@@ -107,6 +113,8 @@ describe('RetryProvisioningController', function (): void {
         $enrollment = Enrollment::factory()->create([
             'product_delivery_option_id' => $pdo->id,
             'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+            'provisioning_plan'          => ['version' => 1, 'providers' => [['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready']]],
+            'provisioning_status'        => 'degraded',
             'provisioning_data'          => [
                 'providers' => [
                     'moodle' => ['status' => 'failed'],
@@ -166,6 +174,131 @@ describe('RetryProvisioningController', function (): void {
 
         Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 1);
     });
+
+    it('dispatches only the requested provider for null snapshot', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [
+                ['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready'],
+                ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+            ], 'status' => 'ready', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => null,
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning.provider', [
+            'enrollment' => $enrollment->id,
+            'provider'   => 'moodle',
+        ]))
+            ->assertOk()
+            ->assertJsonPath('data.providers', ['moodle']);
+
+        Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 1);
+    });
+
+    it('summary retryable agrees with unqualified retry endpoint', function (mixed $snapshot, array $planned, string $aggregateStatus, bool $expected, array $expectedProviders): void {
+        $this->authorized_user([
+            PermissionEnum::ENROLLMENT_RETRY_PROVISION->value,
+            PermissionEnum::ENROLLMENT_VIEW->value,
+            PermissionEnum::ENROLLMENT_VIEW_ANY->value,
+        ]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => array_map(
+                fn (string $provider): array => ['provider' => $provider, 'applicable' => true, 'readiness' => 'ready'],
+                $planned,
+            ), 'status' => 'healthy', 'resolved_at' => now()->toISOString()],
+            'provisioning_status' => $aggregateStatus,
+            'provisioning_data'   => $snapshot,
+        ]);
+        $summary = $this->getJson(route('api.v1.admin.enrollments.show', ['enrollment' => $enrollment->id]))
+            ->assertOk()->json('data.provisioning_summary');
+        $response = $this->postJson(route('api.v1.admin.enrollments.retry-provisioning', ['enrollment' => $enrollment->id]));
+
+        expect($summary['retryable'])->toBe($expected)
+            ->and($summary['retryable_providers'])->toBe($expectedProviders);
+        $response->assertStatus($expected ? 200 : 422);
+        if ($expected) {
+            $response->assertJsonPath('data.providers', $expectedProviders);
+        }
+    })->with([
+        'null planned'     => [null, ['moodle'], 'healthy', true, ['moodle']],
+        'null empty'       => [null, [], 'healthy', false, []],
+        'failed matched'   => [['providers' => ['moodle' => ['status' => 'failed']]], ['moodle'], 'healthy', true, ['moodle']],
+        'failed unmatched' => [['providers' => ['moodle' => ['status' => 'failed']]], [], 'degraded', false, []],
+        'no failures'      => [['providers' => ['moodle' => ['status' => 'success']]], ['moodle'], 'in_progress', false, []],
+    ]);
+
+    it('dispatches initial planned providers for null snapshot', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [
+                ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+            ], 'status' => 'ready', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => null,
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning', ['enrollment' => $enrollment->id]))
+            ->assertOk()->assertJsonPath('data.providers', ['moodle']);
+        Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 1);
+    });
+
+    it('rejects null snapshot with empty resolved plan', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [], 'status' => 'healthy', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => null,
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning', ['enrollment' => $enrollment->id]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['provisioning_data']);
+        Queue::assertNotPushed(ProvisionEnrollmentProviderJob::class);
+    });
+
+    it('returns 200 for planned failed snapshot provider without an attempt row', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [
+                ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+            ], 'status' => 'ready', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => ['providers' => ['moodle' => ['status' => 'failed']]],
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning', ['enrollment' => $enrollment->id]))
+            ->assertOk()->assertJsonPath('data.providers', ['moodle']);
+        Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 1);
+    });
+
+    it('rejects failed snapshot keys absent from plan', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [], 'status' => 'healthy', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => ['providers' => ['moodle' => ['status' => 'failed']]],
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning', ['enrollment' => $enrollment->id]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['provisioning_data']);
+        Queue::assertNotPushed(ProvisionEnrollmentProviderJob::class);
+    });
+
+    it('rejects healthy and in-progress snapshots with no dispatchable providers', function (string $status): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $enrollment = Enrollment::factory()->create();
+        $enrollment->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [
+                ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+            ], 'status' => 'ready', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => ['providers' => ['moodle' => ['status' => $status]]],
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning', ['enrollment' => $enrollment->id]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['provisioning_data']);
+        Queue::assertNotPushed(ProvisionEnrollmentProviderJob::class);
+    })->with(['healthy' => 'success', 'in progress' => 'pending']);
 
     it('returns 422 and leaves provisioning unchanged when the selected provider is not failed', function (): void {
         $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);

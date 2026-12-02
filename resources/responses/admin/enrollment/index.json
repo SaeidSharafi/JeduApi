@@ -41,7 +41,11 @@
                         },
                         "resolved_at": "1405-06-16 12:55:53"
                     },
-                    "reconciliation_status": null
+                    "reconciliation_status": null,
+                    "retryable": true,
+                    "retryable_providers": [
+                        "moodle"
+                    ]
                 },
                 "order": {
                     "id": 1,

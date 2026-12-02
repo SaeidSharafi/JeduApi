@@ -31,7 +31,9 @@ final class ProvisioningDiagnosticsService
 
             $attempt = $latestAttempts->get($provider)?->first();
 
-            return new ProvisioningDiagnosticData($provider, $status, (bool) ($attempt?->retryable ?? $status === 'failed'), $status === 'succeeded' || $status === 'waived' ? 'none' : ($status === 'failed' ? 'retry_or_manual_review' : 'await_provisioning'), $this->safeError(data_get($outcome, 'last_error'), $attempt?->failure_metadata ?? []), $references, $attempt?->updated_at?->toISOString() ?? data_get($outcome, 'updated_at'));
+            $isRetryable = in_array($status, ['failed', 'manual_action_required'], true);
+
+            return new ProvisioningDiagnosticData($provider, $status, $isRetryable, $status === 'succeeded' || $status === 'waived' ? 'none' : ($status === 'failed' ? 'retry_or_manual_review' : 'await_provisioning'), $this->safeError(data_get($outcome, 'last_error'), $attempt?->failure_metadata ?? []), $references, $attempt?->updated_at?->toISOString() ?? data_get($outcome, 'updated_at'));
         })->values()->all();
         $summary = new ProvisioningDiagnosticsData(
             (string) $enrollment->provisioning_status->value,

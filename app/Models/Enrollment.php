@@ -8,8 +8,10 @@ use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\ProvisioningOutcomeStatusEnum;
+use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Events\EnrollmentStatusChanged;
+use App\Services\Enrollment\ProvisioningPlanResolver;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -106,6 +108,53 @@ final class Enrollment extends Model
     public function hasRequiredProvisioningProviders(): bool
     {
         return ($this->provisioning_plan['providers'] ?? []) !== [];
+    }
+
+    public function canRetryProvisioning(): bool
+    {
+        return $this->dispatchableProviderKeys() !== [];
+    }
+
+    /** @return array<int, string> */
+    public function dispatchableProviderKeys(): array
+    {
+        $plan = $this->provisioning_plan;
+        if (! is_array($plan) || ! array_key_exists('version', $plan)) {
+            $deliveryOption = $this->productDeliveryOption;
+            if (! $deliveryOption) {
+                return [];
+            }
+            $plan = app(ProvisioningPlanResolver::class)->resolve($deliveryOption);
+        }
+        $planned = collect($plan['providers'] ?? [])->pluck('provider')
+            ->filter(fn (mixed $key): bool => is_string($key) && ProvisioningProviderEnum::tryFrom($key) !== null)
+            ->unique()->values()->all();
+        sort($planned, SORT_STRING);
+
+        return $this->provisioning_data === null
+            ? $planned
+            : array_values(array_intersect($planned, $this->failedProviderKeys()));
+    }
+
+    /** @return array<int, string> */
+    public function failedProviderKeys(): array
+    {
+        $providers = data_get($this->provisioning_data, 'providers', []);
+        if (! is_array($providers)) {
+            return [];
+        }
+        $keys = [];
+        foreach ($providers as $key => $data) {
+            if (is_string($key)
+                && is_array($data)
+                && in_array($data['status'] ?? null, ['failed', 'manual_action_required'], true)
+            ) {
+                $keys[] = $key;
+            }
+        }
+        sort($keys, SORT_STRING);
+
+        return $keys;
     }
 
     /**
@@ -221,11 +270,17 @@ final class Enrollment extends Model
     protected function provisioningSummary(): Attribute
     {
         return Attribute::make(
-            get: fn (): array => [
-                'status'                => $this->provisioning_status,
-                'plan'                  => $this->provisioning_plan,
-                'reconciliation_status' => data_get($this->provisioning_data, 'reconciliation.status'),
-            ],
+            get: function (): array {
+                $providers = $this->dispatchableProviderKeys();
+
+                return [
+                    'status'                => $this->provisioning_status,
+                    'plan'                  => $this->provisioning_plan,
+                    'reconciliation_status' => data_get($this->provisioning_data, 'reconciliation.status'),
+                    'retryable'             => $providers !== [],
+                    'retryable_providers'   => $providers,
+                ];
+            },
         );
     }
 }

@@ -26,11 +26,20 @@ final readonly class RetryProvisioningAction
      */
     public function handle(Enrollment $enrollment, ?string $provider = null): array
     {
-        // Retry eligibility is owned by the provisioning state, not the
-        // lifecycle status: an enrollment may be retried while it has failed
-        // providers or when provisioning was never attempted.
+        // Retry eligibility is based on the exact planned provider set acted on below.
+        $dispatchableProviderKeys = $enrollment->dispatchableProviderKeys();
+        if ($dispatchableProviderKeys === []
+            || ($provider !== null && ! in_array($provider, $dispatchableProviderKeys, true))) {
+            $field = $provider === null ? 'provisioning_data' : 'provider';
+            throw ValidationException::withMessages([
+                $field => __('messages.enrollments.no_failed_providers'),
+            ]);
+        }
+
+        $targetProviders = $provider === null ? $dispatchableProviderKeys : [$provider];
+
         if ($enrollment->provisioning_data === null) {
-            $dispatchedProviders = $this->dispatchAllRequiredProviders($enrollment, $provider);
+            $dispatchedProviders = $this->dispatchAllRequiredProviders($enrollment, $targetProviders);
 
             return [
                 'message'   => __('messages.enrollments.initial_provisioning_dispatched', ['count' => count($dispatchedProviders)]),
@@ -38,51 +47,12 @@ final readonly class RetryProvisioningAction
             ];
         }
 
-        $failedProviders = $this->getFailedProviders($enrollment);
-        if ($provider !== null) {
-            if (! in_array($provider, $failedProviders, true)) {
-                throw ValidationException::withMessages([
-                    'provider' => __('messages.enrollments.no_failed_providers'),
-                ]);
-            }
-            $failedProviders = [$provider];
-        }
-
-        if (empty($failedProviders)) {
-            throw ValidationException::withMessages([
-                'provisioning_data' => __('messages.enrollments.no_failed_providers'),
-            ]);
-        }
-
-        $dispatchedProviders = $this->dispatchProvisioningJobs($enrollment, $failedProviders);
+        $dispatchedProviders = $this->dispatchProvisioningJobs($enrollment, $targetProviders);
 
         return [
             'message'   => __('messages.enrollments.retry_dispatched', ['count' => count($dispatchedProviders)]),
             'providers' => $dispatchedProviders,
         ];
-    }
-
-    /**
-     * Get failed providers from provisioning_data.
-     *
-     * @return array<int, string>
-     */
-    private function getFailedProviders(Enrollment $enrollment): array
-    {
-        $provisioningData = $enrollment->provisioning_data ?? [];
-        $providers        = $provisioningData['providers'] ?? [];
-
-        $failed = [];
-        foreach ($providers as $key => $providerData) {
-            if (is_array($providerData) && in_array($providerData['status'] ?? null, [
-                'failed',
-                'manual_action_required',
-            ], true)) {
-                $failed[] = $key;
-            }
-        }
-
-        return $failed;
     }
 
     /**
@@ -135,14 +105,10 @@ final readonly class RetryProvisioningAction
      *
      * @return array<int, string>
      */
-    private function dispatchAllRequiredProviders(Enrollment $enrollment, ?string $provider = null): array
+    private function dispatchAllRequiredProviders(Enrollment $enrollment, array $dispatchableProviderKeys): array
     {
         $dispatched       = [];
-        $plannedProviders = $this->plannedProviders($enrollment)
-            ->pluck('provider');
-        if ($provider !== null) {
-            $plannedProviders = $plannedProviders->filter(fn (string $planned): bool => $planned === $provider);
-        }
+        $plannedProviders = collect($dispatchableProviderKeys);
 
         if ($plannedProviders->contains('ims')) {
             $this->dispatchProvider($enrollment, ProvisioningProviderEnum::IMS);

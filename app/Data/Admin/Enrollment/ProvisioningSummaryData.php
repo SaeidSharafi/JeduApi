@@ -13,10 +13,13 @@ use Spatie\LaravelData\Data;
 
 final class ProvisioningSummaryData extends Data
 {
+    /** @param array<int, string> $retryable_providers */
     public function __construct(
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public ProvisioningStatusEnum $status,
         public ProvisioningPlanData $plan,
         public ?string $reconciliation_status = null,
+        public bool $retryable = false,
+        public array $retryable_providers = [],
     ) {}
 }

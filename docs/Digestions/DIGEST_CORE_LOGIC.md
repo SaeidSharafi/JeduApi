@@ -417,7 +417,7 @@ The public Organization page controller (`app/Http/Controllers/Api/Shop/Organiza
 - **DeleteEnrollmentAction** (`app/Actions/Admin/Enrollment/DeleteEnrollmentAction.php`)
   - `handle(Enrollment $enrollment): void`: Deletes enrollment only if status is not `ACTIVE` — prevents deletion of active enrollments.
 - **RetryProvisioningAction** (`app/Actions/Admin/Enrollment/RetryProvisioningAction.php`)
-  - `handle(Enrollment $enrollment): void`: Re-dispatches canonical provisioning jobs when `provisioning_data` contains failed/manual-action providers, or dispatches the full required set when provisioning was never attempted (`provisioning_data` null). Retry eligibility is owned by the provisioning state, not the lifecycle status.
+  - `handle(Enrollment $enrollment): void`: Re-dispatches canonical provisioning jobs only for the enrollment's dispatchable provider set: planned providers with failed/manual-action outcomes, or all planned providers when provisioning was never attempted (`provisioning_data` null). Empty sets and unplanned providers are rejected; retry eligibility is independent of lifecycle and aggregate status. `Enrollment::provisioning_summary.retryable` and `retryable_providers` expose this same sorted dispatchable set.
 - **UpdateEnrollmentAction** (`app/Actions/Admin/Enrollment/UpdateEnrollmentAction.php`)
   - `handle(EnrollmentUpdateData $data, Enrollment $enrollment): Enrollment`: Updates enrollment metadata including access dates, notes, and survey completion status. Access-date changes trigger `recordAccessReconciliation()` (remote re-enrollment with new dates for providers supporting it, manual-action otherwise) and append a staff-attributed audit note when a reason is supplied.
 
@@ -429,6 +429,8 @@ The public Organization page controller (`app/Http/Controllers/Api/Shop/Organiza
 - Payment grants the local entitlement (`ACTIVE`) immediately; no-provider paid enrollments are already active. Lifecycle status is `awaiting_payment | active | suspended | expired | cancelled` — provisioning-pending and provisioning-failed lifecycle cases are removed; aggregate provisioning health owns that concern. Occupying statuses are `ACTIVE` and `SUSPENDED`.
 
 #### Provisioning Attempt Lifecycle
+
+Summary diagnostics derive provider `retryable` from the outcome snapshot (`failed` or `manual_action_required`), not the attempt-row retry flag; attempt timestamps and safe metadata still come from the latest attempt.
 
 `ProvisioningAttemptService` records queued, running, succeeded, retry-scheduled, failed, and manual-action-required states for provider executions. `ProvisionEnrollmentProviderJob` runs Moodle and IMS through provider adapters and `ProvisioningProviderRegistry`; lifecycle transitions and enrollment snapshot merges lock fresh rows in short transactions, with external calls outside those locks. Failure metadata is whitelisted and canonical provider references are persisted without raw provider payloads.
 

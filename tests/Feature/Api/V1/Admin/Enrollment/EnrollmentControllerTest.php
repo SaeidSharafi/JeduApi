@@ -35,6 +35,38 @@ describe('EnrollmentController', function (): void {
             ]);
     });
 
+    it('includes dispatchable retry fields in list and detail summaries', function (): void {
+        $this->authorized_user([
+            PermissionEnum::ENROLLMENT_VIEW_ANY->value,
+            PermissionEnum::ENROLLMENT_VIEW->value,
+        ]);
+        $retryable = Enrollment::factory()->create();
+        $retryable->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [
+                ['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready'],
+                ['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready'],
+            ], 'status' => 'ready', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => null,
+        ]);
+        $notRetryable = Enrollment::factory()->create();
+        $notRetryable->update([
+            'provisioning_plan' => ['version' => 1, 'providers' => [], 'status' => 'healthy', 'resolved_at' => now()->toISOString()],
+            'provisioning_data' => null,
+        ]);
+        $list                = $this->getJson(route('api.v1.admin.enrollments.index'))->assertOk()->json('data.data');
+        $retryableSummary    = collect($list)->firstWhere('id', $retryable->id)['provisioning_summary'];
+        $notRetryableSummary = collect($list)->firstWhere('id', $notRetryable->id)['provisioning_summary'];
+        expect($retryableSummary['retryable'])->toBeTrue()
+            ->and($retryableSummary['retryable_providers'])->toBe(['ims', 'moodle'])
+            ->and($notRetryableSummary['retryable'])->toBeFalse()
+            ->and($notRetryableSummary['retryable_providers'])->toBe([]);
+
+        $this->getJson(route('api.v1.admin.enrollments.show', ['enrollment' => $retryable->id]))
+            ->assertOk()
+            ->assertJsonPath('data.provisioning_summary.retryable', true)
+            ->assertJsonPath('data.provisioning_summary.retryable_providers', ['ims', 'moodle']);
+    });
+
     it('can filter enrollments by status', function (): void {
         $this->authorized_user([PermissionEnum::ENROLLMENT_VIEW_ANY->value]);
 
