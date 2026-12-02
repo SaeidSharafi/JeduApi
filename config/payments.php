@@ -67,10 +67,10 @@ return [
         'icon'                 => null,
         'server_url'           => 'https://pay.acecr.ac.ir/Mellat',
         'gateway_url'          => 'https://bpm.shaparak.ir/pgwchannel/startpay.mellat',
-        'additional_data'      => 'qazvin.jdereg.ir',
+        'additional_data'      => '',
         'config'               => [
             'terminal_id'     => null,
-            'additional_data' => 'qazvin.jdereg.ir',
+            'additional_data' => '',
         ],
     ],
 

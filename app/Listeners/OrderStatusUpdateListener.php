@@ -72,6 +72,11 @@ final class OrderStatusUpdateListener implements ShouldQueue
                 ProvisionEnrollmentProviderJob::dispatch($attempt->id);
             }
 
+            if ($plannedProviders->contains('lms_eight') && $this->isProviderReady($plan, 'lms_eight')) {
+                $attempt = $this->attemptService->queue($item->enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+                ProvisionEnrollmentProviderJob::dispatch($attempt->id);
+            }
+
             if ($plannedProviders->contains('spotplayer') && $this->isProviderReady($plan, 'spotplayer')) {
                 $attempt = $this->attemptService->queue($item->enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::SPOTPLAYER);
                 ProvisionEnrollmentProviderJob::dispatch($attempt->id);

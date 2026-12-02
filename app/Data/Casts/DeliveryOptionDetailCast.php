@@ -10,6 +10,7 @@ use App\Data\Admin\ProductDeliveryOption\DetailsData\EmptyDetailsData;
 use App\Data\Admin\ProductDeliveryOption\DetailsData\InPersonDetailsData;
 use App\Data\Admin\ProductDeliveryOption\DetailsData\LiveSessionNiliroomDetailsData;
 use App\Data\Admin\ProductDeliveryOption\DetailsData\LiveSessionSkyroomDetailsData;
+use App\Data\Admin\ProductDeliveryOption\DetailsData\LmsEightDetailsData;
 use App\Data\Admin\ProductDeliveryOption\DetailsData\LmsMoodleDetailsData;
 use App\Data\Admin\ProductDeliveryOption\DetailsData\VideoPlatformSpotplayerDetailsData;
 use App\Enums\Product\DeliveryMethodEnum;
@@ -34,6 +35,7 @@ final class DeliveryOptionDetailCast implements Cast
 
         return match ($deliveryMethod) {
             DeliveryMethodEnum::LMS_MOODLE                => LmsMoodleDetailsData::from($value),
+            DeliveryMethodEnum::LMS_EIGHT                 => LmsEightDetailsData::from($value),
             DeliveryMethodEnum::DIRECT_DOWNLOAD           => DirectDownloadDetailsData::from($value),
             DeliveryMethodEnum::IN_PERSON                 => InPersonDetailsData::from($value),
             DeliveryMethodEnum::LIVE_SESSION_NILIROOM     => LiveSessionNiliroomDetailsData::from($value),

@@ -16,7 +16,7 @@ it('presents each delivery method by its provider while keeping the persisted me
     $option = ProductDeliveryOption::factory()->create([
         'product_id'       => Product::factory()->withCourse()->create()->id,
         'delivery_method'  => $deliveryMethod,
-        'fulfillment_type' => $deliveryMethod->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor($deliveryMethod),
         'details_json'     => [],
     ]);
 

@@ -331,7 +331,7 @@ final class ProductDeliveryOptionUpdateData extends Data
                 'example'     => 24,
             ],
             'details.moodle_quiz_course_id' => [
-                'description' => 'For `live_session_niliroom`, `live_session_skyroom`, `video_platform_spotplayer` and `in_person`; not available for `lms_moodle` or `direct_download`. Moodle course ID used exclusively for the quiz section shown in the student\'s course page. When set, the system provisions a separate Moodle enrollment just for quizzes, independent of the primary delivery method.',
+                'description' => 'For `live_session_niliroom`, `live_session_skyroom`, `video_platform_spotplayer` and `in_person`; not available for `lms_moodle`, `lms_eight` or `direct_download`. Moodle course ID used exclusively for the quiz section shown in the student\'s course page. When set, the system provisions a separate Moodle enrollment just for quizzes, independent of the primary delivery method.',
                 'required'    => false,
                 'example'     => 145,
             ],
@@ -356,6 +356,13 @@ final class ProductDeliveryOptionUpdateData extends Data
                 'description' => 'For `lms_moodle`. Jalali date (Y-m-d) when the Moodle enrollment expires.',
                 'required'    => false,
                 'example'     => '1404-12-31',
+            ],
+
+            // ── lms_eight ─────────────────────────────────────────────────────
+            'details.lms_course_id' => [
+                'description' => 'For `lms_eight` (**required**). The LMS Eight course ID students are enrolled into. Accepted under both `online_service` and `offline_service`; provisioning stays pending until the provider API is connected.',
+                'required'    => false,
+                'example'     => 88,
             ],
 
             // ── direct_download ───────────────────────────────────────────────

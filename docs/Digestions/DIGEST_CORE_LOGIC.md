@@ -68,6 +68,12 @@ Reference for uploaded-doc chat: workflows, side effects, events/jobs, invariant
 
 ### Console Commands (`app/Console/Commands/`)
 
+#### BackfillProviderEnrollmentsCommand (`app/Console/Commands/Provisioning/BackfillProviderEnrollmentsCommand.php`)
+- **Purpose:** Bulk re-provisioning for enrollments deferred while a provider was unavailable (the `lms_eight` case while its API does not exist). Payment already granted local entitlement, so this is the bulk equivalent of the admin plan rebuild + retry.
+- **Signature:** `provisioning:backfill {provider} {--dry-run} {--limit=500}`
+- **Functionality:** Accepts only providers that own a delivery method (`moodle`, `lms_eight`, `spotplayer`, `skyroom`); IMS and `moodle_quiz` are detail-driven plan entries, so those names are rejected with a non-zero exit. Scans `active` enrollments whose PDO uses that delivery method, skips any already `success`/`waived` for the provider, re-resolves the plan, and **skips without dispatching** when the provider readiness is not `ready`. For a ready provider it rebuilds the stored plan through `ManualProvisioningRecoveryAction::applyAsSystem()` only when the provider entry changed — the rebuild is what flips the snapshot `Enrollment::hasHealthyProvisioningOutcomes()` reads — then queues a `retry` attempt and dispatches `ProvisionEnrollmentProviderJob`. `--dry-run` reports counts without rebuilding plans or dispatching jobs.
+- **Usage:** Run after saving provider credentials, e.g. `sail artisan provisioning:backfill lms_eight`.
+
 #### ReclaimExpiredGiftsCommand (`app/Console/Commands/Wallet/ReclaimExpiredGiftsCommand.php`)
 - **Purpose:** Reclaims unspent gift balance that has passed its expiry date
 - **Signature:** `wallet:reclaim-expired-gifts {--dry-run}`
@@ -635,6 +641,7 @@ Administrative status and access-date changes reconcile deliberately with applic
 ### AcecrLegacyGatewayPaymentProcessor (`app/Services/Payment/AcecrLegacyGatewayPaymentProcessor.php`)
 - A third, independent integration: unlike direct Mellat SOAP (which sends `payerId`), ACECR Legacy uses `POST /Mellat/ProceedPayment` with `MerchantID=Integrated:<identifier>`, the configured center routing domain as `additionaldata` (defaults to Qazvin), price in rial and a unique payment-attempt `orderId`. The hosted response supplies a `RefId`; the shop returns a POST form to the trusted Mellat payment URL without rendering provider HTML.
 - Binds the forwarded callback to the attempt’s `SaleOrderId` and saved `RefId`. Completes only after `VerifyRequest` and `SettleRequest` succeed using the documented `0`/`43`/`45` results. Uses the existing payment completion event and manual refund flow; no SOAP or REST credentials.
+- A non-2xx `ProceedPayment` response marks the transaction and payment FAILED, then rethrows a `RuntimeException` built from `payment_gateways.acecr_legacy.errors.initiation_failed` (`:status` plus a `:detail` excerpt of the body), so the message follows the app locale while the provider's rejection text (for example a return-domain complaint) still reaches `error_message` and the log instead of only the status code.
 
 ### DigipayAuthenticator (`app/Services/Payment/Digipay/DigipayAuthenticator.php`)
 - **Purpose:** Mints and caches the Digipay OAuth access token used by `DigipayClient`.
@@ -820,7 +827,7 @@ Administrative status and access-date changes reconcile deliberately with applic
   - `isReady(): bool` — combines `isEnabled()` + `validateConfig()`
   - `resolveConfig(): void` — resolves the stored settings row for `getSettingKey()`, falling back to the `getConfigFallbackPath()` config array when no row exists
   - `handleHttpErrors(Response $response, string $endpoint): void` — standardized error handler for JSON REST integrations (throws `RecoverableProvisioningException` for 5xx, `UnrecoverableProvisioningException` for 4xx)
-- **Subclasses:** ImsService, MoodleService, SpotPlayerService, SkyroomService, NiliroomService all extend this base
+- **Subclasses:** ImsService, MoodleService, LmsEightService, SpotPlayerService, SkyroomService, NiliroomService all extend this base
 
 #### SkyroomClientContract (`app/Contracts/Integrations/SkyroomClientContract.php`)
 - **Purpose:** Narrow boundary shared by the real Skyroom API client and the deterministic E2E simulated client.
@@ -901,6 +908,11 @@ Administrative status and access-date changes reconcile deliberately with applic
 #### NiliroomClientContract (`app/Contracts/Integrations/NiliroomClientContract.php`)
 - **Purpose:** Narrow boundary for the Niliroom panel adapter so the teacher session-login flow depends on an interface rather than the HTTP client; it also carries the `isEnabled()`/`assertConfigured()`/`isReady()` readiness trio every integration contract exposes.
 
+#### LmsEightService (`app/Services/Integrations/LmsEightService.php`)
+- **Purpose:** Readiness-only adapter for LMS Eight, bound to `LmsEightClientContract` in `AppServiceProvider`. The provider has not published its API yet, so the contract deliberately exposes only the readiness trio; enrollment calls stay unwritten until the provider contract is known instead of being inferred.
+- **Configuration:** Stored `lms_eight` setting (`SettingKeyEnum::LMS_EIGHT`, `api_key` is a registered secret) with the `config('provisioning.providers.lms_eight')` fallback; reads `enabled`, `base_url`, `api_key`, `timeout` (env `LMS_EIGHT_ENABLED` / `LMS_EIGHT_BASE_URL` / `LMS_EIGHT_API_KEY` / `LMS_EIGHT_TIMEOUT`). `validateConfig()` requires both `base_url` and `api_key`, which is what the admin provider schema-derived `configured`/`ready` badge mirrors (the settings agreement test enforces it).
+- **Effect on plans:** with the default `enabled=false`, every `lms_eight` PDO resolves to `readiness: disabled`, plan status `manual_action_required`, and no provisioning attempt, so the enrollment stays locally active with pending access until the provider is connected and `provisioning:backfill lms_eight` runs.
+
 ### Provisioning Jobs (`app/Jobs/Provisioning/`)
 
 #### ProvisionEnrollmentProviderJob (`app/Jobs/Provisioning/ProvisionEnrollmentProviderJob.php`)
@@ -917,6 +929,7 @@ Administrative status and access-date changes reconcile deliberately with applic
 - **SpotPlayerProvisioningProvider:** Issues a SpotPlayer licence from the canonical delivery-option plan and returns safe licence references; uncertain issuance outcomes require manual verification.
 - **MoodleQuizProvisioningProvider:** Finds/creates the Moodle user and enrolls them in the canonical quiz course without a date window.
 - **SkyroomProvisioningProvider:** Consumes only the canonical plan and the staff-created room reference; it never creates provider rooms. Missing or invalid references become manual-action-required attempt failures.
+- **LmsEightProvisioningProvider:** Registered so the provider can appear in a plan and be retried, but not able to provision yet: `provision()` fails as unrecoverable (`messages.provisioning.lms_eight_adapter_pending`) after the enabled/configured checks, because the provider has not published its API. While the integration is disabled or unconfigured the plan keeps readiness at `disabled`/`invalid` and nothing is dispatched. Manual resolution accepts `lms_user_id` + `lms_course_id` as its canonical references. Replacing the pending throw with the real enrollment call is the only adapter work left.
 
 ### Provisioning Orchestration
 
@@ -926,6 +939,7 @@ Administrative status and access-date changes reconcile deliberately with applic
 - **Logic:** For each order item with completed status, resolves the canonical plan, then for each planned provider calls `ProvisioningAttemptService::queue()` and dispatches `ProvisionEnrollmentProviderJob`:
   - `ims_course_code` in details → IMS adapter
   - `LMS_MOODLE` delivery → Moodle adapter
+  - `LMS_EIGHT` delivery → LMS Eight adapter (only when the plan reports `ready`; the same readiness gate as SpotPlayer/Skyroom/Moodle Quiz)
   - `VIDEO_PLATFORM_SPOTPLAYER` delivery → SpotPlayer adapter
   - applicable `moodle_quiz_course_id` → Moodle Quiz adapter
   - `LIVE_SESSION_SKYROOM` delivery → Skyroom adapter (join URL generated lazily via `GetJoinUrlAction` at request time)

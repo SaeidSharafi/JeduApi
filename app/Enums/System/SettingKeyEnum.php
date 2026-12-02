@@ -18,6 +18,7 @@ enum SettingKeyEnum: string
     case HOME_PAGE_BLOCKS  = 'home_page_blocks';
     case IMS               = 'ims';
     case MOODLE            = 'moodle';
+    case LMS_EIGHT         = 'lms_eight';
     case SPOT_PLAYER       = 'spot_player';
     case SKYROOM           = 'skyroom';
     case NILIROOM          = 'niliroom';
@@ -48,6 +49,7 @@ enum SettingKeyEnum: string
         return match ($this) {
             self::IMS         => ['api_key'],
             self::MOODLE      => ['token', 'auth_userkey_token'],
+            self::LMS_EIGHT   => ['api_key'],
             self::SPOT_PLAYER => ['api_key'],
             self::SKYROOM     => ['api_key', 'secret'],
             self::NILIROOM    => ['api_token'],

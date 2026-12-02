@@ -107,7 +107,7 @@ function createEnrollmentForAsset(
 
     $option = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => $deliveryMethod->value,
-        'fulfillment_type' => $deliveryMethod->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor($deliveryMethod),
         'product_id'       => $product->id,
     ]);
 

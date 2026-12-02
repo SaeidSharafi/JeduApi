@@ -21,7 +21,7 @@ it('completes only the token enrollment once and keeps the first timestamp on re
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'product_id'       => Product::factory()->withCourse(),
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'survey_required'  => true,
         'survey_url'       => null,
     ]);
@@ -162,14 +162,14 @@ it('completes only the token-matched Enrollment among sibling delivery options',
     $classroomOption = ProductDeliveryOption::factory()->create([
         'product_id'       => $product->id,
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'survey_required'  => true,
         'survey_url'       => 'https://survey.example.test/classroom',
     ]);
     $spotPlayerOption = ProductDeliveryOption::factory()->create([
         'product_id'       => $product->id,
         'delivery_method'  => DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER,
-        'fulfillment_type' => DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER),
         'survey_required'  => false,
         'survey_url'       => 'https://survey.example.test/spotplayer',
     ]);
@@ -215,7 +215,7 @@ it('reveals a completed Seminar grade in the next student list response', functi
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'product_id'       => Product::factory()->withSeminar(),
         'delivery_method'  => DeliveryMethodEnum::LIVE_SESSION_NILIROOM,
-        'fulfillment_type' => DeliveryMethodEnum::LIVE_SESSION_NILIROOM->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LIVE_SESSION_NILIROOM),
         'survey_required'  => true,
         'survey_url'       => null,
     ]);

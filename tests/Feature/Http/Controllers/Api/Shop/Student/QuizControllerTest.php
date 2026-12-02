@@ -55,7 +55,7 @@ it('redacts grades from cached Moodle quizzes when a matching enrollment is surv
     $user           = $this->user;
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => 101],
         'survey_required'  => true,
         'product_id'       => Product::factory()->withCourse(),
@@ -63,7 +63,7 @@ it('redacts grades from cached Moodle quizzes when a matching enrollment is surv
     createEnrollment($user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
     $optionalSibling = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'details_json'     => ['moodle_quiz_course_id' => 101],
         'survey_required'  => false,
         'product_id'       => $deliveryOption->product_id,
@@ -71,7 +71,7 @@ it('redacts grades from cached Moodle quizzes when a matching enrollment is surv
     createEnrollment($user, DeliveryMethodEnum::IN_PERSON, deliveryOption: $optionalSibling);
     $providerOnlyOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'details_json'     => [],
         'survey_required'  => true,
         'product_id'       => $deliveryOption->product_id,
@@ -102,7 +102,7 @@ it('applies a changed survey requirement to the next read of cached quizzes', fu
     $this->customer();
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => 202],
         'survey_required'  => false,
         'product_id'       => Product::factory()->withCourse(),
@@ -133,7 +133,7 @@ it('redacts real Moodle DTO results without mutating the cached DTO', function (
     $this->customer();
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => 303],
         'survey_required'  => true,
         'product_id'       => Product::factory()->withCourse(),

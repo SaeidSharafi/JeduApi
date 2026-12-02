@@ -65,9 +65,13 @@ return [
     ],
 
     'acecr_legacy' => [
-        'additional_data' => 'دامنه مسیریابی مرکز',
+        'additional_data' => 'مقدار additionaldata (خالی = "ResNumber : <reference>")',
         'merchant_id'     => 'شناسه یکپارچه پذیرنده (بدون پیشوند Integrated:)',
         'errors'          => [
+            'initiation_failed'   => 'ایجاد پرداخت در درگاه قدیمی جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
+            'initiation_invalid'  => 'داده‌های ایجاد پرداخت در درگاه قدیمی جهاد دانشگاهی نامعتبر است',
+            'order_id_failed'     => 'ساخت شناسه سفارش در درگاه قدیمی جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
+            'confirmation_failed' => 'تأیید تراکنش درگاه قدیمی جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
             'invalid_callback'    => 'داده‌های بازگشتی از درگاه ACECR نامعتبر است',
             'verification_failed' => 'تأیید تراکنش درگاه ACECR با شکست مواجه شد',
             'settlement_failed'   => 'تسویه تراکنش درگاه ACECR با شکست مواجه شد',

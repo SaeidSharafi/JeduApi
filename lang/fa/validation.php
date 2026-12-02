@@ -853,7 +853,7 @@ return [
             'api_secret'              => 'کلید محرمانه امضای API',
             'webhook_secret'          => 'کلید محرمانه امضای بازگشت پرداخت',
             'gateway'                 => 'درگاه جایگزین',
-            'additional_data'         => 'دامنه مسیریابی مرکز',
+            'additional_data'         => 'مقدار additionaldata',
         ],
 
     ],

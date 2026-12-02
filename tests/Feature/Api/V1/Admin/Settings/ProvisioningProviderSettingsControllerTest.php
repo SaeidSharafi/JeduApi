@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Admin\Settings\Provisioning\BuildProvisioningProviderSettingAction;
 use App\Actions\Admin\Settings\Provisioning\UpdateProvisioningProviderSettingAction;
 use App\Data\Admin\Settings\Provisioning\ImsProviderSettingData;
+use App\Data\Admin\Settings\Provisioning\LmsEightProviderSettingData;
 use App\Data\Admin\Settings\Provisioning\MoodleProviderSettingData;
 use App\Data\Admin\Settings\Provisioning\NiliroomProviderSettingData;
 use App\Data\Admin\Settings\Provisioning\ProvisioningProviderSettingData;
@@ -30,6 +31,7 @@ mutates(
     SpotPlayerProviderSettingData::class,
     SkyroomProviderSettingData::class,
     NiliroomProviderSettingData::class,
+    LmsEightProviderSettingData::class,
 );
 
 function provisioningProviderUrl(string $name, array $parameters = []): string
@@ -85,7 +87,7 @@ describe('index', function (): void {
         $response = $this->getJson(provisioningProviderUrl('index'));
 
         $response->assertOk()
-            ->assertJsonCount(5, 'data')
+            ->assertJsonCount(6, 'data')
             ->assertJsonPath('data.0.key', ProvisioningProviderSettingsEnum::IMS->value)
             ->assertJsonPath('data.0.label', 'IMS')
             ->assertJsonPath('data.0.state', ['enabled' => false, 'configured' => false, 'ready' => false])
@@ -102,6 +104,7 @@ describe('index', function (): void {
             ProvisioningProviderSettingsEnum::SPOTPLAYER->value,
             ProvisioningProviderSettingsEnum::SKYROOM->value,
             ProvisioningProviderSettingsEnum::NILIROOM->value,
+            ProvisioningProviderSettingsEnum::LMS_EIGHT->value,
         ]);
 
         expect($response->json('data.0.schema'))->toBe([

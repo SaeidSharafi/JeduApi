@@ -295,7 +295,7 @@ return [
             'api_secret'              => 'API signing secret',
             'webhook_secret'          => 'callback signing secret',
             'gateway'                 => 'gateway override',
-            'additional_data'         => 'center routing domain',
+            'additional_data'         => 'additionaldata value',
         ],
         'about_us_block' => [
             'title'   => 'Title',

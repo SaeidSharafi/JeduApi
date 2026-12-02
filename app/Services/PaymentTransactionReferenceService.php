@@ -25,26 +25,38 @@ final readonly class PaymentTransactionReferenceService
 
     /**
      * Persist the attempt before gateway contact; retry local reference collisions.
+     *
+     * Gateways that mint their own order id (ACECR legacy) pass it as
+     * `$reference`; the caller owns collision handling for that value.
      */
-    public function generateFor(Payment $payment): PaymentTransaction
+    public function generateFor(Payment $payment, ?string $reference = null): PaymentTransaction
     {
+        if ($reference !== null) {
+            return $this->create($payment, $reference);
+        }
+
         for ($attempt = 1; ; $attempt++) {
             try {
-                return DB::transaction(function () use ($payment): PaymentTransaction {
-                    return $payment->transactions()->create([
-                        'transaction_reference' => $this->generate(),
-                        'attempt_number'        => $payment->transactions()->count() + 1,
-                        'status'                => PaymentTransactionStatusEnum::INITIATED,
-                        'initiated_at'          => now(),
-                        'ip_address'            => request()->ip(),
-                        'user_agent'            => request()->userAgent(),
-                    ]);
-                });
+                return $this->create($payment, $this->generate());
             } catch (UniqueConstraintViolationException $exception) {
                 if ($attempt >= 3) {
                     throw $exception;
                 }
             }
         }
+    }
+
+    private function create(Payment $payment, string $reference): PaymentTransaction
+    {
+        return DB::transaction(function () use ($payment, $reference): PaymentTransaction {
+            return $payment->transactions()->create([
+                'transaction_reference' => $reference,
+                'attempt_number'        => $payment->transactions()->count() + 1,
+                'status'                => PaymentTransactionStatusEnum::INITIATED,
+                'initiated_at'          => now(),
+                'ip_address'            => request()->ip(),
+                'user_agent'            => request()->userAgent(),
+            ]);
+        });
     }
 }

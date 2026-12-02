@@ -101,7 +101,7 @@ it('returns 404 when productable is Course but digital asset not attached', func
     ]);
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::DIRECT_DOWNLOAD->value,
-        'fulfillment_type' => DeliveryMethodEnum::DIRECT_DOWNLOAD->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::DIRECT_DOWNLOAD),
         'product_id'       => $product->id,
     ]);
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, deliveryOption: $deliveryOption);
@@ -126,7 +126,7 @@ it('streams file when productable is Course with attached digital asset', functi
     ]);
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::DIRECT_DOWNLOAD->value,
-        'fulfillment_type' => DeliveryMethodEnum::DIRECT_DOWNLOAD->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::DIRECT_DOWNLOAD),
         'product_id'       => $product->id,
     ]);
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, deliveryOption: $deliveryOption);
@@ -224,7 +224,7 @@ function createDirectDownloadEnrollmentForAsset(
 
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::DIRECT_DOWNLOAD->value,
-        'fulfillment_type' => DeliveryMethodEnum::DIRECT_DOWNLOAD->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::DIRECT_DOWNLOAD),
         'product_id'       => $product->id,
     ]);
 

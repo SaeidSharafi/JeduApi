@@ -36,7 +36,7 @@ it('should filter by product name', function (): void {
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'name'             => 'Named Seminar',
         'delivery_method'  => DeliveryMethodEnum::LIVE_SESSION_NILIROOM->value,
-        'fulfillment_type' => DeliveryMethodEnum::LIVE_SESSION_NILIROOM->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LIVE_SESSION_NILIROOM),
         'product_id'       => $product->id,
     ]);
     createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_NILIROOM, productableType: ProductableEnum::SEMINAR);

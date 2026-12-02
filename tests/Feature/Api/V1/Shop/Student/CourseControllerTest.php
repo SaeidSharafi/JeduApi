@@ -33,7 +33,7 @@ it('lists only course enrollments', function (): void {
 it('redacts stored Moodle grades from course enrollment lists while survey results are locked', function (): void {
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'survey_required'  => true,
         'product_id'       => Product::factory()->withCourse(),
     ]);

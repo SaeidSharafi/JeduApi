@@ -42,10 +42,30 @@ it('returns enrollment detail for owner', function (): void {
         ->assertJsonPath('data.uuid', $enrollment->uuid);
 });
 
+it('keeps lms_eight access pending until the provider provisions the enrollment', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.type', DeliveryMethodEnum::LMS_EIGHT->value)
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.delivery_access.course_url', null);
+
+    $enrollment->forceFill(['provisioning_data' => ['providers' => ['lms_eight' => [
+        'status' => 'success',
+        'data'   => ['course_url' => 'https://lmseight.test/course/88'],
+    ]]]])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.delivery_access.course_url', 'https://lmseight.test/course/88');
+});
+
 it('reports IMS course grade values only when an eligible grade report is available', function (array $case): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'product_id'       => Product::factory()->withCourse(),
         'survey_required'  => false,
         'details_json'     => $case['course_code'] === null ? [] : ['ims_course_code' => $case['course_code']],
@@ -215,7 +235,7 @@ it('reports IMS course grade values only when an eligible grade report is availa
 it('does not check IMS grade availability when enrollment access is ineligible', function (array $accessState): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'product_id'       => Product::factory()->withCourse(),
         'details_json'     => ['ims_course_code' => 'IMS-COURSE-1'],
     ]);
@@ -239,7 +259,7 @@ it('does not check IMS grade availability when enrollment access is ineligible',
 it('locks IMS grade availability while survey results are locked without calling IMS', function (): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'product_id'       => Product::factory()->withCourse(),
         'survey_required'  => true,
         'survey_url'       => null,
@@ -261,7 +281,7 @@ it('locks course results while a required survey is still being prepared', funct
     $course         = Course::factory()->create(['provides_certificate' => true]);
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'product_id'       => Product::factory()->create([
             'productable_type' => $course->getMorphClass(),
             'productable_id'   => $course->id,
@@ -290,7 +310,7 @@ it('returns the exact delivery option survey state and unlocks stored results af
     $course         = Course::factory()->create(['provides_certificate' => true]);
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'product_id'       => Product::factory()->create([
             'productable_type' => $course->getMorphClass(),
             'productable_id'   => $course->id,
@@ -323,14 +343,14 @@ it('resolves survey state and URL independently for sibling delivery options', f
     $product        = Product::factory()->withCourse()->create();
     $awaitingOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'product_id'       => $product->id,
         'survey_required'  => true,
         'survey_url'       => null,
     ]);
     $pendingOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'product_id'       => $product->id,
         'survey_required'  => true,
         'survey_url'       => 'https://survey.example.test/online',
@@ -356,7 +376,7 @@ it('resolves survey state and URL independently for sibling delivery options', f
 it('keeps configured survey state pending when access suppresses the link', function (array $accessState): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'product_id'       => Product::factory()->withCourse(),
         'survey_required'  => true,
         'survey_url'       => 'https://survey.example.test/restricted',
@@ -446,7 +466,7 @@ it('supports a shared survey URL across PDOs with distinct enrollment tokens', f
         ->map(fn (DeliveryMethodEnum $method): App\Models\ProductDeliveryOption => App\Models\ProductDeliveryOption::factory()->create([
             'product_id'       => $product->id,
             'delivery_method'  => $method,
-            'fulfillment_type' => $method->getFulfillmentType(),
+            'fulfillment_type' => fulfillmentTypeFor($method),
             'survey_required'  => true,
             'survey_url'       => 'https://survey.example.test/shared?utm_campaign=fall',
         ]));
@@ -477,7 +497,7 @@ it('supports a shared survey URL across PDOs with distinct enrollment tokens', f
 it('provides an optional survey link without applying the results gate', function (): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'product_id'       => Product::factory()->withCourse(),
         'survey_required'  => false,
         'survey_url'       => 'https://survey.example.test/optional?source=demo',
@@ -528,7 +548,7 @@ it('uses the Seminar product and readable name in its survey link', function ():
 it('does not provide a survey link before access starts or for restricted enrollments', function (array $attributes): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'product_id'       => Product::factory()->withCourse(),
         'survey_required'  => true,
         'survey_url'       => 'https://survey.example.test/form',
@@ -551,7 +571,7 @@ it('does not provide a survey link before access starts or for restricted enroll
 it('treats an optional survey as not required even when it has no URL or completion', function (): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'product_id'       => Product::factory()->withCourse(),
         'survey_required'  => false,
         'survey_url'       => null,
@@ -737,7 +757,7 @@ it('show dispatches SyncMoodleProgressJob (rate-limited) for provisioned moodle 
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE->value,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => $moodleCourseId],
         'product_id'       => Product::factory()->withCourse(),
     ]);
@@ -775,7 +795,7 @@ it('show dispatches SyncMoodleProgressJob for moodle_quiz enrollment with provid
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON->value,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         'details_json'     => ['moodle_quiz_course_id' => $moodleCourseId],
         'product_id'       => Product::factory()->withCourse(),
     ]);
@@ -831,7 +851,7 @@ it('show does not dispatch SWR job for moodle enrollment without provisioning da
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE->value,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => 777],
         'product_id'       => Product::factory()->withCourse(),
     ]);
@@ -869,7 +889,7 @@ it('show does not dispatch SyncMoodleProgressJob twice within decay window', fun
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE->value,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => $moodleCourseId],
         'product_id'       => Product::factory()->withCourse(),
     ]);
@@ -906,7 +926,7 @@ it('show dispatches SyncMoodleProgressJob when the moodle_quiz course id is a nu
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON->value,
-        'fulfillment_type' => DeliveryMethodEnum::IN_PERSON->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::IN_PERSON),
         // details_json is an untyped JSON column, so an admin-entered id may arrive as a string.
         'details_json' => ['moodle_quiz_course_id' => '777'],
         'product_id'   => Product::factory()->withCourse(),
@@ -936,7 +956,7 @@ it('show does not dispatch SyncMoodleProgressJob when the moodle course id is no
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE->value,
-        'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
         'details_json'     => ['moodle_course_id' => 0],
         'product_id'       => Product::factory()->withCourse(),
     ]);
@@ -1048,7 +1068,7 @@ function createEnrollmentForProductable(
 
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => $deliveryMethod->value,
-        'fulfillment_type' => $deliveryMethod->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor($deliveryMethod),
         'product_id'       => $product->id,
     ]);
 

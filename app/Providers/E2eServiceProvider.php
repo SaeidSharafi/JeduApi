@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Integrations\ImsClientContract;
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Integrations\NiliroomClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
 use App\Contracts\Integrations\SpotPlayerClientContract;
 use App\Enums\ProvisioningProviderEnum;
 use App\Services\Fakes\FakeImsService;
+use App\Services\Fakes\FakeLmsEightService;
 use App\Services\Fakes\FakeMoodleService;
 use App\Services\Fakes\FakeNiliroomService;
 use App\Services\Fakes\FakeSkyroomService;
@@ -33,6 +35,7 @@ final class E2eServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SpotPlayerClientContract::class, FakeSpotPlayerService::class);
+        $this->app->singleton(LmsEightClientContract::class, FakeLmsEightService::class);
         $this->app->singleton(SkyroomClientContract::class, FakeSkyroomService::class);
         $this->app->singleton(NiliroomClientContract::class, FakeNiliroomService::class);
 
@@ -95,6 +98,7 @@ final class E2eServiceProvider extends ServiceProvider
             ProvisioningProviderEnum::IMS => ImsClientContract::class,
             ProvisioningProviderEnum::MOODLE,
             ProvisioningProviderEnum::MOODLE_QUIZ => MoodleClientContract::class,
+            ProvisioningProviderEnum::LMS_EIGHT   => LmsEightClientContract::class,
             ProvisioningProviderEnum::SPOTPLAYER  => SpotPlayerClientContract::class,
             ProvisioningProviderEnum::SKYROOM     => SkyroomClientContract::class,
         };
@@ -107,6 +111,7 @@ final class E2eServiceProvider extends ServiceProvider
             ProvisioningProviderEnum::IMS => FakeImsService::class,
             ProvisioningProviderEnum::MOODLE,
             ProvisioningProviderEnum::MOODLE_QUIZ => FakeMoodleService::class,
+            ProvisioningProviderEnum::LMS_EIGHT   => FakeLmsEightService::class,
             ProvisioningProviderEnum::SPOTPLAYER  => FakeSpotPlayerService::class,
             ProvisioningProviderEnum::SKYROOM     => FakeSkyroomService::class,
         };

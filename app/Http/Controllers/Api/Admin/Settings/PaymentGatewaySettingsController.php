@@ -95,7 +95,7 @@ final class PaymentGatewaySettingsController extends Controller
      *
      * ### Gateway: `acecr_legacy_gateway`
      * - `config.terminal_id` (string, required): ACECR integrated merchant identifier, without the `Integrated:` prefix. This is not the direct Mellat terminal ID.
-     * - `config.additional_data` (string, optional): Center routing domain. Existing configurations default to Qazvin.
+     * - `config.additional_data` (string, optional): Free-form `additionaldata` sent to the provider. Blank sends `ResNumber : <reference>`.
      *
      * ### Gateway: `acecr_gateway` (ACECR REST)
      * - `config.api_key`, `config.api_secret`, `config.webhook_secret`: Write-only center credentials. Omit, send `null`, or echo the mask to keep saved values. Server environment values remain fallbacks.

@@ -365,6 +365,14 @@ final readonly class GetEnrollmentDetailAction
                 course_grade: $resultsLocked ? null : data_get($provisioning, 'moodle.sync.course_grade'),
                 is_ready: data_get($provisioning, 'moodle.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
             ),
+            // The LMS Eight integration is not implemented yet: the student keeps
+            // the local enrollment (payment granted entitlement) and access stays
+            // pending until the provider adapter provisions the external course.
+            DeliveryMethodEnum::LMS_EIGHT => new DeliveryAccessData(
+                type: $deliveryMethod->value,
+                course_url: data_get($provisioning, 'lms_eight.data.course_url'),
+                is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
+            ),
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER => new DeliveryAccessData(
                 type: $deliveryMethod->value,
                 license_key: data_get($provisioning, 'spotplayer.data.license_key'),

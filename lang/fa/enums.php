@@ -51,6 +51,7 @@ return [
         'live_session_niliroom'     => 'جلسه زنده با Niliroom',
         'live_session_skyroom'      => 'جلسه زنده با Skyroom',
         'lms_moodle'                => 'LMS Moodle',
+        'lms_eight'                 => 'LMS Eight',
         'video_platform_spotplayer' => 'پلتفرم ویدیویی SpotPlayer',
         'in_person'                 => 'حضوری',
         'bundle'                    => 'بسته آموزشی',
@@ -135,6 +136,7 @@ return [
     'ProvisioningProviderEnum' => [
         'ims'         => 'IMS',
         'moodle'      => 'Moodle',
+        'lms_eight'   => 'LMS Eight',
         'spotplayer'  => 'SpotPlayer',
         'skyroom'     => 'Skyroom',
         'moodle_quiz' => 'آزمون Moodle',

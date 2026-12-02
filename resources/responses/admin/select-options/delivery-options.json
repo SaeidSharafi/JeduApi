@@ -31,6 +31,10 @@
         {
           "value": "lms_moodle",
           "label": "LMS Moodle"
+        },
+        {
+          "value": "lms_eight",
+          "label": "LMS Eight"
         }
       ]
     },
@@ -41,6 +45,10 @@
         {
           "value": "video_platform_spotplayer",
           "label": "پلتفرم ویدیویی SpotPlayer"
+        },
+        {
+          "value": "lms_eight",
+          "label": "LMS Eight"
         }
       ]
     },

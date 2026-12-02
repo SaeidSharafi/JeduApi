@@ -10,6 +10,9 @@ return [
         'moodle' => [
             'label' => 'مودل',
         ],
+        'lms_eight' => [
+            'label' => 'ال‌ام‌اس ایت',
+        ],
         'spotplayer' => [
             'label' => 'اسپات‌پلیر',
         ],

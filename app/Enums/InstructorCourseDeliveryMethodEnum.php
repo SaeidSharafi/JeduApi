@@ -24,6 +24,7 @@ enum InstructorCourseDeliveryMethodEnum: string
         return match ($method) {
             DeliveryMethodEnum::IN_PERSON => self::IN_PERSON,
             DeliveryMethodEnum::LMS_MOODLE,
+            DeliveryMethodEnum::LMS_EIGHT,
             DeliveryMethodEnum::LIVE_SESSION_NILIROOM,
             DeliveryMethodEnum::LIVE_SESSION_SKYROOM => self::ONLINE,
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER,

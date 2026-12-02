@@ -241,7 +241,7 @@ if (! function_exists('createEnrollmentForReview')) {
 
         $deliveryOption = ProductDeliveryOption::factory()->create([
             'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE->value,
-            'fulfillment_type' => DeliveryMethodEnum::LMS_MOODLE->getFulfillmentType(),
+            'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
             'product_id'       => $product->id,
         ]);
 

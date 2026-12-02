@@ -51,6 +51,26 @@ it('returns each fulfillment with its compatible delivery options', function ():
             'value' => DeliveryMethodEnum::LMS_MOODLE->value,
             'label' => DeliveryMethodEnum::LMS_MOODLE->translate(),
         ],
+        [
+            'value' => DeliveryMethodEnum::LMS_EIGHT->value,
+            'label' => DeliveryMethodEnum::LMS_EIGHT->translate(),
+        ],
+    ]);
+
+    $offlineService = collect($response->json('data'))
+        ->firstWhere('value', FulfillmentTypeEnum::OFFLINE_SERVICE->value);
+
+    // LMS Eight is the only method offered under two fulfillment types, so the
+    // panel must list it in the offline select too.
+    expect($offlineService['delivery_options'])->toEqual([
+        [
+            'value' => DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER->value,
+            'label' => DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER->translate(),
+        ],
+        [
+            'value' => DeliveryMethodEnum::LMS_EIGHT->value,
+            'label' => DeliveryMethodEnum::LMS_EIGHT->translate(),
+        ],
     ]);
 });
 

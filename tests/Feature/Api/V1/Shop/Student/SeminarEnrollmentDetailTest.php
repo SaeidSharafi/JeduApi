@@ -19,7 +19,7 @@ it('show returns niliroom delivery_access for live_session_niliroom enrollment',
     $product        = Product::factory()->withSeminar()->create();
     $deliveryOption = ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LIVE_SESSION_NILIROOM,
-        'fulfillment_type' => DeliveryMethodEnum::LIVE_SESSION_NILIROOM->getFulfillmentType(),
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LIVE_SESSION_NILIROOM),
         'details_json'     => $details,
         'product_id'       => $product->id,
     ]);

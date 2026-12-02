@@ -51,6 +51,7 @@ return [
         'live_session_niliroom'     => 'Live Session (Niliroom)',
         'live_session_skyroom'      => 'Live Session (Skyroom)',
         'lms_moodle'                => 'LMS Moodle',
+        'lms_eight'                 => 'LMS Eight',
         'video_platform_spotplayer' => 'Video Platform (SpotPlayer)',
         'in_person'                 => 'In-person',
         'bundle'                    => 'Bundle',
@@ -135,6 +136,7 @@ return [
     'ProvisioningProviderEnum' => [
         'ims'         => 'IMS',
         'moodle'      => 'Moodle',
+        'lms_eight'   => 'LMS Eight',
         'spotplayer'  => 'SpotPlayer',
         'skyroom'     => 'Skyroom',
         'moodle_quiz' => 'Moodle Quiz',

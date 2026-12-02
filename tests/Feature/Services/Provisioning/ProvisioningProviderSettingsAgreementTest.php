@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Settings\Provisioning\BuildProvisioningProviderSettingAction;
 use App\Data\Admin\Settings\Provisioning\ImsProviderSettingData;
+use App\Data\Admin\Settings\Provisioning\LmsEightProviderSettingData;
 use App\Data\Admin\Settings\Provisioning\MoodleProviderSettingData;
 use App\Data\Admin\Settings\Provisioning\NiliroomProviderSettingData;
 use App\Data\Admin\Settings\Provisioning\ProvisioningProviderSettingData;
@@ -24,6 +25,7 @@ mutates(
     SpotPlayerProviderSettingData::class,
     SkyroomProviderSettingData::class,
     NiliroomProviderSettingData::class,
+    LmsEightProviderSettingData::class,
 );
 
 dataset('provider configurations', ['complete', 'incomplete', 'disabled but complete']);
@@ -58,6 +60,10 @@ function providerAgreementValues(ProvisioningProviderSettingsEnum $provider, str
         ProvisioningProviderSettingsEnum::NILIROOM => [
             'base_url'  => 'https://niliroom.test',
             'api_token' => 'niliroom-token',
+        ],
+        ProvisioningProviderSettingsEnum::LMS_EIGHT => [
+            'base_url' => 'https://lmseight.test',
+            'api_key'  => 'lms-eight-key',
         ],
     };
 

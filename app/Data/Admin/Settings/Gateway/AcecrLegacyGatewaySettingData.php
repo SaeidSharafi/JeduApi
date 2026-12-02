@@ -10,18 +10,14 @@ final class AcecrLegacyGatewaySettingData extends Data
 {
     public function __construct(
         public string $terminal_id,
-        public string $additional_data = 'qazvin.jdereg.ir',
+        public ?string $additional_data = null,
     ) {}
 
     public static function rules(): array
     {
         return [
             'terminal_id'     => ['required', 'string'],
-            'additional_data' => [
-                'sometimes',
-                'string',
-                'regex:/\\A(?=.{1,253}\\z)(?:[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\\z/',
-            ],
+            'additional_data' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
 

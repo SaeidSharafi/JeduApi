@@ -3,11 +3,35 @@
 declare(strict_types=1);
 
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
+
+if (! function_exists('fulfillmentTypeFor')) {
+    /**
+     * A fulfillment type that actually lists the given delivery method.
+     *
+     * The only mapping is `FulfillmentTypeEnum::getDeliveryMethods()`; deriving
+     * the answer here means a fixture can never disagree with validation. A
+     * method listed under several types yields the first one (for LMS Eight,
+     * `online_service`).
+     */
+    function fulfillmentTypeFor(DeliveryMethodEnum $deliveryMethod): FulfillmentTypeEnum
+    {
+        foreach (FulfillmentTypeEnum::cases() as $fulfillmentType) {
+            if ($fulfillmentType->hasDeliveryMethod($deliveryMethod)) {
+                return $fulfillmentType;
+            }
+        }
+
+        throw new InvalidArgumentException(
+            "Delivery method [{$deliveryMethod->value}] is not listed under any fulfillment type."
+        );
+    }
+}
 
 if (! function_exists('createEnrollment')) {
     /**
@@ -39,7 +63,7 @@ if (! function_exists('createEnrollment')) {
         $product = $deliveryOption
             ?: ProductDeliveryOption::factory()->create([
                 'delivery_method'  => $deliveryMethod->value,
-                'fulfillment_type' => $deliveryMethod->getFulfillmentType(),
+                'fulfillment_type' => fulfillmentTypeFor($deliveryMethod),
                 'product_id'       => match ($productableType) {
                     ProductableEnum::SEMINAR       => Product::factory()->withSeminar(),
                     ProductableEnum::DIGITAL_ASSET => Product::factory()->withDigitalAsset(),

@@ -15,12 +15,22 @@ use App\Models\Payment;
 use App\Models\PaymentTransaction;
 use App\Services\PaymentTransactionReferenceService;
 use App\Services\SettingsService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
 
+/**
+ * ACECR legacy (pay.acecr.ac.ir/Mellat) integration.
+ *
+ * Mirrors the provider's reference implementation:
+ *  - the order id is minted by the gateway (`GET /GenerateOrderID`), not locally;
+ *  - `ProceedPayment` receives `merchantID` (lower-case d) and the JSON body below;
+ *  - confirmation is `TrasnactionisValid` followed by `PayElectronically`,
+ *    each answering `{"item1": bool, "item2": message}` with `amountR` supplied.
+ */
 final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProcessorContract
 {
     public function __construct(
@@ -45,31 +55,37 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         if (parse_url($callbackUrl, PHP_URL_SCHEME) !== 'https') {
             throw new RuntimeException('ACECR legacy gateway requires a public HTTPS callback URL.');
         }
-        $transaction = $this->referenceService->generateFor($payment);
-        $reference   = $transaction->transaction_reference;
-        $payload     = [
-            'returnurl'      => $callbackUrl,
-            'description'    => 'Payment '.$reference,
-            'price'          => $payment->amount,
-            'orderId'        => $reference,
-            'additionaldata' => $config['additional_data'],
-            'MerchantID'     => 'Integrated:'.$config['terminal_id'],
-        ];
-        $transaction->update(['gateway_request' => $payload]);
-        $payment->update(['last_gateway_reference' => $reference]);
+
+        $transaction = null;
 
         try {
+            $transaction = $this->startAttempt($payment, $config);
+            $reference   = $transaction->transaction_reference;
+            $payload     = [
+                'returnurl'      => $callbackUrl,
+                'description'    => '',
+                'price'          => $payment->amount,
+                'orderId'        => $reference,
+                'additionaldata' => $this->additionalData($config, $reference),
+                'merchantID'     => 'Integrated:'.$config['terminal_id'],
+            ];
+            $transaction->update(['gateway_request' => $payload]);
+            $payment->update(['last_gateway_reference' => $reference]);
+
             $response = $this->request($config['server_url'].'/ProceedPayment', $payload);
             if (! $response->successful()) {
-                throw new RuntimeException('ACECR payment initiation returned HTTP '.$response->status().'.');
+                throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.initiation_failed', [
+                    'status' => $response->status(),
+                    'detail' => $this->failureDetail($response),
+                ]));
             }
 
             $refId = $this->extractRefId($response->body());
             if ($refId === null) {
-                throw new RuntimeException('ACECR returned invalid payment initiation data.');
+                throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.initiation_invalid'));
             }
         } catch (Throwable $exception) {
-            $transaction->update([
+            $transaction?->update([
                 'status'        => PaymentTransactionStatusEnum::FAILED,
                 'completed_at'  => now(),
                 'error_message' => $exception->getMessage(),
@@ -111,10 +127,9 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         if ($payment->status !== PaymentStatusEnum::PENDING
             || ! is_string($saleOrderId)
             || ! is_string($saleReferenceId) || $saleReferenceId === ''
-            || ! is_string($refId) || $refId                     === ''
             || ! is_string($resCode)
             || $transaction === null
-            || ($transaction->gateway_response['RefId'] ?? null) !== $refId) {
+            || ! $this->refIdMatches($refId, $transaction)) {
             throw ValidationException::withMessages(['payment' => __('payment_gateways.acecr_legacy.errors.invalid_callback')]);
         }
 
@@ -130,30 +145,35 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         }
 
         $config  = $this->gatewayConfig();
-        $payload = ['SaleOrderId' => $saleOrderId, 'SaleReferenceId' => $saleReferenceId, 'ResCode' => '0'];
+        $payload = [
+            'saleOrderId'     => $saleOrderId,
+            'saleReferenceId' => $saleReferenceId,
+            'resCode'         => '0',
+            'amountR'         => (string) $payment->amount,
+        ];
 
         try {
-            $verifyResponse = $this->request($config['server_url'].'/VerifyRequest', $payload);
-            $verifyCode     = $this->providerCode($verifyResponse);
-            if (! in_array($verifyCode, ['0', '43', '45'], true)) {
-                $this->failPayment($payment, $transaction, $safeCallback, 'verification_failed');
-
-                return $payment;
-            }
+            $verification = $this->confirm($config['server_url'].'/TrasnactionisValid', $payload);
         } catch (Throwable $exception) {
             throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.verification_failed'), previous: $exception);
         }
 
-        try {
-            $settleResponse = $this->request($config['server_url'].'/SettleRequest', $payload);
-            $settleCode     = $this->providerCode($settleResponse);
-            if (! in_array($settleCode, ['0', '43', '45'], true)) {
-                $this->failPayment($payment, $transaction, $safeCallback, 'settlement_failed');
+        if (! $verification['ok']) {
+            $this->failPayment($payment, $transaction, $safeCallback, 'verification_failed', $verification['message']);
 
-                return $payment;
-            }
+            return $payment;
+        }
+
+        try {
+            $settlement = $this->confirm($config['server_url'].'/PayElectronically', $payload);
         } catch (Throwable $exception) {
             throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.settlement_failed'), previous: $exception);
+        }
+
+        if (! $settlement['ok']) {
+            $this->failPayment($payment, $transaction, $safeCallback, 'settlement_failed', $settlement['message']);
+
+            return $payment;
         }
 
         $transaction->update([
@@ -171,6 +191,68 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         return $payment;
     }
 
+    /**
+     * The gateway mints the order id and looks it up later on confirmation.
+     *
+     * @param  array{server_url: string, gateway_url: string, additional_data: string, terminal_id: string}  $config
+     */
+    private function startAttempt(Payment $payment, array $config): PaymentTransaction
+    {
+        for ($attempt = 1; ; $attempt++) {
+            $orderId = $this->generateOrderId($config['server_url']);
+
+            try {
+                return $this->referenceService->generateFor($payment, $orderId);
+            } catch (UniqueConstraintViolationException $exception) {
+                if ($attempt >= 3) {
+                    throw $exception;
+                }
+            }
+        }
+    }
+
+    private function generateOrderId(string $serverUrl): string
+    {
+        $response = Http::connectTimeout(5)->timeout(15)->get($serverUrl.'/GenerateOrderID');
+        $orderId  = mb_trim($response->body());
+
+        if (! $response->successful() || preg_match('/\A[0-9]{1,19}\z/', $orderId) !== 1) {
+            throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.order_id_failed', [
+                'status' => $response->status(),
+                'detail' => $this->failureDetail($response),
+            ]));
+        }
+
+        return $orderId;
+    }
+
+    /**
+     * An empty setting keeps the provider's own reference format.
+     *
+     * @param  array{server_url: string, gateway_url: string, additional_data: string, terminal_id: string}  $config
+     */
+    private function additionalData(array $config, string $reference): string
+    {
+        return $config['additional_data'] !== ''
+            ? $config['additional_data']
+            : 'ResNumber : '.$reference;
+    }
+
+    /**
+     * A callback without RefId is accepted; when the provider repeats it, it must
+     * match the attempt we stored.
+     */
+    private function refIdMatches(mixed $refId, PaymentTransaction $transaction): bool
+    {
+        if ($refId === null) {
+            return true;
+        }
+
+        return is_string($refId)
+            && $refId !== ''
+            && ($transaction->gateway_response['RefId'] ?? null) === $refId;
+    }
+
     /** @return array{server_url: string, gateway_url: string, additional_data: string, terminal_id: string} */
     private function gatewayConfig(): array
     {
@@ -185,7 +267,6 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
                                     || parse_url($serverUrl, PHP_URL_SCHEME) !== 'https'
                                     || ! is_string($gatewayUrl) || filter_var($gatewayUrl, FILTER_VALIDATE_URL) === false
                                     || parse_url($gatewayUrl, PHP_URL_SCHEME) !== 'https'
-                                    || ! is_string($additionalData) || $additionalData === ''
                                     || ! is_string($terminalId) || $terminalId         === '') {
             throw new RuntimeException('ACECR legacy gateway configuration is incomplete.');
         }
@@ -193,7 +274,7 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         return [
             'server_url'      => mb_rtrim($serverUrl, '/'),
             'gateway_url'     => $gatewayUrl,
-            'additional_data' => $additionalData,
+            'additional_data' => is_string($additionalData) ? mb_trim($additionalData) : '',
             'terminal_id'     => $terminalId,
         ];
     }
@@ -201,7 +282,55 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
     /** @param array<string, mixed> $payload */
     private function request(string $url, array $payload): Response
     {
-        return Http::acceptJson()->asJson()->connectTimeout(5)->timeout(30)->withoutRedirecting()->post($url, $payload);
+        return Http::asJson()->connectTimeout(5)->timeout(30)->withoutRedirecting()->post($url, $payload);
+    }
+
+    /**
+     * The provider explains every rejection in the response body; without it the
+     * exception only carries the status code and the cause stays invisible in logs.
+     * Returns an empty string when the body carries no readable detail.
+     */
+    private function failureDetail(Response $response): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', $response->body());
+        $body      = is_string($collapsed) ? mb_trim($collapsed) : '';
+
+        return $body === '' ? '' : ': '.mb_substr($body, 0, 200);
+    }
+
+    /**
+     * Confirmation answers `{"item1": bool, "item2": message}` on HTTP 200, so a
+     * boolean false is a provider decision and a malformed body is an error.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{ok: bool, message: ?string}
+     */
+    private function confirm(string $url, array $payload): array
+    {
+        $response = $this->request($url, $payload);
+
+        if (! $response->successful()) {
+            throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.confirmation_failed', [
+                'status' => $response->status(),
+                'detail' => $this->failureDetail($response),
+            ]));
+        }
+
+        $decoded = json_decode($response->body(), true);
+
+        if (! is_array($decoded) || ! array_key_exists('item1', $decoded)) {
+            throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.confirmation_failed', [
+                'status' => $response->status(),
+                'detail' => ': '.mb_substr(mb_trim($response->body()), 0, 200),
+            ]));
+        }
+
+        $message = $decoded['item2'] ?? null;
+
+        return [
+            'ok'      => (bool) filter_var($decoded['item1'], FILTER_VALIDATE_BOOL),
+            'message' => is_string($message) && $message !== '' ? $message : null,
+        ];
     }
 
     private function extractRefId(string $html): ?string
@@ -213,32 +342,19 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         return $matches[1];
     }
 
-    private function providerCode(Response $response): string
-    {
-        if (! $response->successful()) {
-            throw new RuntimeException('ACECR confirmation returned HTTP '.$response->status().'.');
-        }
-
-        $body = mb_trim($response->body());
-        if (str_starts_with($body, '"') && str_ends_with($body, '"')) {
-            $decoded = json_decode($body, true);
-            $body    = is_string($decoded) ? mb_trim($decoded) : '';
-        }
-        if (preg_match('/\\A[0-9]{1,3}\\z/', $body) !== 1) {
-            throw new RuntimeException('ACECR confirmation returned an invalid response.');
-        }
-
-        return $body;
-    }
-
     /** @param array<string, mixed> $callbackData */
-    private function failPayment(Payment $payment, PaymentTransaction $transaction, array $callbackData, string $error): void
+    private function failPayment(Payment $payment, PaymentTransaction $transaction, array $callbackData, string $error, ?string $providerMessage = null): void
     {
         $message = match ($error) {
             'verification_failed' => __('payment_gateways.acecr_legacy.errors.verification_failed'),
             'settlement_failed'   => __('payment_gateways.acecr_legacy.errors.settlement_failed'),
             default               => $error,
         };
+
+        if ($providerMessage !== null) {
+            $message .= ': '.$providerMessage;
+        }
+
         $transaction->update([
             'status'           => PaymentTransactionStatusEnum::FAILED,
             'gateway_response' => $callbackData,

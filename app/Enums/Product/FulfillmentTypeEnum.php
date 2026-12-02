@@ -42,9 +42,17 @@ enum FulfillmentTypeEnum: string
                 DeliveryMethodEnum::LIVE_SESSION_NILIROOM,
                 DeliveryMethodEnum::LIVE_SESSION_SKYROOM,
                 DeliveryMethodEnum::LMS_MOODLE,
+                DeliveryMethodEnum::LMS_EIGHT,
             ],
             self::OFFLINE_SERVICE => [
                 DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER,
+                // LMS Eight courses are also sold as offline_service so the same
+                // catalog item is reachable from both fulfillment tabs. This list
+                // is the single mapping from fulfillment type to delivery method;
+                // do not add a reverse mapping on DeliveryMethodEnum — a second
+                // hand-maintained table is exactly how SpotPlayer came to be
+                // reported as online_service.
+                DeliveryMethodEnum::LMS_EIGHT,
             ],
             self::IN_PERSON_SERVICE => [
                 DeliveryMethodEnum::IN_PERSON,

@@ -38,6 +38,13 @@ return [
             'timeout'                       => (int) env('MOODLE_TIMEOUT', 15),
         ],
 
+        'lms_eight' => [
+            'enabled'  => (bool) env('LMS_EIGHT_ENABLED', false),
+            'base_url' => env('LMS_EIGHT_BASE_URL'),
+            'api_key'  => env('LMS_EIGHT_API_KEY'),
+            'timeout'  => (int) env('LMS_EIGHT_TIMEOUT', 15),
+        ],
+
         'spotplayer' => [
             'enabled'  => (bool) env('SPOTPLAYER_ENABLED', false),
             'endpoint' => env('SPOTPLAYER_ENDPOINT', 'https://panel.spotplayer.ir/license/edit/'),

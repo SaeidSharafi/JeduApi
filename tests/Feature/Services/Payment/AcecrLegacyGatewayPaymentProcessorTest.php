@@ -80,6 +80,24 @@ it('initiates payment and stores the RefId without executing returned HTML', fun
         ->and($payment->fresh()->status)->toBe(PaymentStatusEnum::PENDING);
 });
 
+it('surfaces the provider rejection body when initiation fails', function (): void {
+    $payment   = acecrLegacyPayment();
+    $rejection = '"دامنه بازگشت برای پرداخت واقعی فعال نیست"';
+
+    Http::fake(['https://acecr.test/Mellat/ProceedPayment' => Http::response($rejection, 400)]);
+
+    $expected = __('payment_gateways.acecr_legacy.errors.initiation_failed', [
+        'status' => 400,
+        'detail' => ': '.$rejection,
+    ]);
+
+    expect(fn () => app(AcecrLegacyGatewayPaymentProcessor::class)->process($payment))
+        ->toThrow(RuntimeException::class, $expected);
+    expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED)
+        ->and($payment->transactions()->sole()->error_message)
+        ->toContain($rejection);
+});
+
 it('uses the Qazvin center for previously saved configs without additional data', function (): void {
     app(SettingsService::class)->set(SettingKeyEnum::ACECR_LEGACY, [
         'config' => ['terminal_id' => '1510009600101161'],

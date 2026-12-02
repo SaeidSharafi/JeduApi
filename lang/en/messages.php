@@ -535,6 +535,7 @@ return [
         'moodle_course_id_missing'      => 'Moodle course_id is missing from delivery option details.',
         'spotplayer_spot_id_missing'    => 'SpotPlayer spot_id is missing from delivery option details.',
         'revocation_not_supported'      => 'The provider has no supported access-revocation API; revoke access manually.',
+        'lms_eight_adapter_pending'     => 'LMS Eight enrollment is pending: the provider API is not available yet. Re-trigger provisioning once the integration is connected.',
     ],
 
     'exceptions' => [
@@ -550,12 +551,12 @@ return [
 
     'teacher_courses' => [
         'capabilities' => [
-            'not_linked_to_ims'          => 'This course is not linked to the education system.',
-            'ims_unavailable'            => 'The education system is unavailable right now.',
-            'grades_not_configured'      => 'No grade type is configured for this course.',
-            'attendance_not_available'   => 'Attendance is not available for this course.',
-            'no_sso_provider'            => 'No sign-in provider is configured for this course.',
-            'course_archived'            => 'This course is archived.',
+            'not_linked_to_ims'        => 'This course is not linked to the education system.',
+            'ims_unavailable'          => 'The education system is unavailable right now.',
+            'grades_not_configured'    => 'No grade type is configured for this course.',
+            'attendance_not_available' => 'Attendance is not available for this course.',
+            'no_sso_provider'          => 'No sign-in provider is configured for this course.',
+            'course_archived'          => 'This course is archived.',
         ],
     ],
 ];

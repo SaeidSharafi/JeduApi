@@ -54,6 +54,25 @@ final readonly class ManualProvisioningRecoveryAction
         if (! $confirm) {
             throw ValidationException::withMessages(['confirm' => 'Plan rebuild confirmation is required.']);
         }
+
+        return $this->rebuild($enrollment, $staffId);
+    }
+
+    /**
+     * Rebuild the plan outside an admin request.
+     *
+     * Used by the bulk re-provisioning command so a provider that became
+     * available later flips the stored readiness snapshot to `ready` before the
+     * retry runs — without a rebuild the enrollment never reaches a healthy
+     * outcome, because health is read from the snapshot.
+     */
+    public function applyAsSystem(Enrollment $enrollment): Enrollment
+    {
+        return $this->rebuild($enrollment, null);
+    }
+
+    private function rebuild(Enrollment $enrollment, ?int $staffId): Enrollment
+    {
         $next                 = $this->plans->resolve($enrollment->productDeliveryOption);
         $old                  = $enrollment->provisioning_plan;
         $data                 = $enrollment->provisioning_data ?? [];
@@ -81,6 +100,8 @@ final readonly class ManualProvisioningRecoveryAction
         $valid = match ($provider) {
             ProvisioningProviderEnum::SKYROOM                                       => filter_var($references['room_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false,
             ProvisioningProviderEnum::MOODLE, ProvisioningProviderEnum::MOODLE_QUIZ => collect(['moodle_user_id', 'moodle_course_id'])
+                ->every(fn (string $key): bool => filter_var($references[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false),
+            ProvisioningProviderEnum::LMS_EIGHT => collect(['lms_user_id', 'lms_course_id'])
                 ->every(fn (string $key): bool => filter_var($references[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false),
             ProvisioningProviderEnum::IMS => collect(['ims_student_id', 'ims_enrollment_id'])
                 ->every(fn (string $key): bool => filter_var($references[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false),

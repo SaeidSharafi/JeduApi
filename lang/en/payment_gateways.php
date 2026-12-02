@@ -65,9 +65,13 @@ return [
     ],
 
     'acecr_legacy' => [
-        'additional_data' => 'Center routing domain',
+        'additional_data' => 'additionaldata override (blank sends "ResNumber : <reference>")',
         'merchant_id'     => 'Integrated merchant ID (without Integrated: prefix)',
         'errors'          => [
+            'initiation_failed'   => 'ACECR Legacy payment initiation failed (HTTP :status):detail',
+            'initiation_invalid'  => 'ACECR Legacy returned invalid payment initiation data',
+            'order_id_failed'     => 'ACECR Legacy order id generation failed (HTTP :status):detail',
+            'confirmation_failed' => 'ACECR Legacy confirmation failed (HTTP :status):detail',
             'invalid_callback'    => 'Invalid callback data from ACECR Legacy',
             'verification_failed' => 'ACECR Legacy verification failed',
             'settlement_failed'   => 'ACECR Legacy settlement failed',

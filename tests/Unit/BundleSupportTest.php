@@ -14,7 +14,7 @@ use Spatie\Permission\Models\Role;
 it('models bundles as composite delivery options', function (): void {
     expect(FulfillmentTypeEnum::COMPOSITE->getDeliveryMethods())
         ->toBe([DeliveryMethodEnum::BUNDLE]);
-    expect(DeliveryMethodEnum::BUNDLE->getFulfillmentType())
+    expect(fulfillmentTypeFor(DeliveryMethodEnum::BUNDLE))
         ->toBe(FulfillmentTypeEnum::COMPOSITE);
 });
 

@@ -10,6 +10,9 @@ return [
         'moodle' => [
             'label' => 'Moodle',
         ],
+        'lms_eight' => [
+            'label' => 'LMS Eight',
+        ],
         'spotplayer' => [
             'label' => 'SpotPlayer',
         ],

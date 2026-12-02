@@ -13,6 +13,7 @@ enum ProvisioningProviderEnum: string
 
     case IMS         = 'ims';
     case MOODLE      = 'moodle';
+    case LMS_EIGHT   = 'lms_eight';
     case SPOTPLAYER  = 'spotplayer';
     case SKYROOM     = 'skyroom';
     case MOODLE_QUIZ = 'moodle_quiz';

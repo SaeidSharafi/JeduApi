@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Cache\CacheStore;
 use App\Contracts\CartIdentifier;
 use App\Contracts\Integrations\ImsClientContract;
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Integrations\NiliroomClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
@@ -20,6 +21,7 @@ use App\Services\Discounts\DiscountHandlerRegistry;
 use App\Services\Discounts\DiscountMetadataService;
 use App\Services\ImportExport\SpreadsheetAuditContext;
 use App\Services\Integrations\ImsService;
+use App\Services\Integrations\LmsEightService;
 use App\Services\Integrations\MoodleService;
 use App\Services\Integrations\NiliroomService;
 use App\Services\Integrations\SkyroomService;
@@ -48,6 +50,7 @@ final class AppServiceProvider extends ServiceProvider
         $this->failIfE2EConfigurationIsEnabledInProduction();
 
         $this->app->bind(MoodleClientContract::class, MoodleService::class);
+        $this->app->bind(LmsEightClientContract::class, LmsEightService::class);
         $this->app->bind(ImsClientContract::class, ImsService::class);
         $this->app->bind(SpotPlayerClientContract::class, SpotPlayerService::class);
         $this->app->bind(SkyroomClientContract::class, SkyroomService::class);

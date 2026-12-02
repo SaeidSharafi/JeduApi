@@ -109,6 +109,9 @@ final readonly class RetryProvisioningAction
             } elseif ($provider === 'moodle') {
                 $this->dispatchProvider($enrollment, ProvisioningProviderEnum::MOODLE);
                 $dispatched[] = 'moodle';
+            } elseif ($provider === 'lms_eight') {
+                $this->dispatchProvider($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
+                $dispatched[] = 'lms_eight';
             } elseif ($provider === 'spotplayer') {
                 $this->dispatchProvider($enrollment, ProvisioningProviderEnum::SPOTPLAYER);
                 $dispatched[] = 'spotplayer';
@@ -149,6 +152,11 @@ final readonly class RetryProvisioningAction
         if ($plannedProviders->contains('moodle')) {
             $this->dispatchProvider($enrollment, ProvisioningProviderEnum::MOODLE);
             $dispatched[] = 'moodle';
+        }
+
+        if ($plannedProviders->contains('lms_eight')) {
+            $this->dispatchProvider($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
+            $dispatched[] = 'lms_eight';
         }
 
         if ($plannedProviders->contains('spotplayer')) {

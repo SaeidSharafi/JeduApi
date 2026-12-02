@@ -115,6 +115,7 @@ final class SkuGeneratorService
             DeliveryMethodEnum::LIVE_SESSION_NILIROOM->value     => 'LIVE-NILI',
             DeliveryMethodEnum::LIVE_SESSION_SKYROOM->value      => 'LIVE-SKY',
             DeliveryMethodEnum::LMS_MOODLE->value                => 'LMS',
+            DeliveryMethodEnum::LMS_EIGHT->value                 => 'LMS8',
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER->value => 'VID',
             DeliveryMethodEnum::DIRECT_DOWNLOAD->value           => 'DLD',
             // @codeCoverageIgnoreStart
