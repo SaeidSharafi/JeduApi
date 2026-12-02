@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\SelectOptions\CustomerSelectOptionController;
 use App\Http\Controllers\Api\Admin\SelectOptions\DigitalAssetSelectOptionController;
 use App\Http\Controllers\Api\Admin\SelectOptions\FulfillmentDeliveryOptionsSelectOptionController;
 use App\Http\Controllers\Api\Admin\SelectOptions\ProductableSelectOptionController;
+use App\Http\Controllers\Api\Admin\SelectOptions\ProductDeliveryOptionsSelectOptionController;
 use App\Http\Controllers\Api\Admin\SelectOptions\ProductSelectOptionController;
 use App\Http\Controllers\Api\Admin\SelectOptions\StaffSelectOptionController;
 use App\Http\Controllers\Api\Admin\SelectOptions\TeacherSelectOptionController;
@@ -35,6 +36,8 @@ Route::get('select-option/customers', CustomerSelectOptionController::class)
     ->name('select-option.customers');
 Route::get('select-option/delivery-options', FulfillmentDeliveryOptionsSelectOptionController::class)
     ->name('select-option.delivery-options');
+Route::get('select-option/product-delivery-options', ProductDeliveryOptionsSelectOptionController::class)
+    ->name('select-option.product-delivery-options');
 Route::get('select-option/products/{productableType?}', ProductSelectOptionController::class)
     ->name('select-option.products');
 Route::get('select-option/wallet-campaign-types', WalletCampaignTypeSelectOptionController::class)
