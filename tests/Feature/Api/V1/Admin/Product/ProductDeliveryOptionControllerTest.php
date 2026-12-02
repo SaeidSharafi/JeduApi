@@ -294,6 +294,159 @@ describe('User with permissions', function (): void {
         ]);
     });
 
+    it('changes the delivery method and details when the option has no order history', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE]);
+        $product        = App\Models\Product::factory()->withCourse()->create();
+        $deliveryOption = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::IN_PERSON_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::IN_PERSON,
+            'details_json'     => ['address' => 'تهران، خیابان ولیعصر'],
+        ])->fresh();
+        $teacher = Teacher::factory()->create();
+
+        $this->putJson(route('api.v1.admin.delivery-options.update', [
+            'product'         => $product->id,
+            'delivery_option' => $deliveryOption->id,
+        ]), [
+            'name'                    => $deliveryOption->name,
+            'sku'                     => $deliveryOption->sku,
+            'price'                   => $deliveryOption->price,
+            'status'                  => $deliveryOption->status->value,
+            'capacity'                => $deliveryOption->capacity,
+            'is_featured'             => false,
+            'is_prepayment_available' => false,
+            'teachers'                => [$teacher->id],
+            'fulfillment_type'        => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE->value,
+            'delivery_method'         => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE->value,
+            'details'                 => [
+                'moodle_course_id'      => 123354458744,
+                'enrollment_start_date' => null,
+                'ims_course_code'       => '122222',
+            ],
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.delivery_method.value', 'lms_moodle')
+            ->assertJsonPath('data.details.moodle_course_id', 123354458744)
+            ->assertJsonMissingPath('data.details.address');
+
+        $deliveryOption->refresh();
+        expect($deliveryOption->delivery_method)->toBe(App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE)
+            ->and($deliveryOption->fulfillment_type)->toBe(App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE)
+            ->and($deliveryOption->details_json)->toEqual([
+                'moodle_course_id'      => 123354458744,
+                'enrollment_start_date' => null,
+                'ims_course_code'       => '122222',
+            ]);
+    });
+
+    it('rejects a delivery method change when the option has an order item', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE]);
+        $product        = App\Models\Product::factory()->withCourse()->create();
+        $deliveryOption = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+            'details_json'     => ['moodle_course_id' => 120],
+        ])->fresh();
+        $teacher = Teacher::factory()->create();
+        App\Models\OrderItem::factory()->create(['product_delivery_option_id' => $deliveryOption->id]);
+
+        $this->putJson(route('api.v1.admin.delivery-options.update', [
+            'product'         => $product->id,
+            'delivery_option' => $deliveryOption->id,
+        ]), [
+            'name'                    => $deliveryOption->name,
+            'sku'                     => $deliveryOption->sku,
+            'price'                   => $deliveryOption->price,
+            'status'                  => $deliveryOption->status->value,
+            'capacity'                => $deliveryOption->capacity,
+            'is_featured'             => false,
+            'is_prepayment_available' => false,
+            'teachers'                => [$teacher->id],
+            'fulfillment_type'        => App\Enums\Product\FulfillmentTypeEnum::IN_PERSON_SERVICE->value,
+            'delivery_method'         => App\Enums\Product\DeliveryMethodEnum::IN_PERSON->value,
+            'details'                 => [
+                'address'         => 'تهران، خیابان ولیعصر',
+                'map_url'         => 'https://maps.example.test/venue',
+                'additional_info' => 'لطفاً لپ‌تاپ همراه داشته باشید',
+            ],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['delivery_method']);
+
+        $deliveryOption->refresh();
+        expect($deliveryOption->delivery_method)->toBe(App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE)
+            ->and($deliveryOption->details_json)->toBe(['moodle_course_id' => 120]);
+    });
+
+    it('validates details against the newly selected delivery method', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE]);
+        $product        = App\Models\Product::factory()->withCourse()->create();
+        $deliveryOption = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::IN_PERSON_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::IN_PERSON,
+            'details_json'     => ['address' => 'تهران، خیابان ولیعصر'],
+        ])->fresh();
+        $teacher = Teacher::factory()->create();
+
+        $this->putJson(route('api.v1.admin.delivery-options.update', [
+            'product'         => $product->id,
+            'delivery_option' => $deliveryOption->id,
+        ]), [
+            'name'                    => $deliveryOption->name,
+            'sku'                     => $deliveryOption->sku,
+            'price'                   => $deliveryOption->price,
+            'status'                  => $deliveryOption->status->value,
+            'capacity'                => $deliveryOption->capacity,
+            'is_featured'             => false,
+            'is_prepayment_available' => false,
+            'teachers'                => [$teacher->id],
+            'fulfillment_type'        => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE->value,
+            'delivery_method'         => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE->value,
+            'details'                 => ['ims_course_code' => 'course-1'],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['details.moodle_course_id'])
+            ->assertJsonMissingValidationErrors(['details.address']);
+
+        expect($deliveryOption->fresh()->delivery_method)->toBe(App\Enums\Product\DeliveryMethodEnum::IN_PERSON);
+    });
+
+    it('rejects a delivery method that does not belong to the requested fulfillment type', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE]);
+        $product        = App\Models\Product::factory()->withCourse()->create();
+        $deliveryOption = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+            'details_json'     => ['moodle_course_id' => 120],
+        ])->fresh();
+        $teacher = Teacher::factory()->create();
+
+        $this->putJson(route('api.v1.admin.delivery-options.update', [
+            'product'         => $product->id,
+            'delivery_option' => $deliveryOption->id,
+        ]), [
+            'name'                    => $deliveryOption->name,
+            'sku'                     => $deliveryOption->sku,
+            'price'                   => $deliveryOption->price,
+            'status'                  => $deliveryOption->status->value,
+            'capacity'                => $deliveryOption->capacity,
+            'is_featured'             => false,
+            'is_prepayment_available' => false,
+            'teachers'                => [$teacher->id],
+            'fulfillment_type'        => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE->value,
+            'delivery_method'         => App\Enums\Product\DeliveryMethodEnum::IN_PERSON->value,
+            'details'                 => ['address' => 'تهران، خیابان ولیعصر'],
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['delivery_method']);
+
+        expect($deliveryOption->fresh()->delivery_method)->toBe(App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE);
+    });
+
     it('should create a composite delivery option for a Bundle product', function (): void {
         $bundle        = Bundle::factory()->create();
         $bundleProduct = App\Models\Product::factory()->create([

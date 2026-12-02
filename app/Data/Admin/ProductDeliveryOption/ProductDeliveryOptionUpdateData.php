@@ -6,7 +6,10 @@ namespace App\Data\Admin\ProductDeliveryOption;
 
 use App\Actions\Admin\ProductDeliveryOption\GetDeliveryDetailsValidationRulesAction;
 use App\Enums\Content\PublicationStatusEnum;
+use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\Product\FulfillmentTypeEnum;
 use App\Models\ProductDeliveryOption;
+use App\Rules\ProductDeliveryOptionCheckRule;
 use App\Rules\ValidNormalizedJalaliDateRule;
 use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\MapInputName;
@@ -24,6 +27,8 @@ final class ProductDeliveryOptionUpdateData extends Data
         #[MapInputName('details')]
         public array $details_json,
         public ?int $capacity,
+        public string|Optional $fulfillment_type = new Optional(),
+        public string|Optional $delivery_method = new Optional(),
         public bool $is_featured = false,
         public ?int $featured_price = null,
         public ?string $featured_price_start_date = null,
@@ -91,6 +96,17 @@ final class ProductDeliveryOptionUpdateData extends Data
         }
 
         $nonBundleRules = [
+            'fulfillment_type' => [
+                'sometimes', 'required_with:delivery_method', 'string',
+                Rule::enum(FulfillmentTypeEnum::class),
+                Rule::notIn([FulfillmentTypeEnum::COMPOSITE->value]),
+            ],
+            'delivery_method' => [
+                'sometimes', 'required_with:fulfillment_type', 'string',
+                Rule::enum(DeliveryMethodEnum::class),
+                Rule::notIn([DeliveryMethodEnum::BUNDLE->value]),
+                new ProductDeliveryOptionCheckRule(),
+            ],
             'is_prepayment_available'       => ['required', 'boolean'],
             'prepayment_amount'             => ['nullable', 'integer', 'min:0'],
             'teachers'                      => ['required', 'array'],
@@ -104,8 +120,8 @@ final class ProductDeliveryOptionUpdateData extends Data
         ];
 
         $deliveryOption  = request()->route()?->parameter('delivery_option');
-        $deliveryMethod  = $deliveryOption?->delivery_method?->value  ?? $context?->payload['delivery_method'] ?? null;
-        $fulfillmentType = $deliveryOption?->fulfillment_type?->value ?? $context?->payload['fulfillment_type'] ?? null;
+        $deliveryMethod  = $context?->payload['delivery_method']  ?? $deliveryOption?->delivery_method?->value;
+        $fulfillmentType = $context?->payload['fulfillment_type'] ?? $deliveryOption?->fulfillment_type?->value;
 
         $detailsRules = app(GetDeliveryDetailsValidationRulesAction::class)->handle(
             $fulfillmentType,
@@ -134,6 +150,8 @@ final class ProductDeliveryOptionUpdateData extends Data
             'price'                     => __('validation.attributes.product_delivery_option.price'),
             'capacity'                  => __('validation.attributes.product_delivery_option.capacity'),
             'status'                    => __('validation.attributes.product_delivery_option.status'),
+            'fulfillment_type'          => __('validation.attributes.product_delivery_option.fulfillment_type'),
+            'delivery_method'           => __('validation.attributes.product_delivery_option.delivery_method'),
             'is_prepayment_available'   => __('validation.attributes.product_delivery_option.is_prepayment_available'),
             'prepayment_amount'         => __('validation.attributes.product_delivery_option.prepayment_amount'),
             'details'                   => __('validation.attributes.product_delivery_option.details_json'),
@@ -202,6 +220,16 @@ final class ProductDeliveryOptionUpdateData extends Data
                 'description' => 'Publication status controlling visibility in the shop. Allowed: `draft`, `published`, `archived`.',
                 'required'    => true,
                 'example'     => 'published',
+            ],
+            'fulfillment_type' => [
+                'description' => 'Broad fulfillment category. Send it together with `delivery_method` when changing how this option is delivered. Must list the chosen `delivery_method` (`FulfillmentTypeEnum::getDeliveryMethods()`). Omit both fields to keep the current method. A method change is rejected with 422 when the option already has order items or enrollments, and `composite` is never valid for a non-bundle product.',
+                'required'    => false,
+                'example'     => 'in_person_service',
+            ],
+            'delivery_method' => [
+                'description' => 'How this option is delivered. Optional on update: omit it (and `fulfillment_type`) to keep the stored method. When sent, both fields are required, the pair must be consistent, and the change is rejected with 422 if the option has order items or enrollments. `bundle` is never valid for a non-bundle product. When switching methods, send the complete `details` object for the new method.',
+                'required'    => false,
+                'example'     => 'in_person',
             ],
             'is_prepayment_available' => [
                 'description' => 'Whether students can reserve a seat by paying a partial amount upfront. Requires `prepayment_amount` when true.  Prohibited for bundle products.',
@@ -295,7 +323,7 @@ final class ProductDeliveryOptionUpdateData extends Data
 
             // ── details object ────────────────────────────────────────────────
             'details' => [
-                'description' => 'Delivery-method-specific configuration object. Must always be sent. `ims_course_code`, `start_date`, `schedule_days` and `duration` are accepted for every delivery method; the remaining fields depend on the `delivery_method` set at creation time.',
+                'description' => 'Delivery-method-specific configuration object. Must always be sent, and it fully replaces the stored details. `ims_course_code`, `start_date`, `schedule_days` and `duration` are accepted for every delivery method; the remaining fields must match the effective `delivery_method` — the one sent in this request, or the stored one when the method is not being changed.',
                 'required'    => true,
                 'example'     => [
                     'ims_course_code'          => 'COURSE-001',

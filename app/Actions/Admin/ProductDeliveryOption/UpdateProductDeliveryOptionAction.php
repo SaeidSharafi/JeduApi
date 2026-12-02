@@ -16,6 +16,7 @@ use App\Models\ProductDeliveryOption;
 use App\Services\BundleAvailabilityPropagationService;
 use App\Services\BundleAvailabilityService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final readonly class UpdateProductDeliveryOptionAction
 {
@@ -47,6 +48,18 @@ final readonly class UpdateProductDeliveryOptionAction
                 $pdoData['fulfillment_type'] = 'composite';
                 $pdoData['delivery_method']  = 'bundle';
                 $pdoData['details_json']     = [];
+            } elseif (
+                array_key_exists('delivery_method', $pdoData)
+                && $pdoData['delivery_method'] !== $deliveryOption->delivery_method?->value
+                && ($deliveryOption->enrollments()->exists() || $deliveryOption->orderItems()->exists())
+            ) {
+                // Existing purchases and enrollments resolve their access from
+                // the current delivery method, while their provisioning data is
+                // a snapshot of the old provider. Repointing the method would
+                // strand them, so a sold option keeps its delivery method.
+                throw ValidationException::withMessages([
+                    'delivery_method' => __('validation.custom.product_delivery_option.cannot_change_delivery_method_with_orders'),
+                ]);
             }
             $fulfillmentType = $pdoData['fulfillment_type'] ?? $deliveryOption->fulfillment_type?->value;
             if ($fulfillmentType === FulfillmentTypeEnum::COMPOSITE->value) {
