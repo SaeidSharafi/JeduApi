@@ -536,43 +536,46 @@ Order routes use plural form: `/api/v1/admin/orders`, `/api/v1/admin/orders/prev
 
 ### Select Option Controllers
 
-Every DB-backed select-option endpoint is paginated with Laravel's `paginate()`: it accepts `page` and `per_page` (default `config('app.page_size')`, 15) and returns the standard paginator envelope inside `data` (`data.data` holds the items, plus `current_page`, `last_page`, `per_page`, `total`, `next_page_url`, ...). `WalletCampaignTypeSelectOptionController` and `FulfillmentDeliveryOptionsSelectOptionController` are the exception — they serve a fixed set of enum cases with no query, so they stay unpaginated with a flat `data` array.
+Every DB-backed select-option endpoint is paginated with Laravel's `paginate()`: it accepts `page` and `per_page` (default `config('app.page_size')`, 15) and returns the standard paginator envelope inside `data` (`data.data` holds the items, plus `current_page`, `last_page`, `per_page`, `total`, `next_page_url`, ...). Every DB-backed endpoint also accepts `ids[]` to narrow the result to those rows; the admin panel uses it to resolve a preselected value that is outside the current page. `WalletCampaignTypeSelectOptionController` and `FulfillmentDeliveryOptionsSelectOptionController` are the exception — they serve a fixed set of enum cases with no query, so they stay unpaginated with a flat `data` array.
 
 #### CategorySelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/CategorySelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/categories` - **Query Params:** `q` (name/slug), `page`, `per_page` - **Response DTO:** Paginated CategorySelectOptionData collection
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/categories` - **Query Params:** `q` (name/slug), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated CategorySelectOptionData collection
 
 #### BlogCategorySelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/BlogCategorySelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/blog-categories` - **Query Params:** `q` (name/slug), `page`, `per_page` - **Response DTO:** Paginated BlogCategorySelectOptionData collection (id, title=name, subtitle=slug, icon_url)
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/blog-categories` - **Query Params:** `q` (name/slug), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated BlogCategorySelectOptionData collection (id, title=name, subtitle=slug, icon_url)
 
 #### TermSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/TermSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/terms` - **Query Params:** `q` (name/academic_year), `page`, `per_page` - **Response DTO:** Paginated TermSelectOptionData collection
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/terms` - **Query Params:** `q` (name/academic_year), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated TermSelectOptionData collection
 
 #### VendorSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/VendorSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/vendors` - **Query Params:** `q` (name), `page`, `per_page` - **Response DTO:** Paginated VendorSelectOptionData collection
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/vendors` - **Query Params:** `q` (name), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated VendorSelectOptionData collection
 
 #### TeacherSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/TeacherSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/teachers` - **Query Params:** `q` (name/email/phone), `page`, `per_page` - **Response DTO:** Paginated TeacherSelectOptionData collection (media eager-loaded for the avatar)
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/teachers` - **Query Params:** `q` (name/email/phone), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated TeacherSelectOptionData collection (media eager-loaded for the avatar)
 
 #### ProductableSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/ProductableSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/productables` - **Query Params:** `q` (full/short name), `types[]` (course, seminar, digital_asset, bundle), `type` (singular alias for one type), `page`, `per_page` - **Response DTO:** Paginated ProductableSelectOptionData collection - **Special Features:** The four per-type queries are combined with `UNION ALL` and paginated as a `fromSub()` derived table so the paginator count spans every branch; when no type matches, an empty `LengthAwarePaginator` keeps the envelope shape
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/productables` - **Query Params:** `q` (full/short name), `types[]` (course, seminar, digital_asset, bundle), `type` (singular alias for one type), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated ProductableSelectOptionData collection - **Special Features:** The four per-type queries are combined with `UNION ALL` and paginated as a `fromSub()` derived table so the paginator count spans every branch; when no type matches, an empty `LengthAwarePaginator` keeps the envelope shape
 
 #### DigitalAssetSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/DigitalAssetSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/digital-assets` - **Query Params:** `q` (search term matching full_name and short_name), `page`, `per_page`, `is_attachable_to_course` (optional boolean exact filter) - **Response DTO:** Paginated DigitalAssetSelectOptionData collection (id, title=full_name, subtitle="<FILE TYPE> · <FILE SIZE>" from the main media, image_url=thumbnail_url) - **Special Features:** Only PUBLISHED assets are returned; the file summary is derived from the single `main` media (ADR 0006)
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/digital-assets` - **Query Params:** `q` (search term matching full_name and short_name), `ids[]`, `page`, `per_page`, `is_attachable_to_course` (optional boolean exact filter) - **Response DTO:** Paginated DigitalAssetSelectOptionData collection (id, title=full_name, subtitle="<FILE TYPE> · <FILE SIZE>" from the main media, image_url=thumbnail_url) - **Special Features:** Only PUBLISHED assets are returned; the file summary is derived from the single `main` media (ADR 0006)
 
 #### StaffSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/StaffSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/staff` - **Query Params:** `q` (name/email/phone), `page`, `per_page` - **Response DTO:** Paginated StaffSelectOptionData collection (banned staff excluded)
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/staff` - **Query Params:** `q` (name/email/phone), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated StaffSelectOptionData collection (banned staff excluded)
 
 #### CustomerSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/CustomerSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/customers` - **Query Params:** `q` (name/civil_id/email/phone), `page`, `per_page` - **Response DTO:** Paginated UserSelectOptionData collection (id, title="first_name last_name", subtitle="email (phone)" or just phone when the nullable `users.email` is unset, avatar_url). `email` is nullable because phone/OTP sign-ups have no email.
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/customers` - **Query Params:** `q` (name/civil_id/email/phone), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated UserSelectOptionData collection (id, title="first_name last_name", subtitle="email (phone)" or just phone when the nullable `users.email` is unset, avatar_url). `email` is nullable because phone/OTP sign-ups have no email.
 
 #### ProductSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/ProductSelectOptionController.php`)
-- `__invoke(?ProductableEnum $productableType = null)`: **Route:** `GET /api/v1/admin/select-option/products/{productableType?}` - **Path Param:** `productableType` (optional: course, seminar, digital_asset) - **Query Params:** `q` (search term for name/SKU matching), `page`, `per_page` - **Response DTO:** Paginated ProductSelectOptionData collection (id, title=short_name, subtitle=slug, type=productable_type) - **Delegates to:** ProductQueryService for filtering and search with `whereLike()` matching - **Special Features:** Supports type filtering, search across product names, and pagination; sorted by short_name ascending
+- `__invoke(?ProductableEnum $productableType = null)`: **Route:** `GET /api/v1/admin/select-option/products/{productableType?}` - **Path Param:** `productableType` (optional: course, seminar, digital_asset) - **Query Params:** `q` (search term for name/SKU matching), `ids[]`, `page`, `per_page` - **Response DTO:** Paginated ProductSelectOptionData collection (id, title=short_name, subtitle=slug, type=productable_type) - **Delegates to:** ProductQueryService for filtering and search with `whereLike()` matching - **Special Features:** Supports type filtering, search across product names, and pagination; sorted by short_name ascending
+
+#### ProductDeliveryOptionsSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/ProductDeliveryOptionsSelectOptionController.php`)
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/product-delivery-options` - **Query Params:** `q` (name/sku), `ids[]`, `product_id` (optional exact product scope), `page`, `per_page` - **Response DTO:** Paginated ProductDeliveryOptionSelectOptionData collection (id, title=name, subtitle=sku) - **Special Features:** Browsing returns only PUBLISHED options, because the select picks a giftable item; an explicit `ids[]` lookup skips the status filter so a value saved before the option was archived still resolves to a label. This is the endpoint for `product_delivery_options` rows — not `select-option/delivery-options`, which serves the fulfillment enums.
 
 #### WalletCampaignTypeSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/WalletCampaignTypeSelectOptionController.php`)
 - `__invoke()`: **Route:** `GET /api/v1/admin/select-option/wallet-campaign-types` - **Response DTO:** WalletCampaignTypeSelectOptionData collection (flat, unpaginated — built from `CampaignTypeEnum` cases; each option carries `creatable`, false for `referral_bonus` and `seasonal_bonus`)
 
 #### FulfillmentDeliveryOptionsSelectOptionController (`app/Http/Controllers/Api/Admin/SelectOptions/FulfillmentDeliveryOptionsSelectOptionController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/delivery-options` - **Response DTO:** FulfillmentDeliveryOptionsSelectOptionData collection (flat, unpaginated — built from `FulfillmentTypeEnum` cases)
+- `__invoke()`: **Route:** `GET /api/v1/admin/select-option/delivery-options` - **Response DTO:** FulfillmentDeliveryOptionsSelectOptionData collection (flat, unpaginated — built from `FulfillmentTypeEnum` cases) - **Special Features:** Enum reader only: returns each `FulfillmentTypeEnum` case with its compatible `DeliveryMethodEnum` cases. It reads no table, so it cannot resolve a saved `product_delivery_option_id`; use `select-option/product-delivery-options` for that.
 
 ## Customer API Interface (`/api/v1/*`)
 **Authentication:** `auth:user` guard for protected endpoints  

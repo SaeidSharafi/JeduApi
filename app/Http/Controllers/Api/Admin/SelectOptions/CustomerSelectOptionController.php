@@ -21,6 +21,8 @@ final class CustomerSelectOptionController extends Controller
      *
      * @queryParam  q string The search query for filtering customers (match combined [first_name and last_name],
      *              email and phone and civil id. Example: "John Doe"
+     * @queryParam  ids array Only return the customers with these ids. Used to resolve an already selected value
+     *     that is outside the current page. Example: [42]
      * @queryParam  page integer The page number for pagination. Example: 2
      * @queryParam  per_page integer The number of results per page. Default is 15. Example: 10
      *
@@ -30,8 +32,12 @@ final class CustomerSelectOptionController extends Controller
     {
         $queryString = request()->string('q', '');
         $perPage     = request()->integer('per_page', config('app.page_size')) ?: (int) config('app.page_size');
+        $ids         = array_values(array_filter(array_map('intval', request()->array('ids'))));
 
         $customers = User::query()
+            ->when($ids !== [], function ($customer) use ($ids): void {
+                $customer->whereIn('id', $ids);
+            })
             ->when($queryString, function ($query) use ($queryString): void {
                 $query->where(function ($customer) use ($queryString): void {
                     $customer->whereLike(DB::raw("CONCAT(first_name, ' ', last_name)"), '%'.$queryString.'%')

@@ -31,6 +31,8 @@ final class ProductableSelectOptionController extends Controller
      *     digital_asset, bundle. Example: ["course", "seminar"]
      * @queryParam  type string The singular productable type alias. Possible values: course, seminar,
      *     digital_asset, bundle. Example: "bundle"
+     * @queryParam  ids array Only return the productables with these ids. Used to resolve an already selected
+     *     value that is outside the current page. Example: [42]
      * @queryParam  page integer The page number for pagination. Example: 2
      * @queryParam  per_page integer The number of results per page. Default is 15. Example: 10
      *
@@ -40,6 +42,7 @@ final class ProductableSelectOptionController extends Controller
     {
         $query   = request()->string('q', '');
         $perPage = request()->integer('per_page', config('app.page_size')) ?: (int) config('app.page_size');
+        $ids     = array_values(array_filter(array_map('intval', request()->array('ids'))));
         $types   = request()->array('types');
         if ($types === []) {
             $singleType = request()->string('type')->toString();
@@ -60,6 +63,9 @@ final class ProductableSelectOptionController extends Controller
                     'slug',
                     DB::raw("'".ProductableEnum::COURSE->value."' as type"), // Add a literal 'type' column
                 ])
+                ->when($ids !== [], function ($q) use ($ids): void {
+                    $q->whereIn('id', $ids);
+                })
                 ->when($query->isNotEmpty(), function ($q) use ($query): void {
                     $term = '%'.addcslashes((string) $query, '%_').'%';
                     $q->where(function ($w) use ($term): void {
@@ -79,9 +85,15 @@ final class ProductableSelectOptionController extends Controller
                     'slug',
                     DB::raw("'".ProductableEnum::SEMINAR->value."' as type"),
                 ])
-                ->when($query, function ($q, $search): void {
-                    $q->whereLike('full_name', "%{$search}%")
-                        ->orWhereLike('short_name', "%{$search}%");
+                ->when($ids !== [], function ($q) use ($ids): void {
+                    $q->whereIn('id', $ids);
+                })
+                ->when($query->isNotEmpty(), function ($q) use ($query): void {
+                    $term = '%'.addcslashes((string) $query, '%_').'%';
+                    $q->where(function ($w) use ($term): void {
+                        $w->whereLike('full_name', $term)
+                            ->orWhereLike('short_name', $term);
+                    });
                 });
             $queries[] = $seminarsQuery;
         }
@@ -95,9 +107,15 @@ final class ProductableSelectOptionController extends Controller
                     'slug',
                     DB::raw("'".ProductableEnum::DIGITAL_ASSET->value."' as type"),
                 ])
-                ->when($query, function ($q, $search): void {
-                    $q->whereLike('full_name', "%{$search}%")
-                        ->orWhereLike('short_name', "%{$search}%");
+                ->when($ids !== [], function ($q) use ($ids): void {
+                    $q->whereIn('id', $ids);
+                })
+                ->when($query->isNotEmpty(), function ($q) use ($query): void {
+                    $term = '%'.addcslashes((string) $query, '%_').'%';
+                    $q->where(function ($w) use ($term): void {
+                        $w->whereLike('full_name', $term)
+                            ->orWhereLike('short_name', $term);
+                    });
                 });
             $queries[] = $digitalAssetsQuery;
         }
@@ -110,6 +128,9 @@ final class ProductableSelectOptionController extends Controller
                     'slug',
                     DB::raw("'".ProductableEnum::BUNDLE->value."' as type"),
                 ])
+                ->when($ids !== [], function ($q) use ($ids): void {
+                    $q->whereIn('id', $ids);
+                })
                 ->when($query->isNotEmpty(), function ($q) use ($query): void {
                     $term = '%'.addcslashes((string) $query, '%_').'%';
                     $q->where(function ($w) use ($term): void {

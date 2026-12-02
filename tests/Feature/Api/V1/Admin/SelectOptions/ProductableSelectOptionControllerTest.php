@@ -147,6 +147,22 @@ describe('Admin Producatable Select Option API', function (): void {
         }
     });
 
+    it('returns only the requested ids within the requested type', function (): void {
+        $selected     = Course::factory()->create(['full_name' => 'Selected Course']);
+        $alsoSelected = Course::factory()->create(['full_name' => 'Also Selected Course']);
+        Course::factory()->count(3)->create();
+        Seminar::factory()->count(3)->create();
+
+        $response = $this->getJson(
+            '/api/v1/admin/select-option/productables?types[]=course&ids[]='.$selected->id.'&ids[]='.$alsoSelected->id
+        );
+
+        $response->assertOk();
+        $response->assertJsonCount(2, 'data.data');
+        expect(array_column($response->json('data.data'), 'id'))
+            ->toEqualCanonicalizing([$selected->id, $alsoSelected->id]);
+    });
+
     it('returns bundles when requested by either supported type parameter', function (string $query): void {
         $bundle = Bundle::factory()->create([
             'full_name'  => 'Complete PHP Bundle',

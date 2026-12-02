@@ -18,6 +18,8 @@ final class VendorSelectOptionController extends Controller
      * Vendors list
      *
      * @queryParam  q string The search query for filtering vendors (match name). Example: "vendor 1"
+     * @queryParam  ids array Only return the vendors with these ids. Used to resolve an already selected value
+     *     that is outside the current page. Example: [42]
      * @queryParam  page integer The page number for pagination. Example: 2
      * @queryParam  per_page integer The number of results per page. Default is 15. Example: 10
      *
@@ -27,8 +29,12 @@ final class VendorSelectOptionController extends Controller
     {
         $query   = request()->string('q', '');
         $perPage = request()->integer('per_page', config('app.page_size')) ?: (int) config('app.page_size');
+        $ids     = array_values(array_filter(array_map('intval', request()->array('ids'))));
 
         $vendors = \App\Models\Vendor::query()
+            ->when($ids !== [], function ($vendor) use ($ids): void {
+                $vendor->whereIn('id', $ids);
+            })
             ->when($query, function ($vendor) use ($query): void {
                 $vendor->where(function ($vendor) use ($query): void {
                     $vendor

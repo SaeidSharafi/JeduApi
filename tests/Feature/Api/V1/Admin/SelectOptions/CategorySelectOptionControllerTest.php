@@ -46,6 +46,19 @@ describe('Admin Category Select Option API', function (): void {
         ]);
     });
 
+    it('returns only the category with the requested id', function (): void {
+        $this->authorized_user();
+        $wanted = App\Models\Category::factory()->create(['name' => 'Selected Category']);
+        App\Models\Category::factory()->count(3)->create();
+
+        // The admin panel sends a one-element array as a repeated key.
+        $response = $this->getJson('/api/v1/admin/select-option/categories?ids='.$wanted->id);
+
+        $response->assertOk();
+        $response->assertJsonCount(1, 'data.data');
+        $response->assertJsonPath('data.data.0.id', $wanted->id);
+    });
+
     it('returns empty data if no match', function (): void {
         $this->authorized_user();
         $response = $this->getJson(
