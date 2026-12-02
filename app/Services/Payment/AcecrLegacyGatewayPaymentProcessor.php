@@ -267,7 +267,7 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
                                     || parse_url($serverUrl, PHP_URL_SCHEME) !== 'https'
                                     || ! is_string($gatewayUrl) || filter_var($gatewayUrl, FILTER_VALIDATE_URL) === false
                                     || parse_url($gatewayUrl, PHP_URL_SCHEME) !== 'https'
-                                    || ! is_string($terminalId) || $terminalId         === '') {
+                                    || ! is_string($terminalId) || $terminalId === '') {
             throw new RuntimeException('ACECR legacy gateway configuration is incomplete.');
         }
 
