@@ -9,7 +9,6 @@ use App\Data\Sms\SmsSendResult;
 use App\Enums\Sms\SmsMechanismEnum;
 use App\Enums\Sms\SmsNotificationOptionEnum;
 use App\Enums\System\SettingKeyEnum;
-use App\Services\IpPanelSmsService;
 use App\Services\SettingsService;
 use App\Services\Sms\SmsManager;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +23,6 @@ use Illuminate\Validation\ValidationException;
 final class SendTestSmsAction
 {
     public function __construct(
-        private readonly IpPanelSmsService $sms,
         private readonly SettingsService $settings,
         private readonly SmsManager $manager,
     ) {}
@@ -34,7 +32,9 @@ final class SendTestSmsAction
      */
     public function handle(SmsNotificationOptionEnum $option, SendTestSmsData $data): array
     {
-        if ($this->manager->activeGateway() === null) {
+        $provider = $this->manager->provider();
+
+        if ($provider === null) {
             throw ValidationException::withMessages([
                 'gateway' => __('sms.errors.test_gateway_missing'),
             ]);
@@ -45,7 +45,7 @@ final class SendTestSmsAction
         $values   = $this->sampleValues($option, $data->variables);
 
         if ($pattern !== null) {
-            $result = $this->sms->sendPatternMessage($pattern, $values, $data->phone, 'TEST');
+            $result = $provider->sendPatternMessage($pattern, $values, $data->phone, 'TEST');
 
             return $this->result($result, SmsMechanismEnum::PATTERN);
         }
@@ -56,10 +56,16 @@ final class SendTestSmsAction
             ]);
         }
 
+        if (! $this->manager->supports(SmsMechanismEnum::BULK_TEXT)) {
+            throw ValidationException::withMessages([
+                'pattern_code' => __('sms.errors.test_provider_unsupported'),
+            ]);
+        }
+
         $text = $settings['text_template'] ?? __('sms.test_message', ['option' => $option->label()]);
 
         return $this->result(
-            $this->sms->sendBulkText($data->phone, $text, 'TEST'),
+            $provider->sendBulkText($data->phone, $text, 'TEST'),
             SmsMechanismEnum::BULK_TEXT,
         );
     }

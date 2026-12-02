@@ -17,6 +17,7 @@ enum SmsSkipReasonEnum: string
     case NOT_CONFIGURED         = 'not_configured';
     case OPTION_DISABLED        = 'option_disabled';
     case PATTERN_MISSING        = 'pattern_missing';
+    case INVALID_PATTERN        = 'invalid_pattern';
     case EMPTY_MESSAGE          = 'empty_message';
     case ACTIVE_GATEWAY_MISSING = 'active_gateway_missing';
     case PROVIDER_UNSUPPORTED   = 'provider_unsupported';

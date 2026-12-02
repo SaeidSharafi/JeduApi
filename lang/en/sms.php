@@ -7,6 +7,9 @@ return [
         'ippanel' => [
             'label' => 'IPPanel',
         ],
+        'navaphone' => [
+            'label' => 'Navaphone',
+        ],
     ],
 
     'notifications' => [
@@ -39,5 +42,6 @@ return [
     'errors' => [
         'enable_requires_api_key'     => 'An API key must be stored before the SMS gateway can be enabled.',
         'unknown_notification_option' => 'The notification option ":option" is not recognized.',
+        'test_provider_unsupported'   => 'This SMS gateway does not support free-text sending; configure a pattern code for this option.',
     ],
 ];

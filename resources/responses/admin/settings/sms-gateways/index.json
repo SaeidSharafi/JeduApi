@@ -23,6 +23,18 @@
             "type": "text",
             "label": "شماره فرستنده",
             "required": true
+          },
+          {
+            "key": "pattern_from",
+            "type": "text",
+            "label": "شماره فرستنده پیامک پترن (خط خدماتی)",
+            "required": false
+          },
+          {
+            "key": "text_from",
+            "type": "text",
+            "label": "شماره فرستنده پیامک متنی/انبوه",
+            "required": false
           }
         ],
         "credentials": [
@@ -48,8 +60,77 @@
         "enabled": true,
         "label": "آی‌پی‌پنل",
         "from": "1000",
+        "pattern_from": null,
+        "text_from": null,
         "api_key": "***REDACTED***",
-        "sandbox": false
+        "sandbox": false,
+        "service_line": false
+      }
+    },
+    {
+      "key": "navaphone",
+      "label": "نوافون",
+      "schema": {
+        "general": [
+          {
+            "key": "enabled",
+            "type": "boolean",
+            "label": "فعال",
+            "required": true
+          },
+          {
+            "key": "label",
+            "type": "text",
+            "label": "عنوان",
+            "required": true
+          },
+          {
+            "key": "from",
+            "type": "text",
+            "label": "شماره فرستنده",
+            "required": true
+          },
+          {
+            "key": "pattern_from",
+            "type": "text",
+            "label": "شماره فرستنده پیامک پترن (خط خدماتی)",
+            "required": false
+          },
+          {
+            "key": "text_from",
+            "type": "text",
+            "label": "شماره فرستنده پیامک متنی/انبوه",
+            "required": false
+          }
+        ],
+        "credentials": [
+          {
+            "key": "api_key",
+            "type": "password",
+            "label": "کلید API",
+            "required": true,
+            "sensitive": true
+          }
+        ],
+        "testing": [
+          {
+            "key": "sandbox",
+            "type": "boolean",
+            "label": "حالت آزمایشی",
+            "required": false,
+            "default": false
+          }
+        ]
+      },
+      "settings": {
+        "enabled": false,
+        "label": "نوافون",
+        "from": "982182800000",
+        "pattern_from": null,
+        "text_from": null,
+        "api_key": "***REDACTED***",
+        "sandbox": false,
+        "service_line": false
       }
     }
   ],

@@ -23,6 +23,7 @@ enum SettingKeyEnum: string
     case SKYROOM           = 'skyroom';
     case NILIROOM          = 'niliroom';
     case SMS_IPPANEL       = 'sms.ippanel';
+    case SMS_NAVAPHONE     = 'sms.navaphone';
     case SMS_NOTIFICATIONS = 'sms_notifications';
 
     case SEARCH_ENGINE = 'search.engine';
@@ -47,17 +48,18 @@ enum SettingKeyEnum: string
     public function secretFields(): array
     {
         return match ($this) {
-            self::IMS         => ['api_key'],
-            self::MOODLE      => ['token', 'auth_userkey_token'],
-            self::LMS_EIGHT   => ['api_key'],
-            self::SPOT_PLAYER => ['api_key'],
-            self::SKYROOM     => ['api_key', 'secret'],
-            self::NILIROOM    => ['api_token'],
-            self::SMS_IPPANEL => ['api_key'],
-            self::MELLAT      => ['config.password'],
-            self::ACECR       => ['config.api_key', 'config.api_secret', 'config.webhook_secret'],
-            self::DIGIPAY     => ['config.client_secret', 'config.password'],
-            default           => [],
+            self::IMS           => ['api_key'],
+            self::MOODLE        => ['token', 'auth_userkey_token'],
+            self::LMS_EIGHT     => ['api_key'],
+            self::SPOT_PLAYER   => ['api_key'],
+            self::SKYROOM       => ['api_key', 'secret'],
+            self::NILIROOM      => ['api_token'],
+            self::SMS_IPPANEL   => ['api_key'],
+            self::SMS_NAVAPHONE => ['api_key'],
+            self::MELLAT        => ['config.password'],
+            self::ACECR         => ['config.api_key', 'config.api_secret', 'config.webhook_secret'],
+            self::DIGIPAY       => ['config.client_secret', 'config.password'],
+            default             => [],
         };
     }
 

@@ -7,6 +7,9 @@ return [
         'ippanel' => [
             'label' => 'آی‌پی‌پنل',
         ],
+        'navaphone' => [
+            'label' => 'نوافون',
+        ],
     ],
 
     'notifications' => [
@@ -62,5 +65,6 @@ return [
         'unknown_notification_option' => 'گزینه اطلاع‌رسانی پیامکی «:option» شناخته‌شده نیست.',
         'test_gateway_missing'        => 'هیچ درگاه پیامکی فعالی برای ارسال آزمایشی وجود ندارد.',
         'test_pattern_missing'        => 'برای «:option» کد الگو ثبت نشده است؛ ابتدا کد الگو را ذخیره کنید.',
+        'test_provider_unsupported'   => 'این درگاه پیامکی ارسال متنی را پشتیبانی نمی‌کند؛ برای این گزینه کد الگو ثبت کنید.',
     ],
 ];

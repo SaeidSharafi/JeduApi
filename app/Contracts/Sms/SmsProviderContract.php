@@ -8,6 +8,7 @@ use App\Data\Sms\PatternRef;
 use App\Data\Sms\SmsSendResult;
 use App\Enums\Sms\SmsGatewayEnum;
 use App\Enums\Sms\SmsMechanismEnum;
+use App\Enums\Sms\SmsSkipReasonEnum;
 
 /**
  * One SMS provider adapter.
@@ -32,6 +33,17 @@ interface SmsProviderContract
     public function sendServiceText(string $to, string $text, string $optionKey): SmsSendResult;
 
     public function sendBulkText(string $to, string $text, string $optionKey): SmsSendResult;
+
+    /**
+     * Record an attempt the notification-option gate blocked before the
+     * gateway was consulted.
+     *
+     * The adapter owns the shape of `sms_logs`, including the sender the
+     * attempt would have used, so both gates write the same row.
+     *
+     * @param  array<int, string>|string  $to
+     */
+    public function recordSkipped(array|string $to, string $content, string $type, SmsSkipReasonEnum $reason): void;
 
     public function isConfigured(): bool;
 }

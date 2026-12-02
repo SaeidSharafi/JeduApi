@@ -22,6 +22,7 @@ final class SmsManager
 {
     public function __construct(
         private readonly IpPanelSmsService $ippanel,
+        private readonly NavaphoneSmsService $navaphone,
         private readonly SettingsService $settings,
     ) {}
 
@@ -46,15 +47,35 @@ final class SmsManager
         return $configured === $enabled[0] ? $enabled[0] : null;
     }
 
+    public function providerFor(SmsGatewayEnum $gateway): SmsProviderContract
+    {
+        return match ($gateway) {
+            SmsGatewayEnum::IPPANEL   => $this->ippanel,
+            SmsGatewayEnum::NAVAPHONE => $this->navaphone,
+        };
+    }
+
     public function provider(): ?SmsProviderContract
     {
-        return $this->activeGateway() === SmsGatewayEnum::IPPANEL ? $this->ippanel : null;
+        $gateway = $this->activeGateway();
+
+        return $gateway === null ? null : $this->providerFor($gateway);
+    }
+
+    public function attemptProvider(): SmsProviderContract
+    {
+        $gateway = $this->activeGateway()
+            ?? SmsGatewayEnum::tryFrom((string) config('sms.active'))
+            ?? SmsGatewayEnum::IPPANEL;
+
+        return $this->providerFor($gateway);
     }
 
     public function supports(SmsMechanismEnum $mechanism): bool
     {
-        return $this->provider() instanceof SmsProviderContract
-            && in_array($mechanism, $this->provider()->mechanisms(), true);
+        $provider = $this->provider();
+
+        return $provider !== null && in_array($mechanism, $provider->mechanisms(), true);
     }
 
     /**
