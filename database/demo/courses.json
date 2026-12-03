@@ -38,7 +38,75 @@
       }
     ],
     "review_count": 2,
-    "average_rating": 4.5
+    "average_rating": 4.5,
+    "curriculum": [
+      {
+        "title": "فصل 1: مبانی الگوریتم و محیط پایتون",
+        "lessons": [
+          {
+            "title": "مبانی الگوریتم و محیط پایتون",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "انواع داده و ساختارهای شرطی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "حلقه و تابع",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: لیست و دیکشنری",
+        "lessons": [
+          {
+            "title": "لیست و دیکشنری",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "ماژول‌ها و محیط مجازی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "خواندن و نوشتن فایل",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: مدیریت خطا",
+        "lessons": [
+          {
+            "title": "مدیریت خطا",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "شی‌گرایی",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "کار با JSON و ساخت پروژه نهایی",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی کدنویسی روان با پایتون",
+      "درک مفاهیم پایه‌ای برنامه‌نویسی",
+      "توانایی حل مسائل الگوریتمی ساده"
+    ]
   },
   {
     "id": 2,
@@ -79,7 +147,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: ایده و درام",
+        "lessons": [
+          {
+            "title": "ایده و درام",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "تحلیل فیلمنامه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "زبان قاب و تداوم تصویری",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: دکوپاژ و استوری‌برد",
+        "lessons": [
+          {
+            "title": "دکوپاژ و استوری‌برد",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "میزانسن و نور",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "تمرین هدایت بازیگر",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: برنامه‌ریزی تولید و فیلم‌برداری یک سکانس تا تدوین نسخه نهایی",
+        "lessons": [
+          {
+            "title": "برنامه‌ریزی تولید و فیلم‌برداری یک سکانس تا تدوین نسخه نهایی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی تحلیل و دکوپاژ فیلمنامه",
+      "آشنایی با زبان بصری سینما",
+      "تجربه عملی ساخت یک فیلم کوتاه"
+    ]
   },
   {
     "id": 3,
@@ -120,7 +246,70 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 5.0
+    "average_rating": 5.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تاریخچه مکتب‌های نگارگری",
+        "lessons": [
+          {
+            "title": "تاریخچه مکتب‌های نگارگری",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "ابزار و مواد",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی خطوط و اسلیمی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: ترکیب‌بندی نگاره",
+        "lessons": [
+          {
+            "title": "ترکیب‌بندی نگاره",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "قلم‌گیری",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "ساخت پالت رنگ",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: رنگ‌گذاری لایه‌به‌لایه",
+        "lessons": [
+          {
+            "title": "رنگ‌گذاری لایه‌به‌لایه",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "تذهیب حاشیه و اجرای اثر نهایی روی کاغذ مناسب",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آشنایی کامل با سبک‌های مختلف مینیاتور",
+      "توانایی اجرای یک اثر کامل از طراحی تا پرداخت",
+      "درک اصول زیبایی‌شناسی هنر ایرانی"
+    ]
   },
   {
     "id": 4,
@@ -162,7 +351,75 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شناخت بازار و پرسونای مخاطب",
+        "lessons": [
+          {
+            "title": "شناخت بازار و پرسونای مخاطب",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "قیف و سفر مشتری",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تحقیق کلمات کلیدی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: معماری محتوا",
+        "lessons": [
+          {
+            "title": "معماری محتوا",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "سئوی داخلی و تکنیکال",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "تقویم محتوایی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: ایمیل و شبکه‌های اجتماعی",
+        "lessons": [
+          {
+            "title": "ایمیل و شبکه‌های اجتماعی",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی کمپین",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "شاخص‌های کلیدی و تحلیل گزارش عملکرد",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی تدوین استراتژی دیجیتال مارکتینگ",
+      "بهبود رتبه سایت در گوگل",
+      "اجرای کمپین‌های تبلیغاتی موثر"
+    ]
   },
   {
     "id": 5,
@@ -204,7 +461,65 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 4.0
+    "average_rating": 4.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تنفس و گرم‌کردن صدا",
+        "lessons": [
+          {
+            "title": "تنفس و گرم‌کردن صدا",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "کوک و گوش‌پروری",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "بیان شعر",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: جمله‌بندی در آواز",
+        "lessons": [
+          {
+            "title": "جمله‌بندی در آواز",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "تحریرهای پایه و مرکب",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "آشنایی با دستگاه شور و آوازهای وابسته",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: تمرین گوشه‌های منتخب و ضبط اجرای پایانی",
+        "lessons": [
+          {
+            "title": "تمرین گوشه‌های منتخب و ضبط اجرای پایانی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط بر حداقل یک دستگاه کامل موسیقی ایرانی",
+      "بهبود کیفیت و حجم صدا",
+      "آشنایی با اصول بداهه‌خوانی"
+    ]
   },
   {
     "id": 6,
@@ -245,7 +560,50 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مفاهیم رنج و رهایی در بودیسم",
+        "lessons": [
+          {
+            "title": "مفاهیم رنج و رهایی در بودیسم",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "دائو و زندگی هماهنگ با طبیعت",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "اخلاق و نظم اجتماعی در کنفوسیوس‌گرایی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: ذن و تجربه مستقیم",
+        "lessons": [
+          {
+            "title": "ذن و تجربه مستقیم",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "مقایسه با سنت‌های غربی و گفت‌وگوی پایانی بر پایه خوانش متون منتخب",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آشنایی با مفاهیم بنیادین فلسفه شرق",
+      "توانایی مقایسه مکاتب مختلف فلسفی",
+      "درک بهتر فرهنگ و تاریخ جوامع شرقی"
+    ]
   },
   {
     "id": 7,
@@ -286,7 +644,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تحقیق و استراتژی برند",
+        "lessons": [
+          {
+            "title": "تحقیق و استراتژی برند",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "مبانی فرم و ترکیب",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تئوری رنگ",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: تایپوگرافی فارسی و لاتین",
+        "lessons": [
+          {
+            "title": "تایپوگرافی فارسی و لاتین",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی نشانه و لوگوتایپ",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "ساخت الگوی گرافیکی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: اقلام اداری و تدوین کتابچه هویت بصری",
+        "lessons": [
+          {
+            "title": "اقلام اداری و تدوین کتابچه هویت بصری",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط بر اصول و مبانی طراحی گرافیک",
+      "توانایی خلق یک هویت بصری منسجم",
+      "ایجاد پورتفولیوی حرفه‌ای"
+    ]
   },
   {
     "id": 8,
@@ -327,7 +743,55 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 5.0
+    "average_rating": 5.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مرور جبر خطی و حساب چندمتغیره",
+        "lessons": [
+          {
+            "title": "مرور جبر خطی و حساب چندمتغیره",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "منیفلدهای هموار",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نگاشت و خم",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: فضای مماس و فرم‌های دیفرانسیل",
+        "lessons": [
+          {
+            "title": "فضای مماس و فرم‌های دیفرانسیل",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "فشردگی و همبندی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "ایده گروه بنیادی و مقدمه‌ای بر همولوژی با تمرین‌های هدایت‌شده",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک عمیق ساختارهای هندسی مدرن",
+      "توانایی مطالعه مقالات تخصصی در این حوزه",
+      "آمادگی برای پژوهش در ریاضیات محض"
+    ]
   },
   {
     "id": 9,
@@ -368,7 +832,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل تحلیل ساختاری فیلم‌های موفق",
+        "lessons": [
+          {
+            "title": "شامل تحلیل ساختاری فیلم‌های موفق",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین‌های عملی شخصیت‌پردازی و بازنویسی فیلمنامه",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی توسعه ایده به یک فیلمنامه کامل",
+      "تسلط بر تکنیک‌های پیشرفته داستان‌گویی",
+      "خلق شخصیت‌های پیچیده و باورپذیر"
+    ]
   },
   {
     "id": 10,
@@ -410,7 +902,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تمرکز بر بداهه‌نوازی",
+        "lessons": [
+          {
+            "title": "تمرکز بر بداهه‌نوازی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "درک گام‌ها و مدهای مختلف",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "و تمرین‌های گروهی برای خلق موسیقی تلفیقی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "افزایش توانایی بداهه‌نوازی",
+      "آشنایی عملی با موسیقی ملل",
+      "تجربه همکاری در پروژه‌های موسیقی تلفیقی"
+    ]
   },
   {
     "id": 11,
@@ -451,7 +976,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: بررسی نظریه‌های کلاسیک و معاصر جامعه‌شناسی دین و تطبیق آن‌ها با جامعه ایران",
+        "lessons": [
+          {
+            "title": "بررسی نظریه‌های کلاسیک و معاصر جامعه‌شناسی دین و تطبیق آن‌ها با جامعه ایران",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین و کاربرد عملی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "کسب بینش عمیق در مورد دین و جامعه",
+      "توانایی تحلیل انتقادی پدیده‌های اجتماعی-دینی",
+      "آشنایی با متفکران این حوزه"
+    ]
   },
   {
     "id": 12,
@@ -492,7 +1045,40 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 5.0
+    "average_rating": 5.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: بررسی دوره‌های کلیدی تاریخ هنر غرب شامل رنسانس",
+        "lessons": [
+          {
+            "title": "بررسی دوره‌های کلیدی تاریخ هنر غرب شامل رنسانس",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "باروک",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "امپرسیونیسم و سورئالیسم",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "شناخت سبک‌های اصلی نقاشی",
+      "توانایی تحلیل و نقد آثار هنری",
+      "افزایش سواد بصری"
+    ]
   },
   {
     "id": 13,
@@ -533,7 +1119,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مباحثی پیرامون اخلاق",
+        "lessons": [
+          {
+            "title": "مباحثی پیرامون اخلاق",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "معنای زندگی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "رواقی‌گری و راه‌های رسیدن به آرامش درونی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "کسب ابزارهایی برای مواجهه با چالش‌های زندگی",
+      "یافتن تعادل بین کار و زندگی",
+      "افزایش خودآگاهی و آرامش"
+    ]
   },
   {
     "id": 14,
@@ -574,7 +1193,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مروری بر تاریخ فلسفه غرب از یونان باستان تا قرن نوزدهم و بررسی پرسش‌های اساسی هر دوره",
+        "lessons": [
+          {
+            "title": "مروری بر تاریخ فلسفه غرب از یونان باستان تا قرن نوزدهم و بررسی پرسش‌های اساسی هر دوره",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین و کاربرد عملی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک خط سیر اصلی تاریخ فلسفه غرب",
+      "آشنایی با مفاهیم کلیدی فلسفی",
+      "تقویت مهارت تفکر انتقادی"
+    ]
   },
   {
     "id": 15,
@@ -616,7 +1263,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل تمرین‌های خلاقیت",
+        "lessons": [
+          {
+            "title": "شامل تمرین‌های خلاقیت",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "آشنایی با فرم‌های مختلف شعر نو و جلسات نقد گروهی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "یافتن و تقویت زبان شعری شخصی",
+      "تسلط بر عناصر کلیدی شعر مانند تصویر و موسیقی",
+      "توانایی نقد سازنده آثار دیگران"
+    ]
   },
   {
     "id": 16,
@@ -657,7 +1332,85 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 4.0
+    "average_rating": 4.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: اسکوپ و closure",
+        "lessons": [
+          {
+            "title": "اسکوپ و closure",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "آرایه‌ها و متدهای مدرن",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "ماژول‌ها",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: Promise و async/await",
+        "lessons": [
+          {
+            "title": "Promise و async/await",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "کار با API",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی کامپوننت‌های React",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: فرم و اعتبارسنجی",
+        "lessons": [
+          {
+            "title": "فرم و اعتبارسنجی",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "React Router",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "مدیریت state با Hooks و Redux",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 4: تست و آماده‌سازی برای انتشار",
+        "lessons": [
+          {
+            "title": "تست و آماده‌سازی برای انتشار",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط کامل بر جاوااسکریپت مدرن",
+      "توانایی ساخت اپلیکیشن‌های پیچیده با React",
+      "آشنایی با اکوسیستم فرانت‌اند"
+    ]
   },
   {
     "id": 17,
@@ -698,7 +1451,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل روانشناسی پرتره",
+        "lessons": [
+          {
+            "title": "شامل روانشناسی پرتره",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "کار با انواع لنزها",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "و تکنیک‌های نورپردازی استودیویی (تک نور و چند نور)",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی کنترل کامل نور در عکاسی پرتره",
+      "خلق پرتره‌هایی که داستان روایت می‌کنند",
+      "مهارت در ادیت و روتوش عکس‌های پرتره"
+    ]
   },
   {
     "id": 18,
@@ -740,7 +1526,45 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل بودجه‌بندی",
+        "lessons": [
+          {
+            "title": "شامل بودجه‌بندی",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "پس‌انداز هوشمند",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "آشنایی با انواع سرمایه‌گذاری (بورس",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: طلا) و مدیریت بدهی",
+        "lessons": [
+          {
+            "title": "طلا) و مدیریت بدهی",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی ایجاد یک بودجه شخصی کارآمد",
+      "آشنایی با گزینه‌های مختلف سرمایه‌گذاری",
+      "کاهش استرس مالی و برنامه‌ریزی برای آینده"
+    ]
   },
   {
     "id": 19,
@@ -782,7 +1606,70 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: الفبا و تلفظ",
+        "lessons": [
+          {
+            "title": "الفبا و تلفظ",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "معرفی و اطلاعات شخصی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "اعداد و زمان",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: خانواده و زندگی روزمره",
+        "lessons": [
+          {
+            "title": "خانواده و زندگی روزمره",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "خرید و سفارش",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "مسیر و حمل‌ونقل",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: ساختار جمله و فعل‌های پرکاربرد",
+        "lessons": [
+          {
+            "title": "ساختار جمله و فعل‌های پرکاربرد",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "تمرین چهار مهارت و آزمون شبیه‌سازی‌شده Goethe A1",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی انجام مکالمات ساده و روزمره",
+      "درک جملات و عبارات پرکاربرد",
+      "آمادگی کامل برای شرکت در آزمون Goethe A1"
+    ]
   },
   {
     "id": 20,
@@ -823,7 +1710,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل پیاده‌سازی عملی الگوهای Singleton, Factory, Strategy و آشنایی با مفاهیم Domain-Driven Design",
+        "lessons": [
+          {
+            "title": "شامل پیاده‌سازی عملی الگوهای Singleton, Factory, Strategy و آشنایی با مفاهیم Domain-Driven Design",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین و کاربرد عملی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی نوشتن کدهای تمیز، قابل نگهداری و توسعه‌پذیر",
+      "درک عمیق از معماری نرم‌افزار",
+      "حل مسائل پیچیده برنامه‌نویسی به روش‌های استاندارد"
+    ]
   },
   {
     "id": 21,
@@ -865,7 +1780,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل نت‌خوانی",
+        "lessons": [
+          {
+            "title": "شامل نت‌خوانی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تکنیک‌های مضرابی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "اجرای قطعات کلاسیک و ردیف‌نوازی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط بر تکنیک‌های نوازندگی تار و سه‌تار",
+      "توانایی اجرای قطعات معروف موسیقی ایرانی",
+      "درک ساختار ردیف موسیقی سنتی"
+    ]
   },
   {
     "id": 22,
@@ -906,7 +1854,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: ایده و لاگ‌لاین",
+        "lessons": [
+          {
+            "title": "ایده و لاگ‌لاین",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار سه‌پرده‌ای و الگوهای جایگزین",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "شخصیت و خواسته",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: کشمکش و زیرمتن",
+        "lessons": [
+          {
+            "title": "کشمکش و زیرمتن",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "صحنه و میزانسن روی کاغذ",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "دیالوگ طبیعی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: بازنویسی و خوانش گروهی یک صحنه",
+        "lessons": [
+          {
+            "title": "بازنویسی و خوانش گروهی یک صحنه",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک اصول و مبانی درام",
+      "توانایی نوشتن یک نمایشنامه کوتاه",
+      "آشنایی با فرآیند تبدیل متن به اجرا"
+    ]
   },
   {
     "id": 23,
@@ -947,7 +1953,50 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مفهوم حکم و دلیل",
+        "lessons": [
+          {
+            "title": "مفهوم حکم و دلیل",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "منابع استنباط",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "قواعد فقهی منتخب",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: نسبت عرف و قانون",
+        "lessons": [
+          {
+            "title": "نسبت عرف و قانون",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "مطالعه موردی مسائل معاصر و گفت‌وگوی تطبیقی درباره روش‌های تحلیل متون",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "افزایش قدرت استدلال فقهی و حقوقی",
+      "درک عمیق از مبانی حقوق اسلامی",
+      "توانایی تحلیل مسائل مستحدثه"
+    ]
   },
   {
     "id": 24,
@@ -989,7 +2038,55 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: گوش‌پروری و شناخت مقام",
+        "lessons": [
+          {
+            "title": "گوش‌پروری و شناخت مقام",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "تنفس و صداسازی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "ویژگی‌های آواز کردی و لری",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: رنگ و بیان در موسیقی خراسانی",
+        "lessons": [
+          {
+            "title": "رنگ و بیان در موسیقی خراسانی",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "تحریر و پاسخ‌آوازی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "بداهه‌خوانی و ضبط اجرای پایانی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "شناخت و اجرای مقام‌های اصلی موسیقی نواحی ایران",
+      "افزایش خلاقیت در بداهه‌خوانی",
+      "گسترش دامنه صدایی و تکنیکی"
+    ]
   },
   {
     "id": 25,
@@ -1030,7 +2127,75 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: HTML معنایی و فرم‌ها",
+        "lessons": [
+          {
+            "title": "HTML معنایی و فرم‌ها",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "مدل جعبه‌ای و cascade",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "واحدها و تایپوگرافی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: Mobile-First",
+        "lessons": [
+          {
+            "title": "Mobile-First",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "Flexbox",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "Grid",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: Media Query",
+        "lessons": [
+          {
+            "title": "Media Query",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی کارت و صفحه",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "دسترس‌پذیری و آماده‌سازی پروژه نهایی برای انتشار",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی طراحی লেআ웃‌های پیچیده و واکنش‌گرا",
+      "درک کامل مفاهیم ریسپانسیو",
+      "بهبود تجربه کاربری (UX) وب‌سایت‌ها"
+    ]
   },
   {
     "id": 26,
@@ -1072,7 +2237,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تحلیل نقش موسیقی در روایت",
+        "lessons": [
+          {
+            "title": "تحلیل نقش موسیقی در روایت",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "spotting و زمان‌بندی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تم و موتیف",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: هارمونی و بافت",
+        "lessons": [
+          {
+            "title": "هارمونی و بافت",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "انتخاب ساز و رنگ‌آمیزی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "کار با نرم‌افزار آهنگسازی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: هماهنگی با تدوین و ارائه موسیقی یک سکانس",
+        "lessons": [
+          {
+            "title": "هماهنگی با تدوین و ارائه موسیقی یک سکانس",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک نقش دراماتیک موسیقی در فیلم",
+      "توانایی آهنگسازی برای یک سکانس مشخص",
+      "آشنایی با فرآیند تولید موسیقی فیلم"
+    ]
   },
   {
     "id": 27,
@@ -1113,7 +2336,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: بررسی براهین اثبات وجود خدا",
+        "lessons": [
+          {
+            "title": "بررسی براهین اثبات وجود خدا",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "مسئله شر",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "و نظریه‌های معاصر در حوزه دین‌پژوهی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آشنایی با مهم‌ترین مسائل فلسفه دین",
+      "تقویت قدرت استدلال و تفکر انتقادی",
+      "توانایی ورود به بحث‌های کلامی معاصر"
+    ]
   },
   {
     "id": 28,
@@ -1154,7 +2410,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: آشنایی با شاخه‌های مختلف علوم شناختی",
+        "lessons": [
+          {
+            "title": "آشنایی با شاخه‌های مختلف علوم شناختی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "ساختار مغز و بررسی پدیده‌های ذهنی از منظر علمی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "کسب یک نقشه کلی از دانش علوم شناختی",
+      "درک بهتر فرآیندهای ذهنی خود",
+      "آشنایی با جدیدترین دستاوردهای این حوزه"
+    ]
   },
   {
     "id": 29,
@@ -1195,7 +2479,45 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل ایده‌یابی",
+        "lessons": [
+          {
+            "title": "شامل ایده‌یابی",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "تحقیق و توسعه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تکنیک‌های مصاحبه",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: و ساختار روایی در فیلم مستند",
+        "lessons": [
+          {
+            "title": "و ساختار روایی در فیلم مستند",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی تولید یک فیلم مستند کوتاه از صفر تا صد",
+      "مهارت در پژوهش و مصاحبه برای مستندسازی",
+      "درک تفاوت‌های سینمای داستانی و مستند"
+    ]
   },
   {
     "id": 30,
@@ -1236,6 +2558,34 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: آشنایی با تاریخچه نقاشی انتزاعی",
+        "lessons": [
+          {
+            "title": "آشنایی با تاریخچه نقاشی انتزاعی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تئوری رنگ پیشرفته و تکنیک‌های کار با مواد مختلف",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آزادسازی خلاقیت و بیان شخصی",
+      "تسلط بر استفاده از رنگ و فرم به صورت غیر بازنمایانه",
+      "خلق مجموعه‌ای از آثار آبستره شخصی"
+    ]
   }
 ]

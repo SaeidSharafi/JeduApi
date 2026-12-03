@@ -17,7 +17,9 @@
     "meta_keywords": "PHP,Design Patterns,OOP",
     "published_at": "2024-09-15 10:00:00",
     "created_by": 3,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "faq": [
       {
         "question": "این کتاب برای چه کسانی مناسب است؟",
@@ -33,7 +35,43 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 4.0
+    "average_rating": 4.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی کتاب جامع الکترونیکی الگوهای طراحی در PHP",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 2,
@@ -53,7 +91,9 @@
     "meta_keywords": "وکتور ایرانی,طراحی گرافیک,هنر",
     "published_at": "2024-10-20 11:30:00",
     "created_by": 5,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "faq": [
       {
         "question": "این وکتورها در چه نرم‌افزارهایی قابل استفاده هستند؟",
@@ -65,7 +105,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی مجموعه وکتورهای ایرانی برای طراحی گرافیک",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 3,
@@ -85,7 +161,9 @@
     "meta_keywords": "افترافکت,لوگو موشن,نئون",
     "published_at": "2024-11-01 14:00:00",
     "created_by": 8,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "faq": [
       {
         "question": "آیا برای استفاده از این پروژه به پلاگین خاصی نیاز است؟",
@@ -97,7 +175,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی پروژه آماده نمایش لوگو با افکت نئون در افترافکت",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 4,
@@ -117,7 +231,10 @@
     "meta_keywords": "سئو,آموزش سئو,دیجیتال مارکتینگ",
     "published_at": "2024-08-25 09:00:00",
     "created_by": 2,
-    "category_ids": [6, 12],
+    "category_ids": [
+      6,
+      12
+    ],
     "faq": [
       {
         "question": "آیا این کتاب برای افرادی که هیچ دانشی از سئو ندارند مناسب است؟",
@@ -129,7 +246,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی کتاب الکترونیکی راهنمای کامل سئو برای مبتدیان",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 5,
@@ -149,7 +302,9 @@
     "meta_keywords": "رزومه,قالب آماده,PSD",
     "published_at": "2025-01-10 18:00:00",
     "created_by": 7,
-    "category_ids": [6],
+    "category_ids": [
+      6
+    ],
     "faq": [
       {
         "question": "آیا ویرایش این قالب‌ها آسان است؟",
@@ -161,7 +316,43 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 3.0
+    "average_rating": 3.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی مجموعه قالب‌های رزومه خلاقانه و حرفه‌ای (لایه باز)",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 6,
@@ -181,7 +372,10 @@
     "meta_keywords": "موسیقی متن,موزیک ویدیو,پادکست",
     "published_at": "2025-02-05 12:00:00",
     "created_by": 10,
-    "category_ids": [4, 11],
+    "category_ids": [
+      4,
+      11
+    ],
     "faq": [
       {
         "question": "منظور از 'بدون کپی‌رایت' (Royalty-Free) چیست؟",
@@ -193,7 +387,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی مجموعه موسیقی متن بدون کلام برای تولید محتوا",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 7,
@@ -213,7 +443,10 @@
     "meta_keywords": "بازاریابی دیجیتال,استراتژی,چک‌لیست",
     "published_at": "2025-01-22 16:45:00",
     "created_by": 4,
-    "category_ids": [6, 12],
+    "category_ids": [
+      6,
+      12
+    ],
     "faq": [
       {
         "question": "این چک‌لیست برای چه نوع کمپین‌هایی مناسب است؟",
@@ -225,7 +458,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی چک‌لیست کامل کمپین‌های بازاریابی دیجیتال",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 8,
@@ -245,7 +514,10 @@
     "meta_keywords": "داستان کوتاه,کتاب الکترونیکی,ادبیات فارسی",
     "published_at": "2024-12-12 19:00:00",
     "created_by": 9,
-    "category_ids": [4, 5],
+    "category_ids": [
+      4,
+      5
+    ],
     "faq": [
       {
         "question": "این مجموعه شامل چند داستان است؟",
@@ -257,7 +529,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی مجموعه داستان‌های کوتاه از نویسندگان معاصر ایران",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 9,
@@ -277,7 +585,9 @@
     "meta_keywords": "فونت فارسی,تایپوگرافی,دانلود فونت",
     "published_at": "2024-11-30 13:20:00",
     "created_by": 1,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "faq": [
       {
         "question": "فرمت فونت‌ها چیست و چگونه نصب می‌شوند؟",
@@ -289,7 +599,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی مجموعه فونت‌های دست‌نویس و فانتزی فارسی",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 10,
@@ -309,7 +655,9 @@
     "meta_keywords": "اکسل,آموزش اکسل,توابع اکسل",
     "published_at": "2024-07-18 10:10:00",
     "created_by": 6,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "faq": [
       {
         "question": "مدت زمان این دوره آموزشی چقدر است؟",
@@ -321,7 +669,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی فایل ویدیویی آموزش توابع پیشرفته در اکسل",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 11,
@@ -341,7 +725,9 @@
     "meta_keywords": "عکاسی,آموزش عکاسی,ترکیب بندی",
     "published_at": "2024-06-20 15:00:00",
     "created_by": 5,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "faq": [
       {
         "question": "آیا این کتاب برای عکاسی با موبایل هم کاربرد دارد؟",
@@ -353,7 +739,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی کتاب الکترونیکی ترکیب‌بندی در عکاسی",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 12,
@@ -373,7 +795,9 @@
     "meta_keywords": "وردپرس,افزونه وردپرس,فرم ساز",
     "published_at": "2025-02-15 11:00:00",
     "created_by": 3,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "faq": [
       {
         "question": "آیا این پلاگین با ویرایشگرهای صفحه‌ساز مانند المنتور سازگار است؟",
@@ -385,7 +809,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی پلاگین حرفه‌ای ساخت فرم تماس برای وردپرس",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 13,
@@ -417,7 +877,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی کتابچه راهنمای سفر به شهرهای شمالی ایران",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 14,
@@ -437,7 +933,9 @@
     "meta_keywords": "پایتون,برنامه نویسی,اسکریپت نویسی",
     "published_at": "2025-03-01 17:00:00",
     "created_by": 2,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "faq": [
       {
         "question": "آیا برای استفاده از این اسکریپت‌ها نیاز به دانش برنامه‌نویسی پایتون دارم؟",
@@ -449,7 +947,43 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی مجموعه اسکریپت‌های پایتون برای اتوماسیون کارهای روزمره",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   },
   {
     "id": 15,
@@ -481,6 +1015,42 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "آشنایی با محتوا",
+        "lessons": [
+          {
+            "title": "معرفی کتاب الکترونیکی آموزش غذاهای سنتی ایرانی",
+            "duration_minutes": 15,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار و اجزای فایل",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "استفاده عملی",
+        "lessons": [
+          {
+            "title": "به‌کارگیری محتوا در پروژه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نکات تکمیلی و تمرین",
+            "duration_minutes": 25,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "outcomes": [
+      "استفاده از محتوای دیجیتال در یک پروژه عملی",
+      "شناخت ساختار و کاربردهای فایل ارائه‌شده"
+    ]
   }
 ]
