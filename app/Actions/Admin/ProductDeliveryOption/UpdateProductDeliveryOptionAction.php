@@ -44,7 +44,16 @@ final readonly class UpdateProductDeliveryOptionAction
             ->all();
 
         DB::transaction(function () use ($data, $deliveryOption): void {
-            $pdoData         = $data->except('teachers', 'components')->toArray();
+            $pdoData = $data->except('teachers', 'components')->toArray();
+            if (($pdoData['is_recommended'] ?? false) === true) {
+                $productId = $deliveryOption->product_id;
+                \App\Models\Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+                ProductDeliveryOption::query()
+                    ->where('product_id', $productId)
+                    ->where('is_recommended', true)
+                    ->where('id', '<>', $deliveryOption->id)
+                    ->update(['is_recommended' => false]);
+            }
             $productableType = $deliveryOption->product?->productable_type;
             if ($productableType === ProductableEnum::BUNDLE->value) {
                 $pdoData['fulfillment_type'] = 'composite';

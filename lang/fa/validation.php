@@ -736,6 +736,9 @@ return [
         ],
         'product_delivery_option' => [
             'name'                      => 'نام',
+            'short_label'               => 'برچسب کوتاه',
+            'sort_order'                => 'ترتیب نمایش',
+            'is_recommended'            => 'پیشنهادی',
             'sku'                       => 'شناسه محصول',
             'fulfillment_type'          => 'نوع محصول',
             'delivery_method'           => 'روش ارائه محصول',

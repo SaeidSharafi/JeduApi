@@ -74,6 +74,9 @@
         "uuid": "49e273aa-9e7f-4be7-9d0f-1650bdd434af",
         "sku": "online_service_1051",
         "name": "شرکت در سمینار آنلاین کارآفرینی",
+        "short_label": null,
+        "sort_order": 0,
+        "is_recommended": false,
         "price_data": {
           "current_price": 950000,
           "original_price": 950000,
