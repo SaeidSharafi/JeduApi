@@ -238,7 +238,14 @@ return [
         'teacher' => [
             'title' => 'title',
         ],
+        'details' => [
+            'venue'    => 'venue',
+            'includes' => 'included items',
+        ],
         'product_delivery_option' => [
+            'short_label'     => 'short label',
+            'sort_order'      => 'display order',
+            'is_recommended'  => 'recommended',
             'survey_required' => 'survey requirement',
             'survey_url'      => 'survey URL',
         ],

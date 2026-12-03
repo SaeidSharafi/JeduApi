@@ -34,7 +34,11 @@ final readonly class CreateProductDeliveryOptionAction
     public function handle(ProductDeliveryOptionCreateData $data, Product $product): ProductDeliveryOption
     {
         $pdo = DB::transaction(function () use ($data, $product): ProductDeliveryOption {
-            $pdoData        = $data->except('teachers', 'components')->toArray();
+            $pdoData = $data->except('teachers', 'components')->toArray();
+            if ($data->is_recommended) {
+                Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+                $product->productDeliveryOptions()->where('is_recommended', true)->update(['is_recommended' => false]);
+            }
             $surveyEligible = ProductableEnum::tryFrom($product->productable_type)?->supportsEnrollmentSurvey() ?? false;
             if (! $surveyEligible) {
                 unset($pdoData['survey_required'], $pdoData['survey_url']);

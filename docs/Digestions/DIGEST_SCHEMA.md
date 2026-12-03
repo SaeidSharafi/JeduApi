@@ -223,6 +223,9 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - uuid (UUID not null, unique) — external referencing identifier
   - product_id (BIGINT) FK -> products(id) CASCADE
   - name (VARCHAR)
+  - short_label (VARCHAR(20) nullable)
+  - sort_order (INT default 0)
+  - is_recommended (BOOLEAN default false)
   - sku (VARCHAR nullable, unique) [auto-generated via SkuGeneratorService if not provided]
   - fulfillment_type (VARCHAR)
   - delivery_method (VARCHAR)
@@ -248,7 +251,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - bundle_review_required_at (TIMESTAMP nullable)
   - bundle_review_reasons (JSON nullable) — Stable material-change reason values
   - created_at/updated_at (TIMESTAMPS)
-- Indexes: UNIQUE(sku), INDEX(status), INDEX(delivery_method, fulfillment_type)
+- Indexes: UNIQUE(sku), INDEX(status), INDEX(delivery_method, fulfillment_type), INDEX(product_id, sort_order); PostgreSQL partial UNIQUE(product_id) WHERE is_recommended=true (at most one recommended option per product).
 
 ### Pivot: `bundle_components`
 - Columns:

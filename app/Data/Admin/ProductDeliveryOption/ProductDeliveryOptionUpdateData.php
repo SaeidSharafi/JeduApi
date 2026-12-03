@@ -27,6 +27,9 @@ final class ProductDeliveryOptionUpdateData extends Data
         #[MapInputName('details')]
         public array $details_json,
         public ?int $capacity,
+        public string|null|Optional $short_label = new Optional(),
+        public int|Optional $sort_order = new Optional(),
+        public bool|Optional $is_recommended = new Optional(),
         public string|Optional $fulfillment_type = new Optional(),
         public string|Optional $delivery_method = new Optional(),
         public bool $is_featured = false,
@@ -67,6 +70,9 @@ final class ProductDeliveryOptionUpdateData extends Data
 
         $baseRules = [
             'name'                      => ['required', 'string', 'max:255'],
+            'short_label'               => ['sometimes', 'nullable', 'string', 'max:20'],
+            'sort_order'                => ['sometimes', 'integer', 'min:0'],
+            'is_recommended'            => ['sometimes', 'boolean'],
             'sku'                       => ['required', 'alpha_dash', 'max:255'],
             'price'                     => ['required', 'integer', 'min:0'],
             'capacity'                  => ['nullable', 'integer', 'min:0'],
@@ -146,6 +152,9 @@ final class ProductDeliveryOptionUpdateData extends Data
     {
         return [
             'name'                      => __('validation.attributes.product_delivery_option.name'),
+            'short_label'               => __('validation.attributes.product_delivery_option.short_label'),
+            'sort_order'                => __('validation.attributes.product_delivery_option.sort_order'),
+            'is_recommended'            => __('validation.attributes.product_delivery_option.is_recommended'),
             'sku'                       => __('validation.attributes.product_delivery_option.sku'),
             'price'                     => __('validation.attributes.product_delivery_option.price'),
             'capacity'                  => __('validation.attributes.product_delivery_option.capacity'),
@@ -155,6 +164,9 @@ final class ProductDeliveryOptionUpdateData extends Data
             'is_prepayment_available'   => __('validation.attributes.product_delivery_option.is_prepayment_available'),
             'prepayment_amount'         => __('validation.attributes.product_delivery_option.prepayment_amount'),
             'details'                   => __('validation.attributes.product_delivery_option.details_json'),
+            'details.venue'             => __('validation.attributes.details.venue'),
+            'details.includes'          => __('validation.attributes.details.includes'),
+            'details.includes.*'        => __('validation.attributes.details.includes'),
             'is_featured'               => __('validation.attributes.product_delivery_option.is_featured'),
             'featured_price'            => __('validation.attributes.product_delivery_option.featured_price'),
             'featured_price_start_date' => __('validation.attributes.product_delivery_option.featured_price_start_date'),
@@ -190,6 +202,21 @@ final class ProductDeliveryOptionUpdateData extends Data
                 'description' => 'Human-readable label for this delivery option, shown to students (e.g. "Online Live - Spring Term").',
                 'required'    => true,
                 'example'     => 'Online Live Session - Spring 1404',
+            ],
+            'short_label' => [
+                'description' => 'Optional short presentation label, limited to 20 characters.',
+                'required'    => false,
+                'example'     => 'Early access',
+            ],
+            'sort_order' => [
+                'description' => 'Non-negative ordering position among delivery options.',
+                'required'    => false,
+                'example'     => 10,
+            ],
+            'is_recommended' => [
+                'description' => 'Whether this delivery option is the product recommendation. Recommending it clears the previous recommendation.',
+                'required'    => false,
+                'example'     => false,
             ],
             'sku' => [
                 'description' => 'Unique SKU for this delivery option. Auto-generated on create; required on update.',
@@ -347,6 +374,21 @@ final class ProductDeliveryOptionUpdateData extends Data
                 'description' => 'Accepted for every delivery method. Informational session start date in Jalali format (Y-m-d). Does not control access — use `available_from` for access control.',
                 'required'    => false,
                 'example'     => '1404-06-15',
+            ],
+            'details.venue' => [
+                'description' => 'Optional shared venue label for every delivery method. For in-person options, the address is used when this is omitted.',
+                'required'    => false,
+                'example'     => 'Main auditorium',
+            ],
+            'details.includes' => [
+                'description' => 'Optional list of items included with this delivery option.',
+                'required'    => false,
+                'example'     => ['Workbook', 'Recording'],
+            ],
+            'details.includes.*' => [
+                'description' => 'One included item label.',
+                'required'    => false,
+                'example'     => 'Workbook',
             ],
             'details.schedule_days' => [
                 'description' => 'Accepted for every delivery method. Days of the week when sessions are held. Informational only.',

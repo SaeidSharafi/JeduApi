@@ -626,6 +626,20 @@ describe('User with permissions', function (): void {
 
         expect($deliveryOption->details_json['start_date'])->toBe($gregorianDate);
     });
+    it('stores shared venue and includes for any delivery method', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE]);
+        $this->simpleData['details']['venue']    = 'Studio A';
+        $this->simpleData['details']['includes'] = ['Workbook', 'Recording'];
+
+        $response = $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $this->product->id]), $this->simpleData);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.details.venue', 'Studio A')
+            ->assertJsonPath('data.details.includes', ['Workbook', 'Recording']);
+        expect(ProductDeliveryOption::query()->findOrFail($response->json('data.id'))->details_json)
+            ->toMatchArray(['venue' => 'Studio A', 'includes' => ['Workbook', 'Recording']]);
+    });
+
     it('should create a new delivery option for a product without providing sku', function (?string $sku): void {
         $this->authorized_user([
             App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE,
@@ -1215,5 +1229,98 @@ describe('validation', function (): void {
                 [
                     'details.address',
                 ]);
+    });
+
+    it('validates delivery option presentation fields', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE]);
+        $product = App\Models\Product::factory()->withCourse()->create();
+        $data    = ProductDeliveryOption::factory()->make([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+        ])->toArray();
+        unset($data['details_json']);
+        $data['details']        = ['moodle_course_id' => 130];
+        $data['teachers']       = [Teacher::factory()->create()->id];
+        $data['short_label']    = str_repeat('x', 21);
+        $data['sort_order']     = -1;
+        $data['is_recommended'] = 'yes';
+
+        $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $product->id]), $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['short_label', 'sort_order', 'is_recommended']);
+    });
+
+    it('demotes the existing recommendation when creating another recommended option', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE]);
+        $product   = App\Models\Product::factory()->withCourse()->create();
+        $firstData = ProductDeliveryOption::factory()->make([
+            'product_id'       => $product->id,
+            'sku'              => 'recommendation-first',
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+        ])->toArray();
+        unset($firstData['details_json']);
+        $firstData['details']        = ['moodle_course_id' => 130];
+        $firstData['teachers']       = [Teacher::factory()->create()->id];
+        $firstData['short_label']    = 'Early access';
+        $firstData['sort_order']     = 7;
+        $firstData['is_recommended'] = true;
+        $first                       = $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $product->id]), $firstData);
+        $first->assertCreated()
+            ->assertJsonPath('data.short_label', 'Early access')
+            ->assertJsonPath('data.sort_order', 7)
+            ->assertJsonPath('data.is_recommended', true);
+
+        $secondData         = $firstData;
+        $secondData['name'] = 'Second recommendation';
+        $secondData['sku']  = 'recommendation-second';
+        $second             = $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $product->id]), $secondData);
+        $second->assertCreated()->assertJsonPath('data.is_recommended', true);
+
+        expect(ProductDeliveryOption::query()->where('product_id', $product->id)->where('is_recommended', true)->value('id'))
+            ->toBe($second->json('data.id'));
+        $this->assertDatabaseHas('product_delivery_options', ['id' => $first->json('data.id'), 'is_recommended' => false]);
+    });
+
+    it('demotes a sibling when an option becomes recommended on update', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE]);
+        $product = App\Models\Product::factory()->withCourse()->create();
+        $first   = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'is_recommended'   => true,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+            'details_json'     => ['moodle_course_id' => 130],
+        ]);
+        $second = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+            'details_json'     => ['moodle_course_id' => 131],
+        ]);
+        $data = $second->toArray();
+        unset($data['details_json']);
+        $data['details']        = ['moodle_course_id' => 131];
+        $data['teachers']       = [Teacher::factory()->create()->id];
+        $data['is_recommended'] = true;
+
+        $this->putJson(route('api.v1.admin.delivery-options.update', [
+            'product'         => $product->id,
+            'delivery_option' => $second->id,
+        ]), $data)->assertOk()->assertJsonPath('data.is_recommended', true);
+
+        expect($first->fresh()->is_recommended)->toBeFalse()
+            ->and($second->fresh()->is_recommended)->toBeTrue();
+    });
+
+    it('rejects a second recommended option written directly to the database', function (): void {
+        $product = App\Models\Product::factory()->create();
+        ProductDeliveryOption::factory()->create(['product_id' => $product->id, 'is_recommended' => true]);
+
+        expect(fn () => ProductDeliveryOption::factory()->create([
+            'product_id'     => $product->id,
+            'is_recommended' => true,
+        ]))->toThrow(Illuminate\Database\QueryException::class);
     });
 });

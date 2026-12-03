@@ -737,6 +737,9 @@ return [
         ],
         'product_delivery_option' => [
             'name'                      => 'نام',
+            'short_label'               => 'برچسب کوتاه',
+            'sort_order'                => 'ترتیب نمایش',
+            'is_recommended'            => 'پیشنهادی',
             'sku'                       => 'شناسه محصول',
             'fulfillment_type'          => 'نوع محصول',
             'delivery_method'           => 'روش ارائه محصول',
@@ -761,6 +764,8 @@ return [
             'teachers'                  => 'مدرسین',
         ],
         'details' => [
+            'venue'                              => 'محل برگزاری',
+            'includes'                           => 'موارد همراه',
             'course_id'                          => 'شناسه دوره',
             'max_downloads'                      => 'حداکثر تعداد دانلودها',
             'expiration_date'                    => 'تاریخ انقضا',

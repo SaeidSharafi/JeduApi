@@ -64,6 +64,9 @@
         "uuid": "ea9ed6de-e2e7-4c94-ade2-11f0912366e9",
         "sku": "digital_1053",
         "name": "دانلود پلاگین وردپرس",
+        "short_label": null,
+        "sort_order": 0,
+        "is_recommended": false,
         "price_data": {
           "current_price": 500000,
           "original_price": 500000,
@@ -85,6 +88,15 @@
         "delivery_method": {
           "value": "direct_download",
           "label": "دانلود مستقیم"
+        },
+        "remaining_capacity": null,
+        "unavailable_reason": null,
+        "details": {
+          "starts_at": null,
+          "venue": null,
+          "capacity": null,
+          "access_duration_days": null,
+          "includes": []
         }
       }
     ],
