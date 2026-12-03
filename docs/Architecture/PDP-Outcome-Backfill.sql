@@ -1,3 +1,5 @@
+> **Superseded.** The legacy `outcomes_json` column was removed by kuro/Jedu-api#206. This backfill no longer applies; the cutover is a re-seed on the jedu instance and a backup/recreate on the eight instance (kuro/Jedu-api#207).
+
 -- Operator-run, PostgreSQL backfill for the PDP canonical outcomes column.
 -- Run once per site inside an explicit transaction; inspect counts and final
 -- verification result before COMMIT. The legacy outcomes_json is never changed.

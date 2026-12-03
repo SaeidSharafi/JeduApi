@@ -81,11 +81,8 @@ final class ProductCardData extends Data
         ProductPriceData $priceData,
         bool $withFullPriceData = true
     ): self {
-        $productable        = $product->productable;
-        $defaultTeacherInfo = isset($productable?->default_teacher_info)
-            ? $productable->default_teacher_info
-            : null;
-        $delivery         = self::deliveryPresentation($product, $defaultTeacherInfo);
+        $productable      = $product->productable;
+        $delivery         = self::deliveryPresentation($product);
         $typePresentation = self::typePresentation($productable);
 
         return new self(
@@ -148,15 +145,13 @@ final class ProductCardData extends Data
             'available_to'            => null,
             'registration_start_date' => null,
             'registration_end_date'   => null,
-            'teachers'                => $course->default_teacher_info !== null
-                ? [$course->default_teacher_info]
-                : [],
-            'registration_status' => null,
-            'delivery_type'       => null,
+            'teachers'                => [],
+            'registration_status'     => null,
+            'delivery_type'           => null,
         ];
 
         if ($product !== null) {
-            $delivery = self::deliveryPresentation($product, $course->default_teacher_info);
+            $delivery = self::deliveryPresentation($product);
         }
 
         return new self(
@@ -244,7 +239,7 @@ final class ProductCardData extends Data
      *     delivery_type: ?ProductDeliveryStatusEnum
      * }
      */
-    private static function deliveryPresentation(Product $product, mixed $defaultTeacherInfo): array
+    private static function deliveryPresentation(Product $product): array
     {
         $availableFrom         = null;
         $availableTo           = null;
@@ -284,9 +279,6 @@ final class ProductCardData extends Data
         }
 
         $teachers = array_values($teacherMap);
-        if (! $teachers && $defaultTeacherInfo !== null) {
-            $teachers = [$defaultTeacherInfo];
-        }
 
         $fulfillmentTypes = array_unique($fulfillmentTypes);
         $deliveryStatus   = match (true) {

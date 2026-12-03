@@ -37,8 +37,6 @@ describe('ProductCardData', function (): void {
         {
             public $thumbnail_url = 'http://example.com/thumbnail.jpg';
 
-            public $default_teacher_info = ['John Doe'];
-
             public $average_rating = 4.5;
 
             public $review_count = 10;
@@ -102,45 +100,6 @@ describe('ProductCardData', function (): void {
             ->and($productCardData->price_data)->toBe($priceData);
     });
 
-    it('fallback to default teacher if no teachers from delivery options', function (): void {
-        // Mock a Product model (you can use a factory or create a mock manually)
-        $product                   = new Product();
-        $product->slug             = 'example-product';
-        $product->name             = 'Example Product';
-        $product->is_featured      = true;
-        $product->productable_type = ProductableEnum::COURSE->value;
-        $product->price_data_cache = [
-            'min_price'           => 100,
-            'min_original_price'  => 150,
-            'range'               => [100, 200],
-            'has_discount'        => true,
-            'discount_percentage' => 33.33,
-        ];
-        $product->reviews_count  = 10;
-        $product->average_rating = 4.5;
-
-        // Mock the productable relationship
-        $course = new class
-        {
-            public $thumbnail_url = 'http://example.com/thumbnail.jpg';
-
-            public $default_teacher_info = 'John Doe';
-        };
-        $product->setRelation('productable', $course);
-
-        // Mock the productDeliveryOptions relationship with no teachers
-        $deliveryOption = new App\Models\ProductDeliveryOption();
-
-        $product->setRelation('productDeliveryOptions', collect([$deliveryOption]));
-
-        // Create ProductCardData from the model
-        $priceData       = ProductPriceData::from($product->price_data_cache);
-        $productCardData = ProductCardData::fromModel($product, $priceData);
-
-        // Assertions
-        expect($productCardData->teachers)->toBe(['John Doe']);
-    });
-
     it('does not require a default teacher attribute for non-course productables', function (): void {
         $product                   = new Product();
         $product->slug             = 'example-product';
@@ -175,8 +134,6 @@ describe('ProductCardData', function (): void {
         $course = new class
         {
             public $thumbnail_url = 'http://example.com/thumbnail.jpg';
-
-            public $default_teacher_info = 'John Doe';
         };
         $product->setRelation('productable', $course);
 
@@ -219,8 +176,6 @@ describe('ProductCardData', function (): void {
         $course = new class
         {
             public $thumbnail_url = 'http://example.com/thumbnail.jpg';
-
-            public $default_teacher_info = 'John Doe';
         };
         $product->setRelation('productable', $course);
 
@@ -251,8 +206,6 @@ describe('ProductCardData', function (): void {
         $course = new class
         {
             public $thumbnail_url = 'http://example.com/thumbnail.jpg';
-
-            public $default_teacher_info = 'John Doe';
         };
         $product->setRelation('productable', $course);
 

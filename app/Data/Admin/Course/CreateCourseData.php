@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Course;
 
-use App\Data\Casts\NormalizeOutcomes;
 use App\Data\Casts\SanitizeRichText;
 use App\Data\Casts\SanitizeRichTextArray;
 use App\Enums\Content\PublicationStatusEnum;
@@ -35,11 +34,6 @@ final class CreateCourseData extends Data
         public CourseDifficultyLevelEnum $difficulty_level,
         #[WithCast(SanitizeRichText::class, RichTextLevelEnum::COMPACT)]
         public ?string $career_prospects_text,
-        #[WithCast(SanitizeRichText::class, RichTextLevelEnum::INLINE)]
-        public ?string $curriculum_summary_text,
-        public ?array $outcomes_json,
-        #[WithCast(SanitizeRichText::class, RichTextLevelEnum::INLINE)]
-        public ?string $default_teacher_info,
         public bool $provides_certificate,
         #[WithCast(SanitizeRichTextArray::class, 'answer', RichTextLevelEnum::COMPACT)]
         public ?array $faq,
@@ -56,7 +50,6 @@ final class CreateCourseData extends Data
         public ?string $prerequisites = null,
         public ?array $curriculum = null,
         public array $media = [],
-        #[WithCast(NormalizeOutcomes::class)]
         public array|null|Optional $outcomes = new Optional(),
     ) {}
 
@@ -86,7 +79,6 @@ final class CreateCourseData extends Data
                     'required', Rule::enum(CourseDifficultyLevelEnum::class),
                 ],
                 'career_prospects_text'                   => ['nullable', 'string', 'max:65535'],
-                'curriculum_summary_text'                 => ['nullable', 'string', 'max:65535'],
                 'curriculum'                              => ['nullable', 'array', 'max:30'],
                 'curriculum.*'                            => ['required', 'array:title,lessons'],
                 'curriculum.*.title'                      => ['required', 'string', 'max:150'],
@@ -96,9 +88,7 @@ final class CreateCourseData extends Data
                 'curriculum.*.lessons.*.duration_minutes' => ['sometimes', 'nullable', 'integer', 'between:1,1440'],
                 'curriculum.*.lessons.*.is_preview'       => ['sometimes', 'boolean'],
                 'prerequisites'                           => ['nullable', 'string', 'max:65535'],
-                'outcomes_json'                           => ['required', 'array'],
-                'outcomes'                                => ['sometimes', 'nullable', 'array'],
-                'default_teacher_info'                    => ['nullable', 'string', 'max:1000'],
+                'outcomes'                                => ['sometimes', 'nullable', 'array', 'list'],
                 'provides_certificate'                    => ['required', 'boolean'],
                 'faq'                                     => ['nullable', 'array'],
                 'faq.*.question'                          => ['required', 'string', 'max:255'],
@@ -129,26 +119,23 @@ final class CreateCourseData extends Data
     public static function attributes(...$args): array
     {
         return [
-            'slug'                    => __('validation.attributes.slug'),
-            'full_name'               => __('validation.attributes.course.full_name'),
-            'short_name'              => __('validation.attributes.course.short_name'),
-            'description'             => __('validation.attributes.description'),
-            'duration'                => __('validation.attributes.course.duration'),
-            'difficulty_level'        => __('validation.attributes.course.difficulty_level'),
-            'career_prospects_text'   => __('validation.attributes.course.career_prospects_text'),
-            'curriculum_summary_text' => __('validation.attributes.course.curriculum_summary_text'),
-            'curriculum'              => __('validation.attributes.course.curriculum'),
-            'prerequisites'           => __('validation.attributes.course.prerequisites'),
-            'outcomes_json'           => __('validation.attributes.course.outcomes_json'),
-            'default_teacher_info'    => __('validation.attributes.course.default_teacher_info'),
-            'additional_info'         => __('validation.attributes.additional_info'),
-            'meta_title'              => __('validation.attributes.meta_title'),
-            'meta_description'        => __('validation.attributes.meta_description'),
-            'meta_keywords'           => __('validation.attributes.meta_keywords'),
-            'properties'              => __('validation.attributes.properties'),
-            'status'                  => __('validation.attributes.status'),
-            'categories'              => __('validation.attributes.categories'),
-            'digital_assets'          => __('validation.attributes.digital_assets'),
+            'slug'                  => __('validation.attributes.slug'),
+            'full_name'             => __('validation.attributes.course.full_name'),
+            'short_name'            => __('validation.attributes.course.short_name'),
+            'description'           => __('validation.attributes.description'),
+            'duration'              => __('validation.attributes.course.duration'),
+            'difficulty_level'      => __('validation.attributes.course.difficulty_level'),
+            'career_prospects_text' => __('validation.attributes.course.career_prospects_text'),
+            'curriculum'            => __('validation.attributes.course.curriculum'),
+            'prerequisites'         => __('validation.attributes.course.prerequisites'),
+            'additional_info'       => __('validation.attributes.additional_info'),
+            'meta_title'            => __('validation.attributes.meta_title'),
+            'meta_description'      => __('validation.attributes.meta_description'),
+            'meta_keywords'         => __('validation.attributes.meta_keywords'),
+            'properties'            => __('validation.attributes.properties'),
+            'status'                => __('validation.attributes.status'),
+            'categories'            => __('validation.attributes.categories'),
+            'digital_assets'        => __('validation.attributes.digital_assets'),
         ];
     }
 
@@ -208,11 +195,6 @@ final class CreateCourseData extends Data
                 'required'    => false,
                 'example'     => 'Career prospects text',
             ],
-            'curriculum_summary_text' => [
-                'description' => 'Curriculum summary text of the course. HTML; sanitized on save.',
-                'required'    => false,
-                'example'     => 'Curriculum summary text',
-            ],
             'curriculum'                              => ['description' => 'Ordered chapters and lessons.', 'example' => [['title' => 'Chapter', 'lessons' => [['title' => 'Lesson', 'duration_minutes' => 30, 'is_preview' => false]]]]],
             'curriculum.*.title'                      => ['description' => 'Chapter title, up to 150 characters.'],
             'curriculum.*.lessons'                    => ['description' => 'Up to 60 lessons in order.'],
@@ -220,20 +202,10 @@ final class CreateCourseData extends Data
             'curriculum.*.lessons.*.duration_minutes' => ['description' => 'Optional lesson duration from 1 to 1440 minutes.'],
             'curriculum.*.lessons.*.is_preview'       => ['description' => 'Optional preview flag.'],
             'prerequisites'                           => ['description' => 'Course prerequisites. HTML; sanitized on save.'],
-            'outcomes_json'                           => [
-                'description' => 'Outcomes JSON of the course',
-                'required'    => false,
-                'example'     => json_encode(['outcome1' => 'Text', 'outcome2' => 'Text']),
-            ],
-            'outcomes' => [
-                'description' => 'Learning outcomes. Accepts a string list or supported legacy outcomes object; stored as a canonical list.',
+            'outcomes'                                => [
+                'description' => 'Learning outcomes as an ordered list of strings.',
                 'required'    => false,
                 'example'     => ['Learn a concept', 'Apply it'],
-            ],
-            'default_teacher_info' => [
-                'description' => 'Default teacher info of the course. HTML; sanitized on save.',
-                'required'    => false,
-                'example'     => 'Default teacher info',
             ],
             'provides_certificate' => [
                 'description' => 'Indicates if the course provides a certificate upon completion',

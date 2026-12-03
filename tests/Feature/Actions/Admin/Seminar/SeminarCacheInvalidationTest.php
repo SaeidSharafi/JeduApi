@@ -33,8 +33,6 @@ $seminarData = fn (): CreateSeminarData => CreateSeminarData::from([
     'difficulty_level'         => CourseDifficultyLevelEnum::BEGINNER->value,
     'provides_certificate'     => false,
     'description'              => 'A seminar used to prove the search cache is dropped.',
-    'curriculum_summary_text'  => null,
-    'outcomes_json'            => [],
     'target_audience'          => null,
     'prerequisites'            => null,
     'promo_video_external_url' => null,

@@ -336,64 +336,16 @@ it('can create a new course with valid data', function (): void {
     ]);
 });
 
-it('sanitizes the inline course fields on create and update', function (): void {
-    $this->authorized_user([
-        App\Enums\PermissionEnum::COURSE_CREATE->value,
-        App\Enums\PermissionEnum::COURSE_UPDATE->value,
-    ]);
-
-    $courseData = App\Models\Course::factory()->make([
-        'curriculum_summary_text' => '<p>فصل اول</p><p>فصل دوم</p><script>alert(1)</script>',
-        'default_teacher_info'    => '<p>استاد اول</p><p>استاد دوم</p>',
-    ]);
-    $categories    = App\Models\Category::factory()->create()->pluck('id')->toArray();
-    $digitalAssets = App\Models\DigitalAsset::factory()->create();
-
-    $payload = [
-        ...$courseData->toArray(),
-        'categories'     => $categories,
-        'digital_assets' => $digitalAssets->pluck('id')->toArray(),
-        'media'          => [
-            'gallery'     => [$this->gallery->id],
-            'thumbnail'   => [],
-            'cover'       => [$this->cover->id],
-            'certificate' => [],
-        ],
-    ];
-
-    $response = $this->postJson(route('api.v1.admin.courses.store'), $payload);
-    $response->assertStatus(201);
-    $this->assertDatabaseHas('courses', [
-        'slug'                    => $courseData->slug,
-        'curriculum_summary_text' => 'فصل اول<br />فصل دوم',
-        'default_teacher_info'    => 'استاد اول<br />استاد دوم',
-    ]);
-
-    $course   = App\Models\Course::query()->where('slug', $courseData->slug)->firstOrFail();
-    $response = $this->putJson(route('api.v1.admin.courses.update', $course->id), [
-        ...$payload,
-        'curriculum_summary_text' => '<p>خط اول</p><p>خط دوم</p>',
-        'default_teacher_info'    => '<p>نام اول</p><p>نام دوم</p>',
-    ]);
-    $response->assertStatus(200);
-    $this->assertDatabaseHas('courses', [
-        'id'                      => $course->id,
-        'curriculum_summary_text' => 'خط اول<br />خط دوم',
-        'default_teacher_info'    => 'نام اول<br />نام دوم',
-    ]);
-});
-
 it('can not create a new course with invalid data', function (): void {
     $courseData = App\Models\Course::factory()->make([
-        'slug'                 => null,
-        'full_name'            => null, // Changed from name
-        'short_name'           => null,
-        'description'          => null,
-        'default_teacher_info' => null,
-        'meta_title'           => null,
-        'meta_description'     => null,
-        'meta_keywords'        => null,
-        'status'               => null,
+        'slug'             => null,
+        'full_name'        => null, // Changed from name
+        'short_name'       => null,
+        'description'      => null,
+        'meta_title'       => null,
+        'meta_description' => null,
+        'meta_keywords'    => null,
+        'status'           => null,
     ])->toArray();
     $this->authorized_user([
         App\Enums\PermissionEnum::COURSE_CREATE->value,
@@ -682,15 +634,14 @@ it('can not edit a course with invalid data', function (): void {
         App\Enums\PermissionEnum::COURSE_UPDATE->value,
     ]);
     $courseData = App\Models\Course::factory()->make([
-        'slug'                 => null,
-        'full_name'            => null, // Changed from name
-        'short_name'           => null,
-        'description'          => null,
-        'default_teacher_info' => null,
-        'meta_title'           => null,
-        'meta_description'     => null,
-        'meta_keywords'        => null,
-        'status'               => null,
+        'slug'             => null,
+        'full_name'        => null, // Changed from name
+        'short_name'       => null,
+        'description'      => null,
+        'meta_title'       => null,
+        'meta_description' => null,
+        'meta_keywords'    => null,
+        'status'           => null,
     ])->toArray();
     $response = $this->putJson(route('api.v1.admin.courses.update', $course->id), $courseData);
     $response
@@ -900,4 +851,22 @@ describe('rich text fields', function (): void {
             'meta_description'      => $this->plainMetaDescription,
         ]);
     });
+});
+
+it('returns the canonical PDP fields on the admin course show endpoint', function (): void {
+    $this->authorized_user([App\Enums\PermissionEnum::COURSE_VIEW->value]);
+
+    $curriculum = [['title' => 'فصل اول', 'lessons' => [['title' => 'درس اول', 'duration_minutes' => 25, 'is_preview' => true]]]];
+
+    $course = App\Models\Course::factory()->create([
+        'curriculum'    => $curriculum,
+        'outcomes'      => ['مهارت اول', 'مهارت دوم'],
+        'prerequisites' => '<p>پیش‌نیاز دوره</p>',
+    ]);
+
+    $response = $this->getJson(route('api.v1.admin.courses.show', $course->id))->assertOk();
+
+    expect($response->json('data.curriculum'))->toEqual($curriculum)
+        ->and($response->json('data.outcomes'))->toBe(['مهارت اول', 'مهارت دوم'])
+        ->and($response->json('data.prerequisites'))->toBe('<p>پیش‌نیاز دوره</p>');
 });

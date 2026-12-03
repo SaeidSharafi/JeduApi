@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\DigitalAsset;
 
-use App\Data\Casts\NormalizeOutcomes;
 use App\Data\Casts\SanitizeRichText;
 use App\Data\Casts\SanitizeRichTextArray;
 use App\Enums\Content\PublicationStatusEnum;
@@ -52,7 +51,6 @@ final class CreateDigitalAssetData extends Data
         public array $attachments,
         public ?array $curriculum = null,
         public array $media = [],
-        #[WithCast(NormalizeOutcomes::class)]
         public array|null|Optional $outcomes = new Optional(),
     ) {}
 
@@ -116,7 +114,7 @@ final class CreateDigitalAssetData extends Data
                 'curriculum.*.lessons.*.title'            => ['required', 'string', 'max:150'],
                 'curriculum.*.lessons.*.duration_minutes' => ['sometimes', 'nullable', 'integer', 'between:1,1440'],
                 'curriculum.*.lessons.*.is_preview'       => ['sometimes', 'boolean'],
-                'outcomes'                                => ['sometimes', 'nullable', 'array'],
+                'outcomes'                                => ['sometimes', 'nullable', 'array', 'list'],
                 'faq.*.question'                          => ['required', 'string', 'max:255'],
                 'faq.*.answer'                            => ['required', 'string'],
                 'categories'                              => ['required', 'array'],
@@ -240,7 +238,7 @@ final class CreateDigitalAssetData extends Data
                 ],
             ],
             'outcomes' => [
-                'description' => 'Learning outcomes. Accepts a string list or supported legacy outcomes object; stored as a canonical list.',
+                'description' => 'Learning outcomes as an ordered list of strings.',
                 'example'     => ['Learn a concept', 'Apply it'],
             ],
             'faq.*.question' => [

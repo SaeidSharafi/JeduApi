@@ -82,7 +82,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Course (`app/Models/Course.php`)
 - **Purpose:** Educational course definitions and blueprints
-- **Key Fields:** `slug`, `thumbnail_url`, `full_name`, `short_name`, `description`, `duration`, `difficulty_level`, `career_prospects_text`, `curriculum_summary_text`, structured `curriculum` (nullable JSON chapter/lesson array), `prerequisites` (nullable rich text), legacy `outcomes_json`, canonical nullable `outcomes` (list of strings), `default_teacher_info`, `provides_certificate`, `faq`, `additional_info`, `properties`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
+- **Key Fields:** `slug`, `thumbnail_url`, `full_name`, `short_name`, `description`, `duration`, `difficulty_level`, `career_prospects_text`, structured `curriculum` (nullable JSON chapter/lesson array), `prerequisites` (nullable rich text), canonical nullable `outcomes` (list of strings), `provides_certificate`, `faq`, `additional_info`, `properties`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
 - **Relationships:** 
   - Polymorphic relationship as `productable` to Product
   - `hasMany(Review::class, 'reviewable_id')` - reviews (polymorphic)
@@ -94,13 +94,13 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Seminar (`app/Models/Seminar.php`)
 - **Purpose:** One-off educational events
-- **Key Fields:** `full_name`, `short_name`, `subtitle`, `slug`, `thumbnail_url`, `description`, `curriculum_summary_text`, structured `curriculum` (nullable JSON chapter/lesson array), legacy `outcomes_json`, canonical nullable `outcomes` (list of strings), `target_audience`, `prerequisites`, `promo_video_external_url`, `estimated_duration_desc`, `difficulty_level`, `provides_certificate`, `faq`, `keywords`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
+- **Key Fields:** `full_name`, `short_name`, `subtitle`, `slug`, `thumbnail_url`, `description`, structured `curriculum` (nullable JSON chapter/lesson array), canonical nullable `outcomes` (list of strings), `target_audience`, `prerequisites`, `promo_video_external_url`, `estimated_duration_desc`, `difficulty_level`, `provides_certificate`, `faq`, `keywords`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
 - **Relationships:** 
   - Polymorphic relationship as `productable` to Product
   - `hasMany(Review::class, 'reviewable_id')` - reviews (polymorphic)
   - `morphToMany(BlogPost::class, 'productable', 'blog_post_productables')` - blogPosts
 - **Traits:** Combines `HasAssets`, `HasAuditor`, `HasCategories`, `HasMedia`, `HasReview`, `IsProductable`, and `Mediable` to manage attached resources, audit data, categories, and review aggregates
-- **Special Features:** Curriculum structure uses `curriculum_summary_text` (text summary) and `outcomes_json` (structured learning outcomes array); difficulty level aligns with `CourseDifficultyLevelEnum` for catalog-wide filtering
+- **Special Features:** Curriculum structure uses canonical `curriculum` (chapters with lessons) and `outcomes` (list of strings); difficulty level aligns with `CourseDifficultyLevelEnum` for catalog-wide filtering
 
 ### DigitalAsset (`app/Models/DigitalAsset.php`)
 - **Purpose:** Standalone digital products (PDFs, videos, etc.)

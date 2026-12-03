@@ -10,7 +10,6 @@ use App\Data\Admin\Seminar\CreateSeminarData;
 use App\Enums\System\CacheTag;
 use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
-use App\Helpers\OutcomesNormalizer;
 use App\Models\Seminar;
 use Spatie\LaravelData\Optional;
 
@@ -29,7 +28,7 @@ final class CreateSeminarAction
         $valdiatedData             = $data->except('media', 'categories', 'digital_assets')->toArray();
         $valdiatedData['outcomes'] = $data->outcomes instanceof Optional
             ? []
-            : OutcomesNormalizer::normalize($data->outcomes);
+            : $data->outcomes;
         $valdiatedData['thumbnail_url'] = $this->thumbnailUrlAction->handle($data->media);
         $seminar                        = Seminar::query()->create($valdiatedData);
         $seminar->categories()->attach($categoriesToAttach);

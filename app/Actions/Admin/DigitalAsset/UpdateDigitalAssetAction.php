@@ -10,7 +10,6 @@ use App\Data\Admin\DigitalAsset\CreateDigitalAssetData;
 use App\Enums\System\CacheTag;
 use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
-use App\Helpers\OutcomesNormalizer;
 use App\Models\DigitalAsset;
 use Illuminate\Support\Facades\DB;
 use Spatie\LaravelData\Optional;
@@ -33,7 +32,7 @@ final readonly class UpdateDigitalAssetAction
             $categoriesToAttach = $data->categories;
             $valdiatedData      = $data->except('media', 'attachments', 'categories')->toArray();
             if (! $data->outcomes instanceof Optional) {
-                $valdiatedData['outcomes'] = OutcomesNormalizer::normalize($data->outcomes);
+                $valdiatedData['outcomes'] = $data->outcomes;
             }
             $valdiatedData['thumbnail_url'] = $this->thumbnailUrlAction->handle($data->media);
 

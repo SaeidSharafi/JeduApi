@@ -10,7 +10,6 @@ use App\Data\Admin\Course\CreateCourseData;
 use App\Enums\System\CacheTag;
 use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
-use App\Helpers\OutcomesNormalizer;
 use App\Models\Course;
 use Illuminate\Support\Facades\DB;
 use Spatie\LaravelData\Optional;
@@ -35,7 +34,7 @@ final readonly class CreateCourseAction
             $valdiatedData             = $data->except('media', 'categories', 'digital_assets')->all();
             $valdiatedData['outcomes'] = $data->outcomes instanceof Optional
                 ? []
-                : OutcomesNormalizer::normalize($data->outcomes);
+                : $data->outcomes;
             $valdiatedData['thumbnail_url'] = $this->thumbnailUrlAction->handle($mediaToAttach);
 
             $course = Course::query()->create($valdiatedData);

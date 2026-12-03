@@ -168,7 +168,7 @@ test('product createion with all combinations',
         };
         $productabelData = [
             ...$productabelData,
-            'outcomes'       => ['outcome1' => ' Learn ', 'outcome2' => '', 'outcome3' => 'Learn', 'outcome4' => 'Ship'],
+            'outcomes'       => ['Learn', 'Ship'],
             'categories'     => [$category->id],
             'digital_assets' => [$ditialAsset->id],
             'media'          => [

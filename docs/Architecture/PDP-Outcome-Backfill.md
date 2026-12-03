@@ -1,3 +1,5 @@
+> **Superseded.** The legacy `outcomes_json` column was removed by kuro/Jedu-api#206. This backfill no longer applies; the cutover is a re-seed on the jedu instance and a backup/recreate on the eight instance (kuro/Jedu-api#207).
+
 # PDP outcomes backfill runbook
 
 The companion [`PDP-Outcome-Backfill.sql`](PDP-Outcome-Backfill.sql) copies legacy `outcomes_json` into canonical `outcomes` without changing the legacy column. It supports a bare JSON array, an object containing an `outcomes` array, and numbered `outcome1`…`outcomeN` fields (numeric order). It only updates rows where `outcomes IS NULL`; safe to re-run. At the ticket's schema revision, only `courses` and `seminars` have `outcomes_json`; `digital_assets` has no legacy column and is intentionally not referenced.

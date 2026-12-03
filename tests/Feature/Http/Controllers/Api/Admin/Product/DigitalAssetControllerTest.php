@@ -525,3 +525,19 @@ it('can not delete digital asset if there is related data', function (): void {
         'id' => $digitalAsset->id,
     ]);
 });
+
+it('returns the canonical PDP fields on the admin digital asset show endpoint', function (): void {
+    $this->authorized_user([App\Enums\PermissionEnum::FILE_VIEW->value]);
+
+    $curriculum = [['title' => 'فصل اول', 'lessons' => [['title' => 'درس اول', 'is_preview' => true]]]];
+
+    $digitalAsset = DigitalAsset::factory()->create([
+        'curriculum' => $curriculum,
+        'outcomes'   => ['مهارت اول'],
+    ]);
+
+    $response = $this->getJson(route('api.v1.admin.digital-assets.show', $digitalAsset))->assertOk();
+
+    expect($response->json('data.curriculum'))->toEqual($curriculum)
+        ->and($response->json('data.outcomes'))->toBe(['مهارت اول']);
+});

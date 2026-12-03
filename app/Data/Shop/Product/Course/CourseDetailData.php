@@ -12,7 +12,6 @@ use App\Data\Shop\ProductPriceData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
-use App\Helpers\OutcomesNormalizer;
 use App\Models\Product;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Support\Collection;
@@ -35,12 +34,9 @@ final class CourseDetailData extends Data
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public CourseDifficultyLevelEnum $difficulty_level,
         public ?string $career_prospects_text,
-        public ?string $curriculum_summary_text,
         public array $curriculum,
         public ?string $prerequisites,
-        public ?array $outcomes_json,
         public array $outcomes,
-        public ?string $default_teacher_info,
         public bool $provides_certificate,
         public ?int $reviews_count,
         public ?float $average_rating,
@@ -88,25 +84,22 @@ final class CourseDetailData extends Data
 
         return self::from(
             [
-                'slug'                    => $product->slug,
-                'full_name'               => $product->name ?? $product->productable->full_name,
-                'short_name'              => $product->short_name,
-                'excerpt'                 => $product->short_description,
-                'price_data'              => $courseDetailPriceData,
-                'description'             => $product->productable->description,
-                'duration'                => $product->productable->duration,
-                'difficulty_level'        => $product->productable->difficulty_level,
-                'career_prospects_text'   => $product->productable->career_prospects_text,
-                'curriculum_summary_text' => $product->productable->curriculum_summary_text,
-                'curriculum'              => $product->productable->curriculum ?? [],
-                'prerequisites'           => $product->productable->prerequisites,
-                'outcomes_json'           => $product->productable->outcomes_json,
-                'outcomes'                => OutcomesNormalizer::normalize($product->productable->outcomes ?? $product->productable->outcomes_json),
-                'default_teacher_info'    => $product->productable->default_teacher_info,
-                'provides_certificate'    => $product->productable->provides_certificate,
-                'reviews_count'           => $product->productable->review_count,
-                'average_rating'          => $product->productable->average_rating,
-                'registration_deadline'   => $registrationDeadline
+                'slug'                  => $product->slug,
+                'full_name'             => $product->name ?? $product->productable->full_name,
+                'short_name'            => $product->short_name,
+                'excerpt'               => $product->short_description,
+                'price_data'            => $courseDetailPriceData,
+                'description'           => $product->productable->description,
+                'duration'              => $product->productable->duration,
+                'difficulty_level'      => $product->productable->difficulty_level,
+                'career_prospects_text' => $product->productable->career_prospects_text,
+                'curriculum'            => $product->productable->curriculum ?? [],
+                'prerequisites'         => $product->productable->prerequisites,
+                'outcomes'              => $product->productable->outcomes ?? [],
+                'provides_certificate'  => $product->productable->provides_certificate,
+                'reviews_count'         => $product->productable->review_count,
+                'average_rating'        => $product->productable->average_rating,
+                'registration_deadline' => $registrationDeadline
                     ? Verta::instance($registrationDeadline->toDateTime())
                     : null,
                 'faq'              => $product->productable->faq,
