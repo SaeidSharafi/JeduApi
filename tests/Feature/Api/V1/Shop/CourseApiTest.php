@@ -66,6 +66,22 @@ describe('Course API', function (): void {
             ]);
     });
 
+    it('normalizes legacy outcomes on the detail endpoint without changing outcomes_json', function (mixed $storedOutcomes, array $expected): void {
+        $product = Product::factory()
+            ->withDeliveryOptions(1)
+            ->withCourse(Course::factory()->create(['outcomes_json' => $storedOutcomes]))
+            ->create();
+
+        $response = $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]));
+
+        $response->assertOk()
+            ->assertJsonStructure(['data' => ['outcomes', 'outcomes_json']]);
+
+        $responseData = $response->json('data');
+        expect($responseData['outcomes'])->toBe($expected)
+            ->and($responseData['outcomes_json'])->toBe($storedOutcomes);
+    })->with('legacy course outcomes');
+
     it('get a specific course by slug', function (): void {
         $product = Product::factory()
             ->withDeliveryOptions(realData: [
@@ -530,3 +546,10 @@ describe('Course Lsiting filters', function (): void {
     });
 
 });
+
+dataset('legacy course outcomes', [
+    'list'            => [['  Learn  ', '', 'Learn', 'Build'], ['Learn', 'Build']],
+    'outcomes object' => [['outcomes' => ['One', ' Two ']], ['One', 'Two']],
+    'numbered keys'   => [['outcome1' => ' Alpha ', 'outcome2' => '', 'outcome3' => 'Beta'], ['Alpha', 'Beta']],
+    'null'            => [null, []],
+]);

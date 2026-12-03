@@ -35,6 +35,7 @@ final class DigitalAsset extends Model implements ProductableContract, Reviewabl
     protected $fillable
         = [
             'full_name',
+            'outcomes',
             'short_name',
             'slug',
             'thumbnail_url',
@@ -83,6 +84,7 @@ final class DigitalAsset extends Model implements ProductableContract, Reviewabl
     {
         return [
             'faq'                     => 'array',
+            'outcomes'                => 'array',
             'status'                  => PublicationStatusEnum::class,
             'is_attachable_to_course' => 'boolean',
             'published_at'            => 'datetime',

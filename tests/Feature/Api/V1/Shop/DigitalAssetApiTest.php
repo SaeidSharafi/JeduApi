@@ -28,7 +28,8 @@ describe('Digital Asset API', function (): void {
 
         $response = $this->getJson(route('api.v1.shop.digital-assets.show', ['product' => $product->slug]));
 
-        $response->assertStatus(200);
+        $response->assertStatus(200)
+            ->assertJsonPath('data.outcomes', []);
 
         $responseData = $response->json('data');
         expect($responseData['slug'])->toBe($product->slug)

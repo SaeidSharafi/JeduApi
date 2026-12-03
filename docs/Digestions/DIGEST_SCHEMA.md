@@ -169,7 +169,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
   - short_name (VARCHAR nullable), thumbnail_url (VARCHAR nullable), sample_certificate_image_url (VARCHAR nullable)
   - duration (INT nullable), difficulty_level (VARCHAR), career_prospects_text (TEXT nullable)
-  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable)
+  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable), outcomes (JSONB nullable; canonical list of outcome strings)
   - default_teacher_info (TEXT nullable), provides_certificate (BOOLEAN default false), faq (JSON nullable)
   - additional_info (JSON nullable), properties (JSON nullable)
  - Indexes:
@@ -177,7 +177,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
    - FULLTEXT (slug, name, description) where supported
   - short_name (VARCHAR not null per migration), subtitle (VARCHAR nullable), slug (unique)
   - description (TEXT not null), thumbnail_url (VARCHAR nullable)
-  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable) [replaces learning_objectives]
+  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable), outcomes (JSONB nullable; canonical list of outcome strings) [replaces learning_objectives]
   - target_audience (TEXT nullable), prerequisites (TEXT nullable)
   - promo_video_external_url (VARCHAR nullable), estimated_duration_desc (VARCHAR nullable), difficulty_level (VARCHAR nullable)
   - provides_certificate (BOOLEAN default false)
@@ -188,7 +188,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - thumbnail_url (VARCHAR nullable), version (VARCHAR(50) nullable)
   - page_count (INT unsigned nullable), duration_seconds (INT unsigned nullable)
   - is_attachable_to_course (BOOLEAN default false), status (VARCHAR indexed)
-  - keywords (TEXT nullable), published_at (TIMESTAMP nullable)
+  - keywords (TEXT nullable), published_at (TIMESTAMP nullable), outcomes (JSONB nullable; canonical list; no legacy outcomes_json column)
 
 ### Table: `products`
 - Purpose: Sellable entity linked to productable.

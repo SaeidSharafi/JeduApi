@@ -91,6 +91,7 @@ test('product createion with all combinations',
         };
         $productabelData = [
             ...$productabelData,
+            'outcomes'       => ['outcome1' => ' Learn ', 'outcome2' => '', 'outcome3' => 'Learn', 'outcome4' => 'Ship'],
             'categories'     => [$category->id],
             'digital_assets' => [$ditialAsset->id],
             'media'          => [
@@ -117,6 +118,21 @@ test('product createion with all combinations',
             'full_name' => $productabelData['full_name'],
             'slug'      => $productabelData['slug'],
         ]);
+        $createdProductable = match ($productableType) {
+            ProductableEnum::COURSE        => Course::query()->where('slug', $productabelData['slug'])->firstOrFail(),
+            ProductableEnum::DIGITAL_ASSET => DigitalAsset::query()->where('slug', $productabelData['slug'])->firstOrFail(),
+            ProductableEnum::SEMINAR       => Seminar::query()->where('slug', $productabelData['slug'])->firstOrFail(),
+        };
+        expect($createdProductable->outcomes)->toBe(['Learn', 'Ship']);
+
+        $updateRoute = match ($productableType) {
+            ProductableEnum::COURSE        => 'api.v1.admin.courses.update',
+            ProductableEnum::DIGITAL_ASSET => 'api.v1.admin.digital-assets.update',
+            ProductableEnum::SEMINAR       => 'api.v1.admin.seminars.update',
+        };
+        unset($productabelData['outcomes']);
+        $this->putJson(route($updateRoute, $createdProductable->getKey()), $productabelData)->assertOk();
+        expect($createdProductable->fresh()->outcomes)->toBe(['Learn', 'Ship']);
 
         $productable = Illuminate\Support\Facades\DB::table($table)->first();
         $vendor      = Vendor::factory()->create();

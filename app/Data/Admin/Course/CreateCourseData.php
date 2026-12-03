@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Course;
 
+use App\Data\Casts\NormalizeOutcomes;
 use App\Data\Casts\SanitizeRichText;
 use App\Data\Casts\SanitizeRichTextArray;
 use App\Enums\Content\PublicationStatusEnum;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 use Spatie\LaravelData\Support\Validation\ValidationContext;
 
 final class CreateCourseData extends Data
@@ -51,6 +53,8 @@ final class CreateCourseData extends Data
         public array $categories,
         public array $digital_assets,
         public array $media = [],
+        #[WithCast(NormalizeOutcomes::class)]
+        public array|null|Optional $outcomes = new Optional(),
     ) {}
 
     public static function rules(?ValidationContext $context = null): array
@@ -81,6 +85,7 @@ final class CreateCourseData extends Data
                 'career_prospects_text'   => ['nullable', 'string', 'max:65535'],
                 'curriculum_summary_text' => ['nullable', 'string', 'max:65535'],
                 'outcomes_json'           => ['required', 'array'],
+                'outcomes'                => ['sometimes', 'nullable', 'array'],
                 'default_teacher_info'    => ['nullable', 'string', 'max:1000'],
                 'provides_certificate'    => ['required', 'boolean'],
                 'faq'                     => ['nullable', 'array'],
@@ -198,6 +203,11 @@ final class CreateCourseData extends Data
                 'description' => 'Outcomes JSON of the course',
                 'required'    => false,
                 'example'     => json_encode(['outcome1' => 'Text', 'outcome2' => 'Text']),
+            ],
+            'outcomes' => [
+                'description' => 'Learning outcomes. Accepts a string list or supported legacy outcomes object; stored as a canonical list.',
+                'required'    => false,
+                'example'     => ['Learn a concept', 'Apply it'],
             ],
             'default_teacher_info' => [
                 'description' => 'Default teacher info of the course. HTML; sanitized on save.',

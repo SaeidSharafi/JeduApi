@@ -10,8 +10,10 @@ use App\Data\Admin\DigitalAsset\CreateDigitalAssetData;
 use App\Enums\System\CacheTag;
 use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
+use App\Helpers\OutcomesNormalizer;
 use App\Models\DigitalAsset;
 use Illuminate\Support\Facades\DB;
+use Spatie\LaravelData\Optional;
 
 final readonly class UpdateDigitalAssetAction
 {
@@ -26,10 +28,13 @@ final readonly class UpdateDigitalAssetAction
     public function handle(CreateDigitalAssetData $data, DigitalAsset $digitalAsset): void
     {
         DB::transaction(function () use ($digitalAsset, $data): void {
-            $mediaToAttach                  = $data->media;
-            $attachments                    = $data->attachments;
-            $categoriesToAttach             = $data->categories;
-            $valdiatedData                  = $data->except('media', 'attachments', 'categories')->toArray();
+            $mediaToAttach      = $data->media;
+            $attachments        = $data->attachments;
+            $categoriesToAttach = $data->categories;
+            $valdiatedData      = $data->except('media', 'attachments', 'categories')->toArray();
+            if (! $data->outcomes instanceof Optional) {
+                $valdiatedData['outcomes'] = OutcomesNormalizer::normalize($data->outcomes);
+            }
             $valdiatedData['thumbnail_url'] = $this->thumbnailUrlAction->handle($data->media);
 
             $digitalAsset->update($valdiatedData);

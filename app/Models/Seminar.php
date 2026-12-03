@@ -47,6 +47,7 @@ final class Seminar extends Model implements ProductableContract, ReviewableCont
         'description',
         'curriculum_summary_text',
         'outcomes_json',
+        'outcomes',
         'target_audience',
         'prerequisites',
         'promo_video_external_url',
@@ -78,6 +79,7 @@ final class Seminar extends Model implements ProductableContract, ReviewableCont
             'status'               => PublicationStatusEnum::class,
             'difficulty_level'     => CourseDifficultyLevelEnum::class,
             'outcomes_json'        => 'array',
+            'outcomes'             => 'array',
             'created_at'           => 'datetime',
             'updated_at'           => 'datetime',
         ];
