@@ -5,10 +5,32 @@ declare(strict_types=1);
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Models\Product;
+use App\Models\Teacher;
 use Tests\Support\Traits\ProductTestTrait;
 
 describe('Digital Asset API', function (): void {
     uses(ProductTestTrait::class);
+    it('returns teachers on digital asset detail responses', function (): void {
+        $product = Product::factory()
+            ->withDeliveryOptions(realData: [[
+                'fulfillment_type' => FulfillmentTypeEnum::DIGITAL,
+                'delivery_method'  => DeliveryMethodEnum::DIRECT_DOWNLOAD,
+                'price'            => 1000000,
+            ]])
+            ->withDigitalAsset()
+            ->create();
+        $teacher = Teacher::factory()->create(['title' => 'مدرس ارشد']);
+        $option  = $product->productDeliveryOptions()->firstOrFail();
+        $option->teachers()->detach();
+        $option->teachers()->attach($teacher->id, ['sort_order' => 0]);
+
+        $this->getJson(route('api.v1.shop.digital-assets.show', ['product' => $product->slug]))
+            ->assertOk()
+            ->assertJsonPath('data.teachers.0.uuid', (string) $teacher->uuid)
+            ->assertJsonPath('data.teachers.0.title', 'مدرس ارشد')
+            ->assertJsonPath('data.teachers.0.delivery_options.0.uuid', (string) $option->uuid);
+    });
+
     it('get a specific digital asset by slug', function (): void {
         $product = Product::factory()
             ->withDeliveryOptions(realData: [

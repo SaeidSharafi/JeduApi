@@ -112,6 +112,7 @@ describe('User with permissions', function (): void {
         $this->authorized_user([
             App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE,
         ]);
+        $this->simpleData['teachers'] = array_reverse($this->simpleData['teachers']);
 
         $response = $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $this->product->id]),
             $this->simpleData);
@@ -139,6 +140,12 @@ describe('User with permissions', function (): void {
         $this->assertDatabaseHas('product_delivery_option_teacher', [
             'product_delivery_option_id' => $response->json('data.id'),
             'teacher_id'                 => $this->teachers[2]->id,
+            'sort_order'                 => 0,
+        ]);
+        $this->assertDatabaseHas('product_delivery_option_teacher', [
+            'product_delivery_option_id' => $response->json('data.id'),
+            'teacher_id'                 => $this->teachers[0]->id,
+            'sort_order'                 => 2,
         ]);
     });
 
@@ -738,7 +745,7 @@ describe('User with permissions', function (): void {
             unset($data['survey_required'], $data['survey_url']);
         }
         $newTeachers      = Teacher::factory(2)->create();
-        $data['teachers'] = $newTeachers->pluck('id')->toArray();
+        $data['teachers'] = $newTeachers->reverse()->pluck('id')->values()->toArray();
 
         $response = $this->putJson(route('api.v1.admin.delivery-options.update',
             ['product' => $deliveryOption->product_id, 'delivery_option' => $deliveryOption->id]), $data);
@@ -758,11 +765,13 @@ describe('User with permissions', function (): void {
         ]);
         $this->assertDatabaseHas('product_delivery_option_teacher', [
             'product_delivery_option_id' => $deliveryOption->id,
-            'teacher_id'                 => $newTeachers[0]->id,
+            'teacher_id'                 => $newTeachers[1]->id,
+            'sort_order'                 => 0,
         ]);
         $this->assertDatabaseHas('product_delivery_option_teacher', [
             'product_delivery_option_id' => $deliveryOption->id,
-            'teacher_id'                 => $newTeachers[1]->id,
+            'teacher_id'                 => $newTeachers[0]->id,
+            'sort_order'                 => 1,
         ]);
 
     });

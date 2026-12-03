@@ -279,11 +279,11 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Teacher (`app/Models/Teacher.php`)
 - **Purpose:** Instructor profiles with rich metadata and portfolio
-- **Key Fields:** `uuid` (UUID v7 auto-generated), `first_name`, `last_name`, `bio`, `avatar_url`, `rate`, `email`, `phone`, `gender`, `social_links` (JSON)
-- **Relationships:** 
-  - `belongsToMany(ProductDeliveryOption::class)` - productDeliveryOptions (pivot: product_delivery_option_teacher)
+- **Key Fields:** `uuid` (UUID v7 auto-generated), `first_name`, `last_name`, `title` (nullable, max 100 characters), `bio`, `avatar_url`, `rate`, `email`, `phone`, `gender`, `social_links` (JSON)
+- **Relationships:**
+  - `belongsToMany(ProductDeliveryOption::class)` - productDeliveryOptions (pivot: product_delivery_option_teacher; includes integer `sort_order`, default 0)
   - `belongsTo(User::class)` - user
-- **Special Features:** UUID auto-generation on create via boot method, avatar support for profile images, structured social media links in JSON format, rate field for pricing/expertise level, enum-backed gender casting
+- **Special Features:** UUID auto-generation on create via boot method, avatar support for profile images, structured social media links in JSON format, float rate cast, enum-backed gender casting.
 
 ### Vendor (`app/Models/Vendor.php`)
 - **Purpose:** Internal departments/external entities

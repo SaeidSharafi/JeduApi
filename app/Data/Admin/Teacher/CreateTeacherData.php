@@ -24,6 +24,7 @@ final class CreateTeacherData extends Data
         public string $last_name,
         #[WithCast(SanitizeRichText::class, RichTextLevelEnum::INLINE)]
         public string $bio,
+        public ?string $title,
         public float $rate,
         public string $email,
         public string $phone,
@@ -48,6 +49,7 @@ final class CreateTeacherData extends Data
             'first_name' => ['required', 'string', 'max:255'],
             'last_name'  => ['required', 'string', 'max:255'],
             'bio'        => ['required', 'string', 'max:1000'],
+            'title'      => ['nullable', 'string', 'max:100'],
             'rate'       => ['required', 'numeric', 'min:0', 'max:5', 'nullable'],
             'email'      => [
                 'required', 'string', 'email', 'max:255',
@@ -88,6 +90,7 @@ final class CreateTeacherData extends Data
             'first_name'   => __('validation.attributes.first_name'),
             'last_name'    => __('validation.attributes.last_name'),
             'bio'          => __('validation.attributes.teacher.bio'),
+            'title'        => __('validation.attributes.teacher.title'),
             'rate'         => __('validation.attributes.teacher.rate'),
             'email'        => __('validation.attributes.email'),
             'phone'        => __('validation.attributes.phone'),
@@ -129,6 +132,10 @@ final class CreateTeacherData extends Data
             'bio' => [
                 'description' => __('validation.attributes.teacher.bio').' HTML; sanitized on save.',
                 'example'     => 'An experienced teacher with a passion for education.',
+            ],
+            'title' => [
+                'description' => __('validation.attributes.teacher.title'),
+                'example'     => 'Professor of Mathematics',
             ],
             'rate' => [
                 'description' => __('validation.attributes.teacher.rate'),

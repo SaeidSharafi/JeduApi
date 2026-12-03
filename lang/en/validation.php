@@ -235,6 +235,9 @@ return [
     ],
 
     'attributes' => [
+        'teacher' => [
+            'title' => 'title',
+        ],
         'product_delivery_option' => [
             'survey_required' => 'survey requirement',
             'survey_url'      => 'survey URL',

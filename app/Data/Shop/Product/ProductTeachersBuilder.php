@@ -21,7 +21,9 @@ final class ProductTeachersBuilder
         $teachers = [];
 
         foreach ($options as $option) {
-            foreach ($option->teachers->sortBy(fn ($teacher): int => (int) $teacher->pivot->sort_order)->sortBy(fn ($teacher): int => (int) $teacher->getKey()) as $teacher) {
+            foreach ($option->teachers->sort(fn ($left, $right): int => ((int) $left->pivot->sort_order <=> (int) $right->pivot->sort_order)
+                ?: ((int) $left->getKey() <=> (int) $right->getKey())
+            ) as $teacher) {
                 $key = $teacher->getKey();
                 if (! isset($teachers[$key])) {
                     $teachers[$key] = new TeacherListData(

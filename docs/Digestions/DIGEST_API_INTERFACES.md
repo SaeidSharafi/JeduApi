@@ -835,8 +835,10 @@ All teacher endpoints require a `auth:user` account linked to a `Teacher` profil
 
 ### Shop detail presentation fields
 - `CourseDetailData`, `SeminarDetailData`, and `DigitalAssetDetailData` expose a nullable `excerpt` sourced from the Product `short_description`, giving the storefront hero a summary distinct from the long `description`.
+- All three detail DTOs expose `teachers` as an array (empty when none). Entries are unique across published delivery options and carry identity, full name, nullable title, bio, avatar, existing `rate` plus `rating` alias, and `delivery_options` references (`uuid`, `name`) in the canonical product delivery-option order. Teacher order follows pivot `sort_order`, then teacher identity; assignments remain on delivery options.
+- Teacher admin create/update DTOs accept nullable `title` up to 100 characters; list and show DTOs return it. Existing `default_teacher_info` remains unchanged.
 - `DigitalAssetDetailData` adds `thumbnail_url`, model review aggregates (`reviews_count`, `average_rating`), and nullable `file_type`, `file_size`, and `size_bytes` from the first `main` media item. Existing `media` is preserved, including its `main` URLs; `preview_media` contains only cover, gallery, video, and certificate URLs and excludes downloadable `main` links.
-- `SeminarDetailData` adds unique normalized `TeacherListData` entries from its published delivery options and nullable Jalali `event_start_datetime` / `event_end_datetime` values formatted as `Y-m-d H:i:s`. Existing date-only `event_start_at` and `event_ended_at` keys are unchanged.
+- `SeminarDetailData` preserves its existing `teachers` key and adds the normalized shared teacher fields, plus nullable Jalali `event_start_datetime` / `event_end_datetime` values formatted as `Y-m-d H:i:s`. Existing date-only `event_start_at` and `event_ended_at` keys are unchanged.
 - Bundle component entries in `BundleComponentData` add nullable `thumbnail_url` from the referenced productable.
 
 ### ProductDetail Endpoint — `show()` sync trigger

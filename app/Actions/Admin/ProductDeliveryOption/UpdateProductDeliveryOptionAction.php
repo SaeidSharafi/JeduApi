@@ -76,7 +76,12 @@ final readonly class UpdateProductDeliveryOptionAction
             $deliveryOption->teachers()->sync(
                 $deliveryOption->product?->productable_type === ProductableEnum::BUNDLE->value
                     ? []
-                    : $data->teachers
+                    : collect($data->teachers)
+                        ->values()
+                        ->mapWithKeys(fn (int $teacherId, int $sortOrder): array => [
+                            $teacherId => ['sort_order' => $sortOrder],
+                        ])
+                        ->all()
             );
             $this->composition->handle($deliveryOption, $data->components ?? []);
         });

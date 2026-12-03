@@ -182,6 +182,8 @@ describe('Course API', function (): void {
 
         $response = $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]));
 
+        $expectedOptionUuids = collect($response->json('data.delivery_options'))->pluck('uuid')->all();
+
         $response->assertOk()
             ->assertJsonCount(2, 'data.teachers')
             ->assertJsonPath('data.teachers.0.uuid', (string) $first->uuid)
@@ -189,8 +191,8 @@ describe('Course API', function (): void {
             ->assertJsonPath('data.teachers.0.title', 'Lead')
             ->assertJsonPath('data.teachers.0.bio', 'Bio')
             ->assertJsonPath('data.teachers.0.rating', $first->rate)
-            ->assertJsonPath('data.teachers.0.delivery_options.0.uuid', (string) $options[0]->uuid)
-            ->assertJsonPath('data.teachers.0.delivery_options.1.uuid', (string) $options[1]->uuid)
+            ->assertJsonPath('data.teachers.0.delivery_options.0.uuid', $expectedOptionUuids[0])
+            ->assertJsonPath('data.teachers.0.delivery_options.1.uuid', $expectedOptionUuids[1])
             ->assertJsonPath('data.teachers.1.uuid', (string) $second->uuid);
     });
 
