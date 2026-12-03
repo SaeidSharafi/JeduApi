@@ -28,13 +28,17 @@ final class ProductDeliveryOptionsBuilder
             })
             ->map(function (ProductDeliveryOptionPriceData $price) use ($product, $useModelFactory): ProductDeliveryOptionData {
                 $option = $product->productDeliveryOptions->firstWhere('uuid', $price->uuid);
+                $option->setRelation('product', $product);
 
                 if ($useModelFactory) {
                     return ProductDeliveryOptionData::fromModel($option, $price);
                 }
 
-                $isAvailable   = self::isAvailable($option->available_from, $option->available_to);
-                $isPurchasable = $isAvailable && self::isAvailable($option->registration_start_date, $option->registration_end_date);
+                $isAvailable       = self::isAvailable($option->available_from, $option->available_to);
+                $remainingCapacity = $option->effectiveRemainingCapacity();
+                $isPurchasable     = $isAvailable
+                    && self::isAvailable($option->registration_start_date, $option->registration_end_date)
+                    && ($remainingCapacity === null || $remainingCapacity > 0);
 
                 return ProductDeliveryOptionData::from([
                     'uuid'                    => $option->uuid,
@@ -52,6 +56,9 @@ final class ProductDeliveryOptionsBuilder
                     'available_to'            => $option->available_to,
                     'registration_start_date' => $option->registration_start_date,
                     'registration_end_date'   => $option->registration_end_date,
+                    'remaining_capacity'      => $remainingCapacity,
+                    'unavailable_reason'      => ProductDeliveryOptionData::unavailableReason($option, $remainingCapacity),
+                    'details'                 => ProductDeliveryOptionData::details($option),
                 ]);
             });
 

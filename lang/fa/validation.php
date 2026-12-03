@@ -763,6 +763,8 @@ return [
             'teachers'                  => 'مدرسین',
         ],
         'details' => [
+            'venue'                              => 'محل برگزاری',
+            'includes'                           => 'موارد همراه',
             'course_id'                          => 'شناسه دوره',
             'max_downloads'                      => 'حداکثر تعداد دانلودها',
             'expiration_date'                    => 'تاریخ انقضا',

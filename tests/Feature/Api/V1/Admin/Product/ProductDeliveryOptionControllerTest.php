@@ -619,6 +619,20 @@ describe('User with permissions', function (): void {
 
         expect($deliveryOption->details_json['start_date'])->toBe($gregorianDate);
     });
+    it('stores shared venue and includes for any delivery method', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE]);
+        $this->simpleData['details']['venue']    = 'Studio A';
+        $this->simpleData['details']['includes'] = ['Workbook', 'Recording'];
+
+        $response = $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $this->product->id]), $this->simpleData);
+
+        $response->assertCreated()
+            ->assertJsonPath('data.details.venue', 'Studio A')
+            ->assertJsonPath('data.details.includes', ['Workbook', 'Recording']);
+        expect(ProductDeliveryOption::query()->findOrFail($response->json('data.id'))->details_json)
+            ->toMatchArray(['venue' => 'Studio A', 'includes' => ['Workbook', 'Recording']]);
+    });
+
     it('should create a new delivery option for a product without providing sku', function (?string $sku): void {
         $this->authorized_user([
             App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE,

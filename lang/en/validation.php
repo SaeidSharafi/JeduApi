@@ -235,6 +235,10 @@ return [
     ],
 
     'attributes' => [
+        'details' => [
+            'venue'    => 'venue',
+            'includes' => 'included items',
+        ],
         'product_delivery_option' => [
             'short_label'     => 'short label',
             'sort_order'      => 'display order',

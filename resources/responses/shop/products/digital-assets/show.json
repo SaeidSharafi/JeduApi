@@ -88,6 +88,15 @@
         "delivery_method": {
           "value": "direct_download",
           "label": "دانلود مستقیم"
+        },
+        "remaining_capacity": null,
+        "unavailable_reason": null,
+        "details": {
+          "starts_at": null,
+          "venue": null,
+          "capacity": null,
+          "access_duration_days": null,
+          "includes": []
         }
       }
     ],
