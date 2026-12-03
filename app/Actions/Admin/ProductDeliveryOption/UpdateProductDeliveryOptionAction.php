@@ -9,9 +9,11 @@ use App\Data\Admin\ProductDeliveryOption\ProductDeliveryOptionUpdateData;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\System\CacheTag;
+use App\Enums\System\StorefrontTag;
 use App\Events\ProductAvailabilityCacheInvalidated;
 use App\Events\ProductCacheInvalidated;
 use App\Events\ProductSearchIndexInvalidated;
+use App\Events\StorefrontCacheInvalidated;
 use App\Models\ProductDeliveryOption;
 use App\Services\BundleAvailabilityPropagationService;
 use App\Services\BundleAvailabilityService;
@@ -134,6 +136,7 @@ final readonly class UpdateProductDeliveryOptionAction
         }
 
         $this->cache->invalidate(CacheTag::Catalog);
+        StorefrontCacheInvalidated::dispatch(...StorefrontTag::catalogWith(StorefrontTag::HomeBlocks));
 
         return $pdo;
     }

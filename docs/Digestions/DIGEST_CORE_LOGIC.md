@@ -221,19 +221,19 @@ Attaches an already-uploaded private file instead of streaming it through the AP
 
 #### DigitalAsset Actions (`app/Actions/Admin/DigitalAsset/`)
 - **CreateDigitalAssetAction**: Creates new digital asset products; bumps `CacheTag::Search` so search results and suggestions drop the new asset's stale absence
-- **UpdateDigitalAssetAction**: Updates digital asset metadata and files; bumps `CacheTag::Search`
+- **UpdateDigitalAssetAction**: Updates digital asset metadata and files; bumps `CacheTag::Search` and `CacheTag::Catalog`, and dispatches storefront catalog/category/home-block revalidation
 - **DeleteDigitalAssetAction**: Rejects deletion when a LearningPath references the DigitalAsset, then handles asset removal and bumps `CacheTag::Search`
 
 #### Seminar Actions (`app/Actions/Admin/Seminar/`)
 - **CreateSeminarAction**: Creates new seminar events and bumps `CacheTag::Search`, because the deleted model observer used to clear it on every Seminar save
-- **UpdateSeminarAction**: Updates seminar scheduling and details; searchable-field and status changes are still covered by `ProductableAvailabilityObserver`, which dispatches `ProductSearchIndexInvalidated`
+- **UpdateSeminarAction**: Updates seminar scheduling and details; bumps `CacheTag::Catalog` and dispatches storefront catalog/category/home-block revalidation. Searchable-field and status changes are also covered by `ProductableAvailabilityObserver`, which dispatches `ProductSearchIndexInvalidated`
 - **DeleteSeminarAction**: Rejects deletion when a LearningPath references the Seminar, then handles seminar cleanup and bumps `CacheTag::Search`
 
 #### ProductDeliveryOption Actions (`app/Actions/Admin/ProductDeliveryOption/`)
 - **CreateProductDeliveryOptionAction** (`app/Actions/Admin/ProductDeliveryOption/CreateProductDeliveryOptionAction.php`)
-  - `handle(ProductDeliveryOptionCreateData $data, Product $product): ProductDeliveryOption`: Creates new delivery methods for products with automatic SKU generation via `SkuGeneratorService` when SKU not provided in request data. Bundle PDOs are normalized to structural `composite + bundle` delivery with empty details and prepayment disabled (`is_prepayment_available=false`, `prepayment_amount=null`). Bumps `CacheTag::Catalog`.
+  - `handle(ProductDeliveryOptionCreateData $data, Product $product): ProductDeliveryOption`: Creates new delivery methods for products with automatic SKU generation via `SkuGeneratorService` when SKU not provided in request data. Bundle PDOs are normalized to structural `composite + bundle` delivery with empty details and prepayment disabled (`is_prepayment_available=false`, `prepayment_amount=null`). Bumps `CacheTag::Catalog`; teacher attachment on non-Bundle options dispatches storefront catalog/home-block revalidation.
 - **UpdateProductDeliveryOptionAction** (`app/Actions/Admin/ProductDeliveryOption/UpdateProductDeliveryOptionAction.php`)
-  - `handle(ProductDeliveryOptionUpdateData $data, ProductDeliveryOption $option): ProductDeliveryOption`: Updates delivery option pricing and terms while reasserting the same Bundle structural and no-prepayment invariants. Non-bundle options may change `delivery_method`/`fulfillment_type` only when they have no order items or enrollments; otherwise the action throws a 422 validation error on `delivery_method` because existing access is rendered from the current method while provisioning data snapshots the old provider. Method changes that pass the guard run through the normal bundle-review material-reason path. Bumps `CacheTag::Catalog`.
+  - `handle(ProductDeliveryOptionUpdateData $data, ProductDeliveryOption $option): ProductDeliveryOption`: Updates delivery option pricing and terms while reasserting the same Bundle structural and no-prepayment invariants. Non-bundle options may change `delivery_method`/`fulfillment_type` only when they have no order items or enrollments; otherwise the action throws a 422 validation error on `delivery_method` because existing access is rendered from the current method while provisioning data snapshots the old provider. Method changes that pass the guard run through the normal bundle-review material-reason path. Bumps `CacheTag::Catalog`; teacher-pivot updates dispatch storefront catalog/home-block revalidation.
 - **DeleteProductDeliveryOptionAction** (`app/Actions/Admin/ProductDeliveryOption/DeleteProductDeliveryOptionAction.php`)
   - `handle(ProductDeliveryOption $option): void`: Removes delivery options and bumps `CacheTag::Catalog`.
 - **GetDeliveryDetailsValidationRulesAction** (`app/Actions/Admin/ProductDeliveryOption/GetDeliveryDetailsValidationRulesAction.php`)
@@ -346,7 +346,7 @@ Attaches an already-uploaded private file instead of streaming it through the AP
 - **CreateTeacherAction** (`app/Actions/Admin/Teacher/CreateTeacherAction.php`)
   - `handle(CreateTeacherData $data): Teacher`: Creates new instructor profiles with UUID auto-generation, avatar support, and social media links
 - **UpdateTeacherAction** (`app/Actions/Admin/Teacher/UpdateTeacherAction.php`)
-  - `handle(UpdateTeacherData $data, Teacher $teacher): Teacher`: Updates instructor information including bio, avatar, rate, and social links
+  - `handle(UpdateTeacherData $data, Teacher $teacher): Teacher`: Updates instructor information including bio, avatar, rate, and social links; bumps `CacheTag::Catalog` and dispatches storefront catalog/home-block revalidation
 - **DeleteTeacherAction** (`app/Actions/Admin/Teacher/DeleteTeacherAction.php`)
   - `handle(Teacher $teacher): void`: Removes instructor profiles
 

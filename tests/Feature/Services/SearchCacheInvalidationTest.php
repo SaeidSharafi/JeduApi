@@ -20,12 +20,14 @@ use App\Enums\Content\ReviewStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
 use App\Enums\System\CacheKey;
 use App\Enums\System\MorphTypeEnum;
+use App\Events\StorefrontCacheInvalidated;
 use App\Models\Blog\BlogPost;
 use App\Models\Bundle;
 use App\Models\Category;
 use App\Models\Course;
 use App\Models\DigitalAsset;
 use App\Models\Review;
+use Illuminate\Support\Facades\Event;
 
 mutates(
     UpdateCategoryAction::class,
@@ -75,6 +77,10 @@ test('a digital asset searchable-field change clears search', function () use ($
     $digitalAsset = DigitalAsset::factory()->create();
 
     $warmSearchCaches();
+    $catalogCache = app(CacheStore::class);
+    $catalogCache->put(CacheKey::CataloguePriceBound, ['scope' => 'digital-asset-edit'], ['stale']);
+    Event::fake([StorefrontCacheInvalidated::class]);
+
     app(UpdateDigitalAssetAction::class)->handle(CreateDigitalAssetData::from([
         'short_name'              => 'Updated asset',
         'full_name'               => 'Updated asset full name',
@@ -99,6 +105,8 @@ test('a digital asset searchable-field change clears search', function () use ($
     ]), $digitalAsset);
 
     $assertSearchCachesCleared();
+    expect($catalogCache->get(CacheKey::CataloguePriceBound, ['scope' => 'digital-asset-edit']))->toBeNull();
+    Event::assertDispatched(StorefrontCacheInvalidated::class);
 });
 
 test('a bundle status change clears search', function () use ($warmSearchCaches, $assertSearchCachesCleared): void {
