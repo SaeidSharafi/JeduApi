@@ -99,6 +99,9 @@ describe('Course API', function (): void {
             ->withCourse()
             ->create();
 
+        $curriculum = [['title' => 'آغاز', 'lessons' => [['title' => 'مقدمه', 'duration_minutes' => 30, 'is_preview' => true]]]];
+        $product->productable->update(['curriculum' => $curriculum, 'prerequisites' => '<p>HTML</p>']);
+
         $response = $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]));
 
         $response->assertStatus(200)
@@ -158,9 +161,20 @@ describe('Course API', function (): void {
         expect($resposneData['slug'])->toBe($product->slug)
             ->and($resposneData['full_name'])->toBe($product->name)
             ->and($resposneData['excerpt'])->toBe($product->short_description)
+            ->and($resposneData['curriculum'])->toEqual($curriculum)
+            ->and($resposneData['prerequisites'])->toBe('<p>HTML</p>')
             ->and(count($resposneData['delivery_options']))->toBe(2)
             ->and(collect($resposneData['delivery_options'])->pluck('price_data.current_price')->sort()->values()->all())
             ->toBe([1000000, 3000000]);
+    });
+
+    it('returns an empty curriculum for a legacy course without curriculum data', function (): void {
+        $product = Product::factory()->withDeliveryOptions(1)->withCourse()->create();
+
+        $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]))
+            ->assertOk()
+            ->assertJsonPath('data.curriculum', [])
+            ->assertJsonPath('data.prerequisites', null);
     });
 });
 describe('Course Lsiting filters', function (): void {

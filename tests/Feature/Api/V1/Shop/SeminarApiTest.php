@@ -56,6 +56,8 @@ describe('Seminar API', function (): void {
             ])
             ->withSeminar()
             ->create();
+        $curriculum = [['title' => 'آغاز', 'lessons' => [['title' => 'مقدمه']]]];
+        $product->productable->update(['curriculum' => $curriculum]);
 
         $response = $this->getJson(route('api.v1.shop.seminars.show', ['product' => $product->slug]));
 
@@ -63,6 +65,7 @@ describe('Seminar API', function (): void {
 
         $responseData = $response->json('data');
         expect($responseData['slug'])->toBe($product->slug)
+            ->and($responseData['curriculum'])->toBe($curriculum)
             ->and($responseData['full_name'])->toBe($product->name)
             ->and($responseData['excerpt'])->toBe($product->short_description)
             ->and(count($responseData['delivery_options']))->toBe(2)

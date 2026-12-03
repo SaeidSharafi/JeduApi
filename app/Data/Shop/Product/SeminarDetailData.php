@@ -34,6 +34,7 @@ final class SeminarDetailData extends Data
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public CourseDifficultyLevelEnum $difficulty_level,
         public ?string $curriculum_summary_text,
+        public array $curriculum,
         public ?array $outcomes_json,
         public array $outcomes,
         public ?string $target_audience,
@@ -100,6 +101,7 @@ final class SeminarDetailData extends Data
                 'description'              => $product->productable->description,
                 'difficulty_level'         => $product->productable->difficulty_level,
                 'curriculum_summary_text'  => $product->productable->curriculum_summary_text,
+                'curriculum'               => $product->productable->curriculum ?? [],
                 'outcomes_json'            => $product->productable->outcomes_json,
                 'outcomes'                 => OutcomesNormalizer::normalize($product->productable->outcomes ?? $product->productable->outcomes_json),
                 'target_audience'          => $product->productable->target_audience,

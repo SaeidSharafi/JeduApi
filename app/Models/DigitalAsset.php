@@ -43,6 +43,7 @@ final class DigitalAsset extends Model implements ProductableContract, Reviewabl
             'version',
             'page_count',
             'duration_seconds',
+            'curriculum',
             'is_attachable_to_course',
             'difficulty_level',
             'faq',
@@ -85,6 +86,7 @@ final class DigitalAsset extends Model implements ProductableContract, Reviewabl
         return [
             'faq'                     => 'array',
             'outcomes'                => 'array',
+            'curriculum'              => 'array',
             'status'                  => PublicationStatusEnum::class,
             'is_attachable_to_course' => 'boolean',
             'published_at'            => 'datetime',
