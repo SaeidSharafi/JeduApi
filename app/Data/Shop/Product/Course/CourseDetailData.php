@@ -6,14 +6,13 @@ namespace App\Data\Shop\Product\Course;
 
 use App\Data\Shop\Product\Category\CategoryCardData;
 use App\Data\Shop\Product\ProductDeliveryOptionData;
+use App\Data\Shop\Product\ProductDeliveryOptionsBuilder;
 use App\Data\Shop\ProductPriceData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
 use App\Models\Product;
-use Carbon\CarbonImmutable;
 use Hekmatinasser\Verta\Verta;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\WithCast;
@@ -59,37 +58,7 @@ final class CourseDetailData extends Data
 
     public static function fromModel(Product $product, ProductPriceData $data): self
     {
-        $pdoData = null;
-        if ($product->productDeliveryOptions->isNotEmpty() && $data->prices !== null) {
-            $pdoData = $data->prices
-                ->filter(function ($pdoPrice) use ($product) {
-                    $pdo = $product->productDeliveryOptions->firstWhere('uuid', $pdoPrice->uuid);
-
-                    return $pdo !== null
-                        && $pdo->status === PublicationStatusEnum::PUBLISHED;
-                    // Note: Removed capacity check as enrolled_count property needs verification
-                })
-                ->map(function ($pdoPrice) use ($product) {
-                    $pdo           = $product->productDeliveryOptions->firstWhere('uuid', $pdoPrice->uuid);
-                    $isAvailable   = self::isAvailable($pdo->available_from, $pdo->available_to);
-                    $isPurchasable = $isAvailable && self::isAvailable($pdo->registration_start_date, $pdo->registration_end_date);
-
-                    return ProductDeliveryOptionData::from([
-                        'uuid'                    => $pdo->uuid,
-                        'sku'                     => $pdo->sku,
-                        'name'                    => $pdo->name,
-                        'price_data'              => $pdoPrice,
-                        'fulfillment_type'        => $pdo->fulfillment_type,
-                        'delivery_method'         => $pdo->delivery_method,
-                        'is_available'            => $isAvailable,
-                        'is_purchasable'          => $isPurchasable,
-                        'available_from'          => $pdo->available_from,
-                        'available_to'            => $pdo->available_to,
-                        'registration_start_date' => $pdo->registration_start_date,
-                        'registration_end_date'   => $pdo->registration_end_date,
-                    ]);
-                });
-        }
+        $pdoData = ProductDeliveryOptionsBuilder::build($product, $data);
 
         $courseDetailPriceData = new ProductPriceData(
             min_price: $data->min_price,
@@ -144,24 +113,5 @@ final class CourseDetailData extends Data
                 'media'            => $product->productable->getAllMedia(urlOnly: true),
             ]
         );
-    }
-
-    private static function isAvailable(
-        null|Carbon|CarbonImmutable $availableFrom,
-        null|Carbon|CarbonImmutable $availableTo
-    ): bool {
-        if ($availableFrom === null && $availableTo === null) {
-            return true;
-        }
-
-        if ($availableTo && $availableFrom === null) {
-            return now()->lessThanOrEqualTo($availableTo);
-        }
-
-        if ($availableFrom && $availableTo === null) {
-            return now()->greaterThanOrEqualTo($availableFrom);
-        }
-
-        return now()->between($availableFrom, $availableTo);
     }
 }
