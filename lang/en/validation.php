@@ -235,6 +235,9 @@ return [
     ],
 
     'attributes' => [
+        'teacher' => [
+            'title' => 'title',
+        ],
         'details' => [
             'venue'    => 'venue',
             'includes' => 'included items',

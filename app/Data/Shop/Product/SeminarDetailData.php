@@ -6,7 +6,6 @@ namespace App\Data\Shop\Product;
 
 use App\Data\Shop\Product\Category\CategoryCardData;
 use App\Data\Shop\ProductPriceData;
-use App\Data\Shop\Teacher\TeacherListData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
@@ -83,12 +82,7 @@ final class SeminarDetailData extends Data
             prices: null,
         );
 
-        $teachers = [];
-        foreach ($product->productDeliveryOptions as $option) {
-            foreach ($option->teachers as $teacher) {
-                $teachers[$teacher->getKey()] ??= TeacherListData::from($teacher);
-            }
-        }
+        $teachers = ProductTeachersBuilder::build($product, $pdoData->toArray());
 
         return self::factory()->withoutMagicalCreation()->from(
             [

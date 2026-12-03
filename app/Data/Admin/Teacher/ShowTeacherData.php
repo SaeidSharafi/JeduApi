@@ -20,6 +20,7 @@ final class ShowTeacherData extends Data
         public string $first_name,
         public string $last_name,
         public string $bio,
+        public ?string $title,
         public float $rate,
         public string $email,
         public string $phone,

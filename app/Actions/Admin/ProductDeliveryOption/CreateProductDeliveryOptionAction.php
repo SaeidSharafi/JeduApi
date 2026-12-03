@@ -64,7 +64,12 @@ final readonly class CreateProductDeliveryOptionAction
                     : $this->skuGenerator->generateBaseSku($data, $product));
             $pdo = $product->productDeliveryOptions()->create($pdoData)->fresh();
             if ($product->productable_type !== ProductableEnum::BUNDLE->value) {
-                $pdo->teachers()->attach($data->teachers);
+                $pdo->teachers()->attach(collect($data->teachers)
+                    ->values()
+                    ->mapWithKeys(fn (int $teacherId, int $sortOrder): array => [
+                        $teacherId => ['sort_order' => $sortOrder],
+                    ])
+                    ->all());
             }
             $this->composition->handle($pdo, $data->components);
 

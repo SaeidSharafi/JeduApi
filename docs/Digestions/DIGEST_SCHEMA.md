@@ -54,6 +54,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - first_name (VARCHAR)
   - last_name (VARCHAR)
   - bio (TEXT)
+  - title (VARCHAR(100), nullable)
   - rate (FLOAT, nullable)
   - email (VARCHAR, unique)
   - phone (VARCHAR, nullable)
@@ -265,6 +266,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 - Columns:
   - product_delivery_option_id (BIGINT) FK -> product_delivery_options(id) CASCADE
   - teacher_id (BIGINT) FK -> teachers(id) RESTRICT
+  - sort_order (INT, default 0)
 - Keys: PRIMARY(product_delivery_option_id, teacher_id)
 
 ### Table: `cart_items`

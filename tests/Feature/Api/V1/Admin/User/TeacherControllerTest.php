@@ -156,7 +156,8 @@ describe('TeacherController Test', function (): void {
         ]);
 
         $data = App\Models\Teacher::factory()->make([
-            'bio' => '<p>پاراگراف اول</p><p>پاراگراف دوم</p><script>alert(1)</script>',
+            'bio'   => '<p>پاراگراف اول</p><p>پاراگراف دوم</p><script>alert(1)</script>',
+            'title' => 'استاد ریاضی',
         ]);
         $data['media']      = ['avatar' => $this->avatar->id];
         $data['birth_date'] = verta($data->birth_date->toDateTime())->format('Y-m-d');
@@ -166,6 +167,7 @@ describe('TeacherController Test', function (): void {
         $this->assertDatabaseHas('teachers', [
             'email' => $data->email,
             'bio'   => 'پاراگراف اول<br />پاراگراف دوم',
+            'title' => 'استاد ریاضی',
         ]);
 
         $teacher  = App\Models\Teacher::query()->where('email', $data->email)->firstOrFail();
@@ -178,7 +180,8 @@ describe('TeacherController Test', function (): void {
 
         $this->getJson(route('api.v1.admin.teachers.show', ['teacher' => $teacher]))
             ->assertOk()
-            ->assertJsonPath('data.bio', 'خط اول<br />خط دوم <em>تأکید</em>');
+            ->assertJsonPath('data.bio', 'خط اول<br />خط دوم <em>تأکید</em>')
+            ->assertJsonPath('data.title', 'استاد ریاضی');
     });
 
     it('should remove teacher avatar if it\'s null', function (): void {

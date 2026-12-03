@@ -6,6 +6,7 @@ use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Models\Product;
 use App\Models\Seminar;
+use App\Models\Teacher;
 use Tests\Support\Traits\ProductTestTrait;
 
 describe('Seminar API', function (): void {
@@ -39,6 +40,20 @@ describe('Seminar API', function (): void {
         expect($responseData['outcomes'])->toBe($expected)
             ->and($responseData['outcomes_json'])->toBe($storedOutcomes);
     })->with('legacy seminar outcomes');
+
+    it('returns teachers on seminar detail responses', function (): void {
+        $product = Product::factory()->withDeliveryOptions(1)->withSeminar()->create();
+        $teacher = Teacher::factory()->create(['title' => 'مدرس ارشد']);
+        $option  = $product->productDeliveryOptions()->firstOrFail();
+        $option->teachers()->detach();
+        $option->teachers()->attach($teacher->id, ['sort_order' => 0]);
+
+        $this->getJson(route('api.v1.shop.seminars.show', ['product' => $product->slug]))
+            ->assertOk()
+            ->assertJsonPath('data.teachers.0.uuid', (string) $teacher->uuid)
+            ->assertJsonPath('data.teachers.0.title', 'مدرس ارشد')
+            ->assertJsonPath('data.teachers.0.delivery_options.0.uuid', (string) $option->uuid);
+    });
 
     it('get a specific seminar by slug', function (): void {
         $product = Product::factory()

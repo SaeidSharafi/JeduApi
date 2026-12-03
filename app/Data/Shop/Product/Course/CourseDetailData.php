@@ -7,6 +7,7 @@ namespace App\Data\Shop\Product\Course;
 use App\Data\Shop\Product\Category\CategoryCardData;
 use App\Data\Shop\Product\ProductDeliveryOptionData;
 use App\Data\Shop\Product\ProductDeliveryOptionsBuilder;
+use App\Data\Shop\Product\ProductTeachersBuilder;
 use App\Data\Shop\ProductPriceData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
@@ -58,6 +59,7 @@ final class CourseDetailData extends Data
         #[DataCollectionOf(ProductDeliveryOptionData::class)]
         public ?Collection $delivery_options = null,
         public array $media = [],
+        public array $teachers = [],
     ) {}
 
     public static function fromModel(Product $product, ProductPriceData $data): self
@@ -117,6 +119,7 @@ final class CourseDetailData extends Data
                 'status'           => $product->status,
                 'categories'       => $product->categories,
                 'delivery_options' => $pdoData,
+                'teachers'         => ProductTeachersBuilder::build($product, $pdoData->toArray()),
                 'media'            => $product->productable->getAllMedia(urlOnly: true),
             ]
         );
