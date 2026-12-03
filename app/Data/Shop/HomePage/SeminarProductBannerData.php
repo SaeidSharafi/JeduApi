@@ -61,7 +61,9 @@ final class SeminarProductBannerData extends Data
             end_date: data_get($product, 'details_json.end_date') ? verta(data_get($product,
                 'details_json.end_date'))->format('Y-m-d H:i:s') : null,
             location: data_get($product, 'details_json.location'),
-            registration_deadline: data_get($product, 'details_json.registration_deadline'),
+            registration_deadline: data_get($product, 'details_json.registration_deadline')
+                ? verta(data_get($product, 'details_json.registration_deadline'))->format('Y-m-d H:i:s')
+                : null,
             price_data: $priceData,
         );
     }

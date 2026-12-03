@@ -16,12 +16,10 @@ use Illuminate\Support\Carbon;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer;
+use Throwable;
 
 final class ProductDeliveryOptionData extends Data
 {
-    /**
-     * @param  array{starts_at: ?string, venue: ?string, capacity: ?int, access_duration_days: ?int, includes: array<int, string>}  $details
-     */
     public function __construct(
         public string $uuid,
         public string $sku,
@@ -46,7 +44,7 @@ final class ProductDeliveryOptionData extends Data
         public ?Verta $registration_end_date,
         public ?int $remaining_capacity,
         public ?DeliveryOptionUnavailableReasonEnum $unavailable_reason,
-        public array $details,
+        public DeliveryOptionDetailsData $details,
     ) {}
 
     public static function fromModel(ProductDeliveryOption $deliveryOption, ProductDeliveryOptionPriceData $priceData): self
@@ -101,10 +99,7 @@ final class ProductDeliveryOptionData extends Data
         return null;
     }
 
-    /**
-     * @return array{starts_at: ?string, venue: ?string, capacity: ?int, access_duration_days: ?int, includes: array<int, string>}
-     */
-    public static function details(ProductDeliveryOption $option): array
+    public static function details(ProductDeliveryOption $option): DeliveryOptionDetailsData
     {
         $storedStart = data_get($option->details_json, 'start_date');
         $eventStart  = $option->product?->event_start_at;
@@ -112,15 +107,24 @@ final class ProductDeliveryOptionData extends Data
         $venue       = data_get($option->details_json, 'venue');
         $includes    = data_get($option->details_json, 'includes');
 
-        return [
-            'starts_at' => is_string($storedStart) && $storedStart !== ''
-                ? Carbon::parse($storedStart)->format('Y-m-d')
-                : $eventStart?->format('Y-m-d'),
-            'venue'                => is_string($venue) && $venue !== '' ? $venue : (is_string($address) ? $address : null),
-            'capacity'             => $option->capacity,
-            'access_duration_days' => $option->access_days,
-            'includes'             => is_array($includes) ? array_values(array_filter($includes, 'is_string')) : [],
-        ];
+        $startsAt = null;
+        if (is_string($storedStart) && $storedStart !== '') {
+            try {
+                $startsAt = verta(Carbon::parse($storedStart));
+            } catch (Throwable) {
+                $startsAt = null;
+            }
+        } elseif ($eventStart !== null) {
+            $startsAt = verta($eventStart->toDateTime());
+        }
+
+        return new DeliveryOptionDetailsData(
+            starts_at: $startsAt,
+            venue: is_string($venue) && $venue !== '' ? $venue : (is_string($address) ? $address : null),
+            capacity: $option->capacity,
+            access_duration_days: $option->access_days,
+            includes: is_array($includes) ? array_values(array_filter($includes, 'is_string')) : [],
+        );
     }
 
     public static function isWithinAvailabilityWindow(null|Carbon|CarbonImmutable $availableFrom, null|Carbon|CarbonImmutable $availableTo): bool

@@ -225,3 +225,35 @@ describe('ProductDeliveryOptionData', function (): void {
             ->and($data->is_purchasable)->toBeFalse();
     });
 });
+
+it('returns the stored session start date as a Jalali date', function (): void {
+    $deliveryOption = new App\Models\ProductDeliveryOption([
+        'sku'              => 'SKU-JALALI',
+        'name'             => 'Jalali option',
+        'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::DIGITAL,
+        'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER,
+        'details_json'     => ['start_date' => '2026-01-20'],
+    ]);
+    $deliveryOption->uuid = '123e4567-e89b-12d3-a456-426614174009';
+
+    $priceData = new App\Data\Shop\ProductDeliveryOptionPriceData(
+        current_price: 100,
+        original_price: 100,
+        pre_payment_price: null,
+        featured_price: null,
+        discount_amount: 0,
+        has_pre_payment_price: false,
+        has_featured_price: false,
+        has_discount: false,
+        discount_type: 'promotion',
+        discount_percentage: 0.0,
+        range: ['min' => 100, 'max' => 100],
+        uuid: $deliveryOption->uuid,
+    );
+
+    $data     = App\Data\Shop\Product\ProductDeliveryOptionData::fromModel($deliveryOption, $priceData);
+    $expected = Hekmatinasser\Verta\Verta::instance('2026-01-20')->format('Y-m-d');
+
+    expect($data->details->toArray()['starts_at'])->toBe($expected)
+        ->and($expected)->toContain('1404');
+});

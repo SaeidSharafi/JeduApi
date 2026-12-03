@@ -119,8 +119,8 @@ it('composes option details and falls back to the in-person address', function (
 
     $payload = ProductDeliveryOptionsBuilder::build($product, $priceData, useModelFactory: true)->first();
 
-    expect($payload->details)->toBe([
-        'starts_at'            => '2026-12-20',
+    expect($payload->details->toArray())->toBe([
+        'starts_at'            => Hekmatinasser\Verta\Verta::instance('2026-12-20')->format('Y-m-d'),
         'venue'                => 'Main hall, 3rd floor',
         'capacity'             => 18,
         'access_duration_days' => 42,
@@ -130,11 +130,13 @@ it('composes option details and falls back to the in-person address', function (
     $option->update(['details_json' => array_merge($option->details_json, ['venue' => 'Studio A'])]);
     $explicitVenuePayload = ProductDeliveryOptionsBuilder::build($product, $priceData, useModelFactory: true)->first();
 
-    expect($explicitVenuePayload->details['venue'])->toBe('Studio A')
-        ->and($explicitVenuePayload->details['starts_at'])->toBe('2026-12-20');
+    expect($explicitVenuePayload->details->venue)->toBe('Studio A')
+        ->and($explicitVenuePayload->details->toArray()['starts_at'])
+        ->toBe(Hekmatinasser\Verta\Verta::instance('2026-12-20')->format('Y-m-d'));
 
     $option->update(['details_json' => ['address' => 'Main hall, 3rd floor']]);
     $eventDateFallback = ProductDeliveryOptionsBuilder::build($product, $priceData, useModelFactory: true)->first();
 
-    expect($eventDateFallback->details['starts_at'])->toBe('2026-12-25');
+    expect($eventDateFallback->details->toArray()['starts_at'])
+        ->toBe(Hekmatinasser\Verta\Verta::instance('2026-12-25')->format('Y-m-d'));
 });
