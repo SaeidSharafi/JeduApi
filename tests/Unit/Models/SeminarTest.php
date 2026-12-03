@@ -17,6 +17,8 @@ test('to array', function (): void {
             'subtitle'                 => $seminar->subtitle,
             'curriculum_summary_text'  => $seminar->curriculum_summary_text,
             'outcomes_json'            => $seminar->outcomes_json,
+            'outcomes'                 => $seminar->outcomes,
+            'curriculum'               => $seminar->curriculum,
             'target_audience'          => $seminar->target_audience,
             'prerequisites'            => $seminar->prerequisites,
             'promo_video_external_url' => $seminar->promo_video_external_url,

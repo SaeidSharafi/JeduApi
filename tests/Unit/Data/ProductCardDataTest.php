@@ -95,7 +95,7 @@ describe('ProductCardData', function (): void {
             ->and($productCardData->teachers[0]->avatar_url)->toBe('http://example.com/avatar.jpg')
             ->and($productCardData->teachers[0]->rate)->toBe(4.5)
             ->and(isset($productCardData->teachers[0]->id))->toBeFalse()
-            ->and(isset($productCardData->teachers[0]->bio))->toBeFalse()
+            ->and($productCardData->teachers[0]->bio)->toBe('Experienced teacher in various subjects.')
             ->and(isset($productCardData->teachers[0]->dummy_column))->toBeFalse()
             ->and($productCardData->reviews_count)->toBe(10)
             ->and($productCardData->average_rating)->toBe(4.5)

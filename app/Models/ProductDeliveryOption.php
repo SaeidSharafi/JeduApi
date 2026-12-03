@@ -59,6 +59,12 @@ final class ProductDeliveryOption extends Model
             'bundle_review_reasons',
         ];
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'sort_order'     => 0,
+        'is_recommended' => false,
+    ];
+
     protected $with
         = [
             'productDeliveryOptionDiscountPrice',

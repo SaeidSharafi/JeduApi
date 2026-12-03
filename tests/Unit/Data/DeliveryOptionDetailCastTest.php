@@ -101,6 +101,8 @@ it('return LiveSessionNiliroomDetailsData if delivery_method is LIVE_SESSION_NIL
             'start_date'      => null,
             'schedule_days'   => null,
             'duration'        => null,
+            'venue'           => null,
+            'includes'        => null,
         ]));
 });
 
@@ -125,6 +127,8 @@ it('return LiveSessionSkyroomDetailsData if delivery_method is LIVE_SESSION_SKYR
             'start_date'               => null,
             'schedule_days'            => null,
             'duration'                 => null,
+            'venue'                    => null,
+            'includes'                 => null,
         ]);
 });
 
@@ -146,5 +150,7 @@ it('return VideoPlatformSpotplayerDetailsData if delivery_method is VIDEO_PLATFO
             'start_date'            => null,
             'schedule_days'         => null,
             'duration'              => null,
+            'venue'                 => null,
+            'includes'              => null,
         ]);
 });
