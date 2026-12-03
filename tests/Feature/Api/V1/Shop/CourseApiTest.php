@@ -168,6 +168,43 @@ describe('Course API', function (): void {
             ->toBe([1000000, 3000000]);
     });
 
+    it('returns ordered deduplicated teachers with their published delivery options', function (): void {
+        $product = Product::factory()->withDeliveryOptions(2)->withCourse()->create();
+        $options = $product->productDeliveryOptions()->orderBy('id')->get();
+        foreach ($options as $option) {
+            $option->teachers()->detach();
+        }
+        $first  = Teacher::factory()->create(['title' => 'Lead', 'bio' => 'Bio']);
+        $second = Teacher::factory()->create();
+        $options[0]->teachers()->attach($second->id, ['sort_order' => 3]);
+        $options[0]->teachers()->attach($first->id, ['sort_order' => 1]);
+        $options[1]->teachers()->attach($first->id, ['sort_order' => 2]);
+
+        $response = $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]));
+
+        $expectedOptionUuids = collect($response->json('data.delivery_options'))->pluck('uuid')->all();
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data.teachers')
+            ->assertJsonPath('data.teachers.0.uuid', (string) $first->uuid)
+            ->assertJsonPath('data.teachers.0.name', $first->first_name.' '.$first->last_name)
+            ->assertJsonPath('data.teachers.0.title', 'Lead')
+            ->assertJsonPath('data.teachers.0.bio', 'Bio')
+            ->assertJsonPath('data.teachers.0.rating', $first->rate)
+            ->assertJsonPath('data.teachers.0.delivery_options.0.uuid', $expectedOptionUuids[0])
+            ->assertJsonPath('data.teachers.0.delivery_options.1.uuid', $expectedOptionUuids[1])
+            ->assertJsonPath('data.teachers.1.uuid', (string) $second->uuid);
+    });
+
+    it('returns an empty teachers array when a product has no teachers', function (): void {
+        $product = Product::factory()->withDeliveryOptions(1)->withCourse()->create();
+        $product->productDeliveryOptions->each(fn ($option) => $option->teachers()->detach());
+
+        $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]))
+            ->assertOk()
+            ->assertJsonPath('data.teachers', []);
+    });
+
     it('returns an empty curriculum for a legacy course without curriculum data', function (): void {
         $product = Product::factory()->withDeliveryOptions(1)->withCourse()->create();
 

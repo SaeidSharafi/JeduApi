@@ -56,6 +56,7 @@ final class DigitalAssetDetailData extends Data
         public ?string $file_size = null,
         public ?int $size_bytes = null,
         public array $preview_media = [],
+        public array $teachers = [],
     ) {}
 
     public static function fromModel(Product $product, ProductPriceData $data): self
@@ -102,6 +103,7 @@ final class DigitalAssetDetailData extends Data
                 'status'               => $product->status,
                 'categories'           => $product->categories,
                 'delivery_options'     => $pdoData,
+                'teachers'             => ProductTeachersBuilder::build($product, $pdoData->toArray()),
                 'media'                => $product->productable->getAllMedia(urlOnly: true),
                 'preview_media'        => $product->productable->getAllMedia(
                     urlOnly: true,
