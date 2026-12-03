@@ -12,32 +12,34 @@ use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use Illuminate\Support\Carbon;
 
-it('orders available options then sort order, displayed price, and uuid', function (): void {
+it('orders buyable options first then sort order, displayed price, and uuid', function (): void {
+    Carbon::setTestNow('2026-12-03 12:00:00');
     $product = Product::factory()->create();
 
-    $makeOption = function (string $uuid, int $order, bool $available, int $price) use ($product): ProductDeliveryOption {
-        $option = ProductDeliveryOption::factory()->create([
-            'product_id'     => $product->id,
-            'status'         => PublicationStatusEnum::PUBLISHED,
-            'available_from' => $available ? null : now()->addDay(),
-            'sort_order'     => $order,
-        ]);
+    $makeOption = function (string $uuid, int $order, array $attributes = []) use ($product): ProductDeliveryOption {
+        $option = ProductDeliveryOption::factory()->create(array_merge([
+            'product_id' => $product->id,
+            'status'     => PublicationStatusEnum::PUBLISHED,
+            'sort_order' => $order,
+        ], $attributes));
         $option->forceFill(['uuid' => $uuid])->saveQuietly();
 
         return $option;
     };
 
-    $unavailable        = $makeOption('00000000-0000-7000-8000-000000000001', 0, false, 1);
-    $priceHighUuidEarly = $makeOption('00000000-0000-7000-8000-000000000004', 1, true, 500);
-    $priceLow           = $makeOption('00000000-0000-7000-8000-000000000003', 1, true, 100);
-    $priceTieUuidEarly  = $makeOption('00000000-0000-7000-8000-000000000002', 1, true, 100);
+    $full = $makeOption('00000000-0000-7000-8000-000000000005', 0, [
+        'capacity' => 1, 'enrolled_count' => 1, 'reserved_count' => 0,
+    ]);
+    $closed = $makeOption('00000000-0000-7000-8000-000000000006', 0, [
+        'registration_end_date' => now()->subDay(),
+    ]);
+    $priceHighUuidEarly = $makeOption('00000000-0000-7000-8000-000000000004', 1);
+    $priceLow           = $makeOption('00000000-0000-7000-8000-000000000003', 1);
+    $priceTieUuidEarly  = $makeOption('00000000-0000-7000-8000-000000000002', 1);
     $priceTieUuidEarly->update(['short_label' => 'Quick pick', 'is_recommended' => true]);
 
     $pricesByUuid = collect([
-        [$unavailable, 1],
-        [$priceHighUuidEarly, 500],
-        [$priceLow, 100],
-        [$priceTieUuidEarly, 100],
+        [$full, 1], [$closed, 2], [$priceHighUuidEarly, 500], [$priceLow, 100], [$priceTieUuidEarly, 100],
     ])->map(fn (array $row): ProductDeliveryOptionPriceData => ProductDeliveryOptionPriceData::make(
         currentPrice: $row[1], originalPrice: $row[1], uuid: $row[0]->uuid,
     ));
@@ -50,7 +52,8 @@ it('orders available options then sort order, displayed price, and uuid', functi
         '00000000-0000-7000-8000-000000000002',
         '00000000-0000-7000-8000-000000000003',
         '00000000-0000-7000-8000-000000000004',
-        '00000000-0000-7000-8000-000000000001',
+        '00000000-0000-7000-8000-000000000005',
+        '00000000-0000-7000-8000-000000000006',
     ])->and($options->first()->short_label)->toBe('Quick pick')
         ->and($options->first()->is_recommended)->toBeTrue();
 });
@@ -98,7 +101,7 @@ it('reports remaining capacity and the derived unavailable reason', function ():
 });
 
 it('composes option details and falls back to the in-person address', function (): void {
-    $product = Product::factory()->create();
+    $product = Product::factory()->create(['event_start_at' => '2026-12-25 09:00:00']);
     $option  = ProductDeliveryOption::factory()->create([
         'product_id'       => $product->id,
         'sort_order'       => 0,
@@ -127,5 +130,11 @@ it('composes option details and falls back to the in-person address', function (
     $option->update(['details_json' => array_merge($option->details_json, ['venue' => 'Studio A'])]);
     $explicitVenuePayload = ProductDeliveryOptionsBuilder::build($product, $priceData, useModelFactory: true)->first();
 
-    expect($explicitVenuePayload->details['venue'])->toBe('Studio A');
+    expect($explicitVenuePayload->details['venue'])->toBe('Studio A')
+        ->and($explicitVenuePayload->details['starts_at'])->toBe('2026-12-20');
+
+    $option->update(['details_json' => ['address' => 'Main hall, 3rd floor']]);
+    $eventDateFallback = ProductDeliveryOptionsBuilder::build($product, $priceData, useModelFactory: true)->first();
+
+    expect($eventDateFallback->details['starts_at'])->toBe('2026-12-25');
 });

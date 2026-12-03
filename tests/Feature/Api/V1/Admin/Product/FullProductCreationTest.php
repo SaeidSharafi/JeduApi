@@ -42,6 +42,83 @@ beforeEach(function (): void {
         ->upload();
 });
 
+it('creates and updates curriculum through each admin product endpoint', function (): void {
+    $this->admin_user();
+    $category = Category::factory()->create();
+    $types    = [
+        ProductableEnum::COURSE,
+        ProductableEnum::SEMINAR,
+        ProductableEnum::DIGITAL_ASSET,
+    ];
+
+    foreach ($types as $type) {
+        $slug                  = 'curriculum-'.mb_strtolower($type->value).'-'.Illuminate\Support\Str::uuid();
+        $payload               = createProdutable($type);
+        $payload['slug']       = $slug;
+        $payload['categories'] = [$category->id];
+        $payload['curriculum'] = [['title' => 'Chapter', 'lessons' => [['title' => 'Lesson', 'duration_minutes' => 60, 'is_preview' => true]]]];
+        $payload['media']      = ['gallery' => [], 'thumbnail' => [], 'cover' => [$this->cover->id], 'certificate' => []];
+        if ($type !== ProductableEnum::DIGITAL_ASSET) {
+            $payload['digital_assets'] = [];
+        }
+        if ($type === ProductableEnum::COURSE) {
+            $payload['prerequisites'] = '<p>Basic knowledge</p>';
+        }
+        if ($type === ProductableEnum::DIGITAL_ASSET) {
+            $payload['attachments'] = ['main' => $this->pdf->id];
+        }
+
+        $createRoute = match ($type) {
+            ProductableEnum::COURSE        => 'api.v1.admin.courses.store',
+            ProductableEnum::SEMINAR       => 'api.v1.admin.seminars.store',
+            ProductableEnum::DIGITAL_ASSET => 'api.v1.admin.digital-assets.store',
+        };
+        $updateRoute = match ($type) {
+            ProductableEnum::COURSE        => 'api.v1.admin.courses.update',
+            ProductableEnum::SEMINAR       => 'api.v1.admin.seminars.update',
+            ProductableEnum::DIGITAL_ASSET => 'api.v1.admin.digital-assets.update',
+        };
+        $table = match ($type) {
+            ProductableEnum::COURSE        => 'courses',
+            ProductableEnum::SEMINAR       => 'seminars',
+            ProductableEnum::DIGITAL_ASSET => 'digital_assets',
+        };
+
+        $this->postJson(route($createRoute), $payload)->assertCreated();
+        $id = Illuminate\Support\Facades\DB::table($table)->where('slug', $slug)->value('id');
+        expect($id)->not->toBeNull();
+        $this->putJson(route($updateRoute, $id), $payload)->assertOk();
+        $saved = Illuminate\Support\Facades\DB::table($table)->where('id', $id)->first();
+        expect(json_decode($saved->curriculum, true))->toEqual($payload['curriculum']);
+        if ($type === ProductableEnum::COURSE) {
+            expect($saved->prerequisites)->toBe('<p>Basic knowledge</p>');
+        }
+    }
+});
+
+it('rejects curriculum values beyond the chapter lesson title and duration caps', function (): void {
+    $this->admin_user();
+    $category               = Category::factory()->create();
+    $base                   = createProdutable(ProductableEnum::COURSE);
+    $base['categories']     = [$category->id];
+    $base['digital_assets'] = [];
+    $base['media']          = ['gallery' => [], 'thumbnail' => [], 'cover' => [$this->cover->id], 'certificate' => []];
+
+    $invalidCurricula = [
+        [array_fill(0, 31, ['title' => 'Chapter', 'lessons' => [['title' => 'Lesson']]]), 'curriculum'],
+        [[['title' => 'Chapter', 'lessons' => array_fill(0, 61, ['title' => 'Lesson'])]], 'curriculum.0.lessons'],
+        [[['title' => str_repeat('T', 151), 'lessons' => [['title' => 'Lesson']]]], 'curriculum.0.title'],
+        [[['title' => 'Chapter', 'lessons' => [['title' => str_repeat('T', 151)]]]], 'curriculum.0.lessons.0.title'],
+        [[['title' => 'Chapter', 'lessons' => [['title' => 'Lesson', 'duration_minutes' => 0]]]], 'curriculum.0.lessons.0.duration_minutes'],
+        [[['title' => 'Chapter', 'lessons' => [['title' => 'Lesson', 'duration_minutes' => 1441]]]], 'curriculum.0.lessons.0.duration_minutes'],
+    ];
+
+    foreach ($invalidCurricula as [$curriculum, $errorKey]) {
+        $payload = [...$base, 'slug' => 'invalid-curriculum-'.Illuminate\Support\Str::uuid(), 'curriculum' => $curriculum];
+        $this->postJson(route('api.v1.admin.courses.store'), $payload)->assertUnprocessable()->assertJsonValidationErrors([$errorKey]);
+    }
+});
+
 test('product createion with all combinations',
     function (ProductableEnum $productableType, string $fulfillmentTypeEnum, string $deliveryType, array $data): void {
         $this->admin_user();
