@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Teacher;
 
+use App\Contracts\Cache\CacheStore;
 use App\Data\Admin\Teacher\CreateTeacherData;
+use App\Enums\System\CacheTag;
 use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
 use App\Models\Teacher;
@@ -13,6 +15,8 @@ use Plank\Mediable\Media;
 
 final readonly class UpdateTeacherAction
 {
+    public function __construct(private CacheStore $cache) {}
+
     /**
      * Execute the action.
      */
@@ -32,6 +36,7 @@ final readonly class UpdateTeacherAction
 
         });
 
+        $this->cache->invalidate(CacheTag::Catalog);
         StorefrontCacheInvalidated::dispatch(...StorefrontTag::catalogWith(StorefrontTag::HomeBlocks));
     }
 }

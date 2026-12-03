@@ -19,6 +19,7 @@ use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 
 final class CreateDigitalAssetData extends Data
 {
@@ -48,7 +49,9 @@ final class CreateDigitalAssetData extends Data
         public ?int $duration_seconds,
         public array $categories,
         public array $attachments,
+        public ?array $curriculum = null,
         public array $media = [],
+        public array|null|Optional $outcomes = new Optional(),
     ) {}
 
     public static function prepareForPipeline(array $properties): array
@@ -96,27 +99,36 @@ final class CreateDigitalAssetData extends Data
                 'difficulty_level'        => [
                     'required', Rule::enum(CourseDifficultyLevelEnum::class),
                 ],
-                'status'              => ['required', Rule::enum(PublicationStatusEnum::class)],
-                'created_by'          => ['nullable', 'integer', 'exists:staff,id'],
-                'keywords'            => ['nullable', 'string', 'max:255'],
-                'published_at'        => ['bail', 'nullable', new ValidNormalizedJalaliDateRule, 'date_format:Y-m-d H:i:s'],
-                'page_count'          => ['nullable', 'integer', 'min:0'],
-                'duration_seconds'    => ['nullable', 'integer', 'min:0'],
-                'faq'                 => ['nullable', 'array'],
-                'faq.*.question'      => ['required', 'string', 'max:255'],
-                'faq.*.answer'        => ['required', 'string'],
-                'categories'          => ['required', 'array'],
-                'categories.*'        => ['required', 'integer', 'exists:categories,id'],
-                'attachments'         => ['array'],
-                'attachments.main'    => ['required', 'integer', Rule::exists('media', 'id')->whereIn('disk', $privateDisks)],
-                'attachments.preview' => ['nullable', 'integer', 'exists:media,id'],
-                'media'               => ['required', 'array'],
-                'media.gallery'       => ['nullable', 'array'],
-                'media.cover'         => ['required', 'array'],
-                'media.video'         => ['nullable', 'array'],
-                'media.cover.*'       => ['required', 'integer', 'exists:media,id'],
-                'media.gallery.*'     => ['nullable', 'integer', 'exists:media,id'],
-                'media.video.*'       => ['nullable', 'integer', 'exists:media,id'],
+                'status'                                  => ['required', Rule::enum(PublicationStatusEnum::class)],
+                'created_by'                              => ['nullable', 'integer', 'exists:staff,id'],
+                'keywords'                                => ['nullable', 'string', 'max:255'],
+                'published_at'                            => ['bail', 'nullable', new ValidNormalizedJalaliDateRule, 'date_format:Y-m-d H:i:s'],
+                'page_count'                              => ['nullable', 'integer', 'min:0'],
+                'duration_seconds'                        => ['nullable', 'integer', 'min:0'],
+                'faq'                                     => ['nullable', 'array'],
+                'curriculum'                              => ['nullable', 'array', 'max:30'],
+                'curriculum.*'                            => ['required', 'array:title,lessons'],
+                'curriculum.*.title'                      => ['required', 'string', 'max:150'],
+                'curriculum.*.lessons'                    => ['required', 'array', 'max:60'],
+                'curriculum.*.lessons.*'                  => ['required', 'array:title,duration_minutes,is_preview'],
+                'curriculum.*.lessons.*.title'            => ['required', 'string', 'max:150'],
+                'curriculum.*.lessons.*.duration_minutes' => ['sometimes', 'nullable', 'integer', 'between:1,1440'],
+                'curriculum.*.lessons.*.is_preview'       => ['sometimes', 'boolean'],
+                'outcomes'                                => ['sometimes', 'nullable', 'array', 'list'],
+                'faq.*.question'                          => ['required', 'string', 'max:255'],
+                'faq.*.answer'                            => ['required', 'string'],
+                'categories'                              => ['required', 'array'],
+                'categories.*'                            => ['required', 'integer', 'exists:categories,id'],
+                'attachments'                             => ['array'],
+                'attachments.main'                        => ['required', 'integer', Rule::exists('media', 'id')->whereIn('disk', $privateDisks)],
+                'attachments.preview'                     => ['nullable', 'integer', 'exists:media,id'],
+                'media'                                   => ['required', 'array'],
+                'media.gallery'                           => ['nullable', 'array'],
+                'media.cover'                             => ['required', 'array'],
+                'media.video'                             => ['nullable', 'array'],
+                'media.cover.*'                           => ['required', 'integer', 'exists:media,id'],
+                'media.gallery.*'                         => ['nullable', 'integer', 'exists:media,id'],
+                'media.video.*'                           => ['nullable', 'integer', 'exists:media,id'],
             ],
             self::metaTagValidationRules()
         );
@@ -131,6 +143,7 @@ final class CreateDigitalAssetData extends Data
     {
         return [
             'short_name'              => __('validation.attributes.digital_asset.short_name'),
+            'curriculum'              => __('validation.attributes.digital_asset.curriculum'),
             'full_name'               => __('validation.attributes.digital_asset.full_name'),
             'version'                 => __('validation.attributes.digital_asset.version'),
             'is_attachable_to_course' => __('validation.attributes.digital_asset.is_attachable_to_course'),
@@ -211,12 +224,22 @@ final class CreateDigitalAssetData extends Data
                 'description' => 'The date and time when the digital asset was published.',
                 'example'     => '1403-10-01 12:00:00',
             ],
-            'faq' => [
+            'curriculum'                              => ['description' => 'Ordered chapters and lessons.', 'example' => [['title' => 'Chapter', 'lessons' => [['title' => 'Lesson']]]]],
+            'curriculum.*.title'                      => ['description' => 'Chapter title, up to 150 characters.'],
+            'curriculum.*.lessons'                    => ['description' => 'Up to 60 lessons in order.'],
+            'curriculum.*.lessons.*.title'            => ['description' => 'Lesson title, up to 150 characters.'],
+            'curriculum.*.lessons.*.duration_minutes' => ['description' => 'Optional lesson duration from 1 to 1440 minutes.'],
+            'curriculum.*.lessons.*.is_preview'       => ['description' => 'Optional preview flag.'],
+            'faq'                                     => [
                 'description' => 'Frequently Asked Questions for the course',
                 'example'     => [
                     ['question' => 'What is the course about?', 'answer' => 'This course covers...'],
                     ['question' => 'Who is the instructor?', 'answer' => 'The instructor is...'],
                 ],
+            ],
+            'outcomes' => [
+                'description' => 'Learning outcomes as an ordered list of strings.',
+                'example'     => ['Learn a concept', 'Apply it'],
             ],
             'faq.*.question' => [
                 'description' => 'Question in the FAQ',

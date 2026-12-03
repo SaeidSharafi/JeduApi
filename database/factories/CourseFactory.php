@@ -27,20 +27,24 @@ final class CourseFactory extends Factory
     public function definition(): array
     {
         return [
-            'slug'                    => $this->faker->unique()->slug(),
-            'full_name'               => $this->faker->persianWords(3, true),
-            'short_name'              => $this->faker->persianWord(),
-            'description'             => $this->faker->persianParagraph(),
-            'duration'                => random_int(1, 100),
-            'difficulty_level'        => $this->faker->randomElement(CourseDifficultyLevelEnum::getAllValues()),
-            'thumbnail_url'           => 'https://placehold.co/300x200.png?text='.urlencode($this->faker->persianWord()),
-            'career_prospects_text'   => $this->faker->persianParagraph(),
-            'curriculum_summary_text' => $this->faker->persianWords(5, true),
-            'outcomes_json'           => [
-                'outcome1' => $this->faker->persianSentences(5),
-                'outcome2' => $this->faker->persianSentences(5),
-            ],
-            'default_teacher_info' => $this->faker->persianWords(5, true),
+            'slug'                  => $this->faker->unique()->slug(),
+            'full_name'             => $this->faker->persianWords(3, true),
+            'short_name'            => $this->faker->persianWord(),
+            'description'           => $this->faker->persianParagraph(),
+            'duration'              => random_int(1, 100),
+            'difficulty_level'      => $this->faker->randomElement(CourseDifficultyLevelEnum::getAllValues()),
+            'thumbnail_url'         => 'https://placehold.co/300x200.png?text='.urlencode($this->faker->persianWord()),
+            'career_prospects_text' => $this->faker->persianParagraph(),
+            'curriculum'            => [[
+                'title'   => $this->faker->persianWords(3, true),
+                'lessons' => [[
+                    'title'            => $this->faker->persianWords(4, true),
+                    'duration_minutes' => $this->faker->numberBetween(10, 60),
+                    'is_preview'       => false,
+                ]],
+            ]],
+            'outcomes'             => $this->faker->persianSentences(3),
+            'prerequisites'        => '<p>'.$this->faker->persianSentence().'</p>',
             'provides_certificate' => $this->faker->boolean(),
             'faq'                  => [
                 ['question' => $this->faker->sentence(), 'answer' => $this->faker->paragraph()],

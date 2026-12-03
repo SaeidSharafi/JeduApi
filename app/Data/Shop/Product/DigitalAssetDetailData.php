@@ -6,6 +6,7 @@ namespace App\Data\Shop\Product;
 
 use App\Data\Shop\Product\Category\CategoryCardData;
 use App\Data\Shop\ProductPriceData;
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
@@ -27,6 +28,7 @@ final class DigitalAssetDetailData extends Data
         public ?string $excerpt,
         public ?ProductPriceData $price_data,
         public ?string $description,
+        public array $outcomes,
         public ?string $version,
         public ?int $page_count,
         public ?int $duration_seconds,
@@ -49,30 +51,18 @@ final class DigitalAssetDetailData extends Data
         public ?string $thumbnail_url = null,
         public ?int $reviews_count = null,
         public ?float $average_rating = null,
+        public array $curriculum = [],
         public ?string $file_type = null,
         public ?string $file_size = null,
         public ?int $size_bytes = null,
         public array $preview_media = [],
+        public array $teachers = [],
+        public ?VendorCardData $vendor = null,
     ) {}
 
     public static function fromModel(Product $product, ProductPriceData $data): self
     {
-        $pdoData = null;
-        if ($product->productDeliveryOptions->isNotEmpty() && $data->prices !== null) {
-            $pdoData = $data->prices
-                ->filter(function ($pdoPrice) use ($product) {
-                    $pdo = $product->productDeliveryOptions->firstWhere('uuid', $pdoPrice->uuid);
-
-                    return $pdo !== null
-                        && $pdo->status === PublicationStatusEnum::PUBLISHED;
-                    // Note: Removed capacity check as enrolled_count property needs verification
-                })
-                ->map(function ($pdoPrice) use ($product) {
-                    $pdo = $product->productDeliveryOptions->firstWhere('uuid', $pdoPrice->uuid);
-
-                    return ProductDeliveryOptionData::fromModel($pdo, $pdoPrice);
-                });
-        }
+        $pdoData = ProductDeliveryOptionsBuilder::build($product, $data, useModelFactory: true);
 
         $courseDetailPriceData = new ProductPriceData(
             min_price: $data->min_price,
@@ -93,15 +83,18 @@ final class DigitalAssetDetailData extends Data
         return self::factory()->withoutMagicalCreation()->from(
             [
                 'slug'                 => $product->slug,
+                'vendor'               => $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
                 'full_name'            => $product->name ?? $product->productable->full_name,
                 'short_name'           => $product->short_name,
                 'excerpt'              => $product->short_description,
                 'price_data'           => $courseDetailPriceData,
                 'description'          => $product->productable->description,
+                'outcomes'             => $product->productable->outcomes ?? [],
                 'version'              => $product->productable->version,
                 'page_count'           => $product->productable->page_count,
                 'duration_seconds'     => $product->productable->duration_seconds,
                 'difficulty_level'     => $product->productable->difficulty_level,
+                'curriculum'           => $product->productable->curriculum ?? [],
                 'keywords'             => $product->productable->keywords,
                 'provides_certificate' => $product->productable->provides_certificate,
                 'faq'                  => $product->productable->faq,
@@ -112,6 +105,7 @@ final class DigitalAssetDetailData extends Data
                 'status'               => $product->status,
                 'categories'           => $product->categories,
                 'delivery_options'     => $pdoData,
+                'teachers'             => ProductTeachersBuilder::build($product, $pdoData->toArray()),
                 'media'                => $product->productable->getAllMedia(urlOnly: true),
                 'preview_media'        => $product->productable->getAllMedia(
                     urlOnly: true,

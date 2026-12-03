@@ -82,7 +82,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Course (`app/Models/Course.php`)
 - **Purpose:** Educational course definitions and blueprints
-- **Key Fields:** `slug`, `thumbnail_url`, `full_name`, `short_name`, `description`, `duration`, `difficulty_level`, `career_prospects_text`, `curriculum_summary_text`, `outcomes_json`, `default_teacher_info`, `provides_certificate`, `faq`, `additional_info`, `properties`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
+- **Key Fields:** `slug`, `thumbnail_url`, `full_name`, `short_name`, `description`, `duration`, `difficulty_level`, `career_prospects_text`, structured `curriculum` (nullable JSON chapter/lesson array), `prerequisites` (nullable rich text), canonical nullable `outcomes` (list of strings), `provides_certificate`, `faq`, `additional_info`, `properties`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
 - **Relationships:** 
   - Polymorphic relationship as `productable` to Product
   - `hasMany(Review::class, 'reviewable_id')` - reviews (polymorphic)
@@ -94,17 +94,17 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Seminar (`app/Models/Seminar.php`)
 - **Purpose:** One-off educational events
-- **Key Fields:** `full_name`, `short_name`, `subtitle`, `slug`, `thumbnail_url`, `description`, `curriculum_summary_text`, `outcomes_json`, `target_audience`, `prerequisites`, `promo_video_external_url`, `estimated_duration_desc`, `difficulty_level`, `provides_certificate`, `faq`, `keywords`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
+- **Key Fields:** `full_name`, `short_name`, `subtitle`, `slug`, `thumbnail_url`, `description`, structured `curriculum` (nullable JSON chapter/lesson array), canonical nullable `outcomes` (list of strings), `target_audience`, `prerequisites`, `promo_video_external_url`, `estimated_duration_desc`, `difficulty_level`, `provides_certificate`, `faq`, `keywords`, review aggregates (`review_count`, `average_rating`), `meta_title`, `meta_description`, `meta_keywords`, `status`
 - **Relationships:** 
   - Polymorphic relationship as `productable` to Product
   - `hasMany(Review::class, 'reviewable_id')` - reviews (polymorphic)
   - `morphToMany(BlogPost::class, 'productable', 'blog_post_productables')` - blogPosts
 - **Traits:** Combines `HasAssets`, `HasAuditor`, `HasCategories`, `HasMedia`, `HasReview`, `IsProductable`, and `Mediable` to manage attached resources, audit data, categories, and review aggregates
-- **Special Features:** Curriculum structure uses `curriculum_summary_text` (text summary) and `outcomes_json` (structured learning outcomes array); difficulty level aligns with `CourseDifficultyLevelEnum` for catalog-wide filtering
+- **Special Features:** Curriculum structure uses canonical `curriculum` (chapters with lessons) and `outcomes` (list of strings); difficulty level aligns with `CourseDifficultyLevelEnum` for catalog-wide filtering
 
 ### DigitalAsset (`app/Models/DigitalAsset.php`)
 - **Purpose:** Standalone digital products (PDFs, videos, etc.)
-- **Key Fields:** `short_name`, `full_name`, `slug`, `thumbnail_url`, `description`, `version`, `page_count`, `duration_seconds`, `is_attachable_to_course`, `difficulty_level`, `provides_certificate`, `faq`, review aggregates (`review_count`, `average_rating`), `keywords`, `meta_title`, `meta_description`, `meta_keywords`, `published_at`, `status`
+- **Key Fields:** `short_name`, `full_name`, `slug`, `thumbnail_url`, `description`, `version`, `page_count`, `duration_seconds`, `is_attachable_to_course`, `difficulty_level`, structured `curriculum` (nullable JSON chapter/lesson array), `provides_certificate`, `faq`, review aggregates (`review_count`, `average_rating`), `keywords`, `meta_title`, `meta_description`, `meta_keywords`, `published_at`, canonical nullable `outcomes` (list of strings, no legacy outcomes column), `status`
 - **Relationships:** 
   - Polymorphic relationship as `productable` to Product
   - `morphToMany(Category::class, 'categorizable', 'categorizables')` - categories
@@ -114,7 +114,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### ProductDeliveryOption (`app/Models/ProductDeliveryOption.php`)
 - **Purpose:** Specific purchase/delivery methods per product with pricing
-- **Key Fields:** `uuid` (UUID v7 auto-generated), `sku` (optional, auto-generated if not provided), `name`, `price`, `capacity`, `enrolled_count`, `reserved_count`, `status`, `fulfillment_type`, `delivery_method`, `is_prepayment_available`, `prepayment_amount`, `is_featured`, `featured_price`, `featured_price_start_date`, `featured_price_end_date`, `registration_start_date`, `registration_end_date`, `available_from`, `available_to`, `access_days` (access duration from enrollment date), `survey_required`, nullable `survey_url`, `details_json`
+- **Key Fields:** `uuid` (UUID v7 auto-generated), `sku` (optional, auto-generated if not provided), `name`, nullable `short_label`, `sort_order` (integer, default 0), `is_recommended` (boolean, default false), `price`, `capacity`, `enrolled_count`, `reserved_count`, `status`, `fulfillment_type`, `delivery_method`, `is_prepayment_available`, `prepayment_amount`, `is_featured`, `featured_price`, `featured_price_start_date`, `featured_price_end_date`, `registration_start_date`, `registration_end_date`, `available_from`, `available_to`, `access_days` (access duration from enrollment date), `survey_required`, nullable `survey_url`, `details_json`
 - **Relationships:**
   - `belongsTo(Product::class)` - product
   - `hasMany(ProductDeliveryOptionDiscountPrice::class)` - discountPrices
@@ -279,11 +279,11 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Teacher (`app/Models/Teacher.php`)
 - **Purpose:** Instructor profiles with rich metadata and portfolio
-- **Key Fields:** `uuid` (UUID v7 auto-generated), `first_name`, `last_name`, `bio`, `avatar_url`, `rate`, `email`, `phone`, `gender`, `social_links` (JSON)
-- **Relationships:** 
-  - `belongsToMany(ProductDeliveryOption::class)` - productDeliveryOptions (pivot: product_delivery_option_teacher)
+- **Key Fields:** `uuid` (UUID v7 auto-generated), `first_name`, `last_name`, `title` (nullable, max 100 characters), `bio`, `avatar_url`, `rate`, `email`, `phone`, `gender`, `social_links` (JSON)
+- **Relationships:**
+  - `belongsToMany(ProductDeliveryOption::class)` - productDeliveryOptions (pivot: product_delivery_option_teacher; includes integer `sort_order`, default 0)
   - `belongsTo(User::class)` - user
-- **Special Features:** UUID auto-generation on create via boot method, avatar support for profile images, structured social media links in JSON format, rate field for pricing/expertise level, enum-backed gender casting
+- **Special Features:** UUID auto-generation on create via boot method, avatar support for profile images, structured social media links in JSON format, float rate cast, enum-backed gender casting.
 
 ### Vendor (`app/Models/Vendor.php`)
 - **Purpose:** Internal departments/external entities

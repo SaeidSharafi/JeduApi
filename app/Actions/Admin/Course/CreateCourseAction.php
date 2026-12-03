@@ -12,6 +12,7 @@ use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
 use App\Models\Course;
 use Illuminate\Support\Facades\DB;
+use Spatie\LaravelData\Optional;
 
 final readonly class CreateCourseAction
 {
@@ -30,7 +31,10 @@ final readonly class CreateCourseAction
             $categoriesToAttach  = $data->categories;
             $digitalAssetsAttach = $data->digital_assets;
 
-            $valdiatedData                  = $data->except('media', 'categories', 'digital_assets')->all();
+            $valdiatedData             = $data->except('media', 'categories', 'digital_assets')->all();
+            $valdiatedData['outcomes'] = $data->outcomes instanceof Optional
+                ? []
+                : $data->outcomes;
             $valdiatedData['thumbnail_url'] = $this->thumbnailUrlAction->handle($mediaToAttach);
 
             $course = Course::query()->create($valdiatedData);

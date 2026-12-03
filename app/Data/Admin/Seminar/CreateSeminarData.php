@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 
 final class CreateSeminarData extends Data
 {
@@ -34,9 +35,6 @@ final class CreateSeminarData extends Data
         #[WithCast(SanitizeRichText::class, RichTextLevelEnum::COMPACT)]
         public string $description,
         #[WithCast(SanitizeRichText::class, RichTextLevelEnum::COMPACT)]
-        public ?string $curriculum_summary_text,
-        public ?array $outcomes_json,
-        #[WithCast(SanitizeRichText::class, RichTextLevelEnum::COMPACT)]
         public ?string $target_audience,
         #[WithCast(SanitizeRichText::class, RichTextLevelEnum::COMPACT)]
         public ?string $prerequisites,
@@ -50,7 +48,9 @@ final class CreateSeminarData extends Data
         public ?string $meta_keywords,
         public array $categories,
         public array $digital_assets,
+        public ?array $curriculum = null,
         public array $media = [],
+        public array|null|Optional $outcomes = new Optional(),
     ) {}
 
     public static function rules(): array
@@ -73,12 +73,20 @@ final class CreateSeminarData extends Data
                     return $query;
                 }),
             ],
-            'status'                   => ['required', Rule::enum(PublicationStatusEnum::class)],
-            'difficulty_level'         => ['required', Rule::enum(CourseDifficultyLevelEnum::class)],
-            'provides_certificate'     => ['required', 'boolean'],
-            'description'              => ['required', 'string'],
-            'curriculum_summary_text'  => ['nullable', 'string'],
-            'outcomes_json'            => ['required', 'array'],
+            'status'                                  => ['required', Rule::enum(PublicationStatusEnum::class)],
+            'difficulty_level'                        => ['required', Rule::enum(CourseDifficultyLevelEnum::class)],
+            'provides_certificate'                    => ['required', 'boolean'],
+            'description'                             => ['required', 'string'],
+            'curriculum'                              => ['nullable', 'array', 'max:30'],
+            'curriculum.*'                            => ['required', 'array:title,lessons'],
+            'curriculum.*.title'                      => ['required', 'string', 'max:150'],
+            'curriculum.*.lessons'                    => ['required', 'array', 'max:60'],
+            'curriculum.*.lessons.*'                  => ['required', 'array:title,duration_minutes,is_preview'],
+            'curriculum.*.lessons.*.title'            => ['required', 'string', 'max:150'],
+            'curriculum.*.lessons.*.duration_minutes' => ['sometimes', 'nullable', 'integer', 'between:1,1440'],
+            'curriculum.*.lessons.*.is_preview'       => ['sometimes', 'boolean'],
+
+            'outcomes'                 => ['sometimes', 'nullable', 'array', 'list'],
             'target_audience'          => ['nullable', 'string'],
             'prerequisites'            => ['nullable', 'string'],
             'promo_video_external_url' => ['nullable', 'url'],
@@ -112,7 +120,7 @@ final class CreateSeminarData extends Data
         return [
             'difficulty_level'         => __('validation.attributes.seminar.difficulty_level'),
             'provides_certificate'     => __('validation.attributes.seminar.provides_certificate'),
-            'outcomes_json'            => __('validation.attributes.seminar.outcomes_json'),
+            'curriculum'               => __('validation.attributes.seminar.curriculum'),
             'target_audience'          => __('validation.attributes.seminar.target_audience'),
             'prerequisites'            => __('validation.attributes.seminar.prerequisites'),
             'promo_video_external_url' => __('validation.attributes.seminar.promo_video_external_url'),
@@ -175,13 +183,15 @@ final class CreateSeminarData extends Data
                 'description' => 'Detailed description of the course. HTML; sanitized on save.',
                 'example'     => 'This is a detailed description of the course.',
             ],
-            'curriculum_summary_text' => [
-                'description' => 'Summary of the course curriculum. HTML; sanitized on save.',
-                'example'     => 'This course covers the following topics...',
-            ],
-            'outcomes_json' => [
-                'description' => 'Learning objectives of the course',
-                'example'     => 'By the end of this course, you will be able to...',
+            'curriculum'                              => ['description' => 'Ordered chapters and lessons.', 'example' => [['title' => 'Chapter', 'lessons' => [['title' => 'Lesson']]]]],
+            'curriculum.*.title'                      => ['description' => 'Chapter title, up to 150 characters.'],
+            'curriculum.*.lessons'                    => ['description' => 'Up to 60 lessons in order.'],
+            'curriculum.*.lessons.*.title'            => ['description' => 'Lesson title, up to 150 characters.'],
+            'curriculum.*.lessons.*.duration_minutes' => ['description' => 'Optional lesson duration from 1 to 1440 minutes.'],
+            'curriculum.*.lessons.*.is_preview'       => ['description' => 'Optional preview flag.'],
+            'outcomes'                                => [
+                'description' => 'Learning outcomes as an ordered list of strings.',
+                'example'     => ['Learn a concept', 'Apply it'],
             ],
             'target_audience' => [
                 'description' => 'Target audience for the course. HTML; sanitized on save.',

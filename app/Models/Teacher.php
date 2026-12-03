@@ -30,6 +30,7 @@ final class Teacher extends Model
             'first_name',
             'last_name',
             'bio',
+            'title',
             'avatar_url',
             'rate',
             'email',

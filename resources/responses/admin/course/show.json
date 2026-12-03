@@ -16,15 +16,6 @@
       "label": "مبتدی"
     },
     "career_prospects_text": "پس از اتمام این دوره، می‌توانید به عنوان توسعه‌دهنده جونیور پایتون در شرکت‌های نرم‌افزاری مشغول به کار شوید.",
-    "curriculum_summary_text": "شامل مباحث مقدماتی، ساختارهای داده، برنامه‌نویسی شی‌گرا و کار با فایل‌ها.",
-    "outcomes_json": {
-      "outcomes": [
-        "توانایی کدنویسی روان با پایتون",
-        "درک مفاهیم پایه‌ای برنامه‌نویسی",
-        "توانایی حل مسائل الگوریتمی ساده"
-      ]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مجید سمیعی",
     "provides_certificate": false,
     "faq": null,
     "additional_info": null,
@@ -75,7 +66,10 @@
       "cover": [],
       "certificate": [],
       "main": []
-    }
+    },
+    "curriculum": [],
+    "outcomes": [],
+    "prerequisites": null
   },
   "metadata": []
 }

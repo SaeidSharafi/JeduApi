@@ -3,6 +3,9 @@
   "data": {
     "id": 1,
     "name": "دسترسی آنلاین به محتوای دوره پایتون",
+    "short_label": "آموزش آنلاین",
+    "sort_order": 0,
+    "is_recommended": true,
     "sku": "offline_service_1001",
     "fulfillment_type": {
       "value": "offline_service",

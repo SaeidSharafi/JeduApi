@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Shop\Product\Bundle;
 
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Models\Product;
 use Illuminate\Support\Collection;
@@ -28,6 +29,7 @@ final class BundleDetailData extends Data
         public string $product_name,
         public Collection $options,
         public array $media = [],
+        public ?VendorCardData $vendor = null,
     ) {}
 
     /** @param Collection<int, BundleOptionData> $options */
@@ -52,6 +54,7 @@ final class BundleDetailData extends Data
             product_name: $product->name,
             options: $options,
             media: $bundle->getAllMedia(urlOnly: true),
+            vendor: $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
         );
     }
 }

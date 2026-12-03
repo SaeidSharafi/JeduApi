@@ -577,24 +577,18 @@ describe('CourseController Data Integrity Tests', function (): void {
             ]);
 
             $course = Course::factory()->create([
-                'full_name'               => 'Complete Node.js Course',
-                'short_name'              => 'Node.js',
-                'description'             => 'Master Node.js from basics to advanced',
-                'duration'                => 50,
-                'difficulty_level'        => CourseDifficultyLevelEnum::INTERMEDIATE,
-                'career_prospects_text'   => 'Become a backend developer',
-                'curriculum_summary_text' => 'Learn Node.js, Express, MongoDB',
-                'outcomes_json'           => [
-                    'skills'   => ['API Development', 'Database Design', 'Authentication'],
-                    'projects' => ['REST API', 'Real-time Chat App'],
-                ],
-                'default_teacher_info' => 'Experienced Node.js developers',
-                'additional_info'      => ['Certificate included', 'Lifetime access'],
-                'meta_title'           => 'Node.js Course - Master Backend Development',
-                'meta_description'     => 'Learn Node.js with hands-on projects',
-                'meta_keywords'        => 'nodejs,backend,javascript,api',
-                'properties'           => ['hands-on', 'project-based'],
-                'status'               => PublicationStatusEnum::PUBLISHED,
+                'full_name'             => 'Complete Node.js Course',
+                'short_name'            => 'Node.js',
+                'description'           => 'Master Node.js from basics to advanced',
+                'duration'              => 50,
+                'difficulty_level'      => CourseDifficultyLevelEnum::INTERMEDIATE,
+                'career_prospects_text' => 'Become a backend developer',
+                'additional_info'       => ['Certificate included', 'Lifetime access'],
+                'meta_title'            => 'Node.js Course - Master Backend Development',
+                'meta_description'      => 'Learn Node.js with hands-on projects',
+                'meta_keywords'         => 'nodejs,backend,javascript,api',
+                'properties'            => ['hands-on', 'project-based'],
+                'status'                => PublicationStatusEnum::PUBLISHED,
             ]);
 
             $product = Product::factory()->create([
@@ -698,9 +692,7 @@ describe('CourseController Data Integrity Tests', function (): void {
                         'duration',
                         'difficulty_level',
                         'career_prospects_text',
-                        'curriculum_summary_text',
-                        'outcomes_json',
-                        'default_teacher_info',
+
                         'additional_info',
                         'meta_title',
                         'meta_description',
@@ -734,12 +726,6 @@ describe('CourseController Data Integrity Tests', function (): void {
                 ->and($courseData['difficulty_level']['value'])->toBe('intermediate')
                 ->and($courseData['difficulty_level']['label'])->toBe('Intermediate') // Check actual label value
                 ->and($courseData['career_prospects_text'])->toBe('Become a backend developer')
-                ->and($courseData['curriculum_summary_text'])->toBe('Learn Node.js, Express, MongoDB')
-                ->and($courseData['default_teacher_info'])->toBe('Experienced Node.js developers')
-                ->and($courseData['outcomes_json'])->toBe([
-                    'skills'   => ['API Development', 'Database Design', 'Authentication'],
-                    'projects' => ['REST API', 'Real-time Chat App'],
-                ])
                 ->and($courseData['additional_info'])->toBe(['Certificate included', 'Lifetime access'])
                 ->and($courseData['properties'])->toBe(['hands-on', 'project-based'])
                 ->and($courseData['details'])->toEqual(['difficulty_level' => 'intermediate', 'language' => 'English'])

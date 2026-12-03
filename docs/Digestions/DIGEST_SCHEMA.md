@@ -54,6 +54,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - first_name (VARCHAR)
   - last_name (VARCHAR)
   - bio (TEXT)
+  - title (VARCHAR(100), nullable)
   - rate (FLOAT, nullable)
   - email (VARCHAR, unique)
   - phone (VARCHAR, nullable)
@@ -169,15 +170,16 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
   - short_name (VARCHAR nullable), thumbnail_url (VARCHAR nullable), sample_certificate_image_url (VARCHAR nullable)
   - duration (INT nullable), difficulty_level (VARCHAR), career_prospects_text (TEXT nullable)
-  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable)
-  - default_teacher_info (TEXT nullable), provides_certificate (BOOLEAN default false), faq (JSON nullable)
+  - curriculum (JSONB nullable), outcomes (JSONB nullable; canonical list of outcome strings)
+  - prerequisites (TEXT nullable) [new on courses; existing on seminars]
+  - provides_certificate (BOOLEAN default false), faq (JSON nullable)
   - additional_info (JSON nullable), properties (JSON nullable)
  - Indexes:
    - INDEX(status)
    - FULLTEXT (slug, name, description) where supported
   - short_name (VARCHAR not null per migration), subtitle (VARCHAR nullable), slug (unique)
   - description (TEXT not null), thumbnail_url (VARCHAR nullable)
-  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable) [replaces learning_objectives]
+  - curriculum (JSONB nullable), outcomes (JSONB nullable; canonical list of outcome strings) [replaces learning_objectives]
   - target_audience (TEXT nullable), prerequisites (TEXT nullable)
   - promo_video_external_url (VARCHAR nullable), estimated_duration_desc (VARCHAR nullable), difficulty_level (VARCHAR nullable)
   - provides_certificate (BOOLEAN default false)
@@ -188,7 +190,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - thumbnail_url (VARCHAR nullable), version (VARCHAR(50) nullable)
   - page_count (INT unsigned nullable), duration_seconds (INT unsigned nullable)
   - is_attachable_to_course (BOOLEAN default false), status (VARCHAR indexed)
-  - keywords (TEXT nullable), published_at (TIMESTAMP nullable)
+  - keywords (TEXT nullable), published_at (TIMESTAMP nullable), outcomes (JSONB nullable; canonical list of outcome strings)
 
 ### Table: `products`
 - Purpose: Sellable entity linked to productable.
@@ -221,6 +223,9 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - uuid (UUID not null, unique) — external referencing identifier
   - product_id (BIGINT) FK -> products(id) CASCADE
   - name (VARCHAR)
+  - short_label (VARCHAR(20) nullable)
+  - sort_order (INT default 0)
+  - is_recommended (BOOLEAN default false)
   - sku (VARCHAR nullable, unique) [auto-generated via SkuGeneratorService if not provided]
   - fulfillment_type (VARCHAR)
   - delivery_method (VARCHAR)
@@ -246,7 +251,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - bundle_review_required_at (TIMESTAMP nullable)
   - bundle_review_reasons (JSON nullable) — Stable material-change reason values
   - created_at/updated_at (TIMESTAMPS)
-- Indexes: UNIQUE(sku), INDEX(status), INDEX(delivery_method, fulfillment_type)
+- Indexes: UNIQUE(sku), INDEX(status), INDEX(delivery_method, fulfillment_type), INDEX(product_id, sort_order); PostgreSQL partial UNIQUE(product_id) WHERE is_recommended=true (at most one recommended option per product).
 
 ### Pivot: `bundle_components`
 - Columns:
@@ -261,6 +266,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 - Columns:
   - product_delivery_option_id (BIGINT) FK -> product_delivery_options(id) CASCADE
   - teacher_id (BIGINT) FK -> teachers(id) RESTRICT
+  - sort_order (INT, default 0)
 - Keys: PRIMARY(product_delivery_option_id, teacher_id)
 
 ### Table: `cart_items`

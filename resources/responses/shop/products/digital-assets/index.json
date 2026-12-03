@@ -66,7 +66,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "photography-composition-ebook",
@@ -131,7 +136,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "advanced-excel-functions-video",
@@ -196,7 +206,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "persian-handwritten-fonts-collection",
@@ -261,7 +276,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "contemporary-short-stories-collection",
@@ -326,7 +346,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "digital-marketing-campaigns-checklist",
@@ -391,7 +416,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "background-music-for-content-creation",
@@ -456,7 +486,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "creative-resume-templates",
@@ -521,7 +556,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "seo-guide-ebook",
@@ -586,7 +626,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "after-effects-logo-reveal-template",
@@ -651,7 +696,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "iranian-vectors-for-design",
@@ -716,7 +766,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "php-design-patterns-book",
@@ -781,7 +836,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       }
     ],
     "first_page_url": "http://jedu.test/api/v1/shop/digital-assets?page=1",

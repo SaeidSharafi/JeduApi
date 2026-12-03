@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Cache\CacheStore;
+use App\Enums\System\CacheKey;
+use App\Enums\System\StorefrontTag;
+use App\Events\StorefrontCacheInvalidated;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 uses(Tests\Support\Traits\AuthTestTrait::class);
@@ -102,6 +107,26 @@ describe('TeacherController Test', function (): void {
             });
     });
 
+    it('invalidates cached catalog data after editing a teacher', function (): void {
+        $this->authorized_user([App\Enums\PermissionEnum::TEACHER_UPDATE]);
+        $teacher      = App\Models\Teacher::factory()->create();
+        $catalogCache = app(CacheStore::class);
+        $catalogCache->put(CacheKey::CataloguePriceBound, ['scope' => 'teacher-edit'], ['stale']);
+        Event::fake([StorefrontCacheInvalidated::class]);
+        $data               = App\Models\Teacher::factory()->make();
+        $data['media']      = ['avatar' => $this->avatar->id];
+        $data['birth_date'] = verta($data->birth_date->toDateTime())->format('Y-m-d');
+
+        $this->putJson(route('api.v1.admin.teachers.update', ['teacher' => $teacher]), $data->toArray())
+            ->assertOk();
+
+        expect($catalogCache->get(CacheKey::CataloguePriceBound, ['scope' => 'teacher-edit']))->toBeNull();
+        Event::assertDispatched(
+            StorefrontCacheInvalidated::class,
+            fn (StorefrontCacheInvalidated $event): bool => $event->tags === StorefrontTag::catalogWith(StorefrontTag::HomeBlocks),
+        );
+    });
+
     it('should update a teacher', function (): void {
         $this->authorized_user([App\Enums\PermissionEnum::TEACHER_UPDATE]);
         $teacher       = App\Models\Teacher::factory()->create();
@@ -131,7 +156,8 @@ describe('TeacherController Test', function (): void {
         ]);
 
         $data = App\Models\Teacher::factory()->make([
-            'bio' => '<p>پاراگراف اول</p><p>پاراگراف دوم</p><script>alert(1)</script>',
+            'bio'   => '<p>پاراگراف اول</p><p>پاراگراف دوم</p><script>alert(1)</script>',
+            'title' => 'استاد ریاضی',
         ]);
         $data['media']      = ['avatar' => $this->avatar->id];
         $data['birth_date'] = verta($data->birth_date->toDateTime())->format('Y-m-d');
@@ -141,6 +167,7 @@ describe('TeacherController Test', function (): void {
         $this->assertDatabaseHas('teachers', [
             'email' => $data->email,
             'bio'   => 'پاراگراف اول<br />پاراگراف دوم',
+            'title' => 'استاد ریاضی',
         ]);
 
         $teacher  = App\Models\Teacher::query()->where('email', $data->email)->firstOrFail();
@@ -153,7 +180,8 @@ describe('TeacherController Test', function (): void {
 
         $this->getJson(route('api.v1.admin.teachers.show', ['teacher' => $teacher]))
             ->assertOk()
-            ->assertJsonPath('data.bio', 'خط اول<br />خط دوم <em>تأکید</em>');
+            ->assertJsonPath('data.bio', 'خط اول<br />خط دوم <em>تأکید</em>')
+            ->assertJsonPath('data.title', 'استاد ریاضی');
     });
 
     it('should remove teacher avatar if it\'s null', function (): void {

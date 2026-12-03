@@ -680,6 +680,8 @@ return [
             'difficulty_level'        => 'سطح دشواری دوره',
             'career_prospects_text'   => 'متن چشم‌انداز شغلی دوره',
             'curriculum_summary_text' => 'متن خلاصه سرفصل‌های دوره',
+            'curriculum'              => 'سرفصل‌های دوره',
+            'prerequisites'           => 'پیش‌نیازهای دوره',
             'outcomes_json'           => 'نتایج دوره',
             'default_teacher_info'    => 'اطلاعات مدرس پیش‌فرض دوره',
         ],
@@ -692,6 +694,7 @@ return [
             'version'                 => 'نسخه دارایی دیجیتال',
             'is_attachable_to_course' => 'قابل اتصال به دوره',
             'page_count'              => 'تعداد صفحات PDF',
+            'curriculum'              => 'سرفصل‌های فایل',
             'attachments'             => [
                 'main'    => 'فایل اصلی',
                 'preview' => 'پیش‌نمایش',
@@ -706,6 +709,7 @@ return [
             'difficulty_level'         => 'سطح سمینار',
             'provides_certificate'     => 'صدور گواهینامه',
             'outcomes_json'            => 'اهداف یادگیری',
+            'curriculum'               => 'سرفصل‌های سمینار',
             'target_audience'          => 'مخاطبان هدف',
             'prerequisites'            => 'پیش‌نیازها',
             'promo_video_external_url' => 'لینک ویدیو تبلیغاتی',
@@ -714,8 +718,9 @@ return [
             'keywords'                 => 'کلیدواژه‌ها',
         ],
         'teacher' => [
-            'bio'  => 'بیوگرافی',
-            'rate' => 'امتیاز',
+            'bio'   => 'بیوگرافی',
+            'title' => 'عنوان',
+            'rate'  => 'امتیاز',
         ],
         'product' => [
             'vendor_id'         => 'شناسه فروشنده',
@@ -732,6 +737,9 @@ return [
         ],
         'product_delivery_option' => [
             'name'                      => 'نام',
+            'short_label'               => 'برچسب کوتاه',
+            'sort_order'                => 'ترتیب نمایش',
+            'is_recommended'            => 'پیشنهادی',
             'sku'                       => 'شناسه محصول',
             'fulfillment_type'          => 'نوع محصول',
             'delivery_method'           => 'روش ارائه محصول',
@@ -756,6 +764,8 @@ return [
             'teachers'                  => 'مدرسین',
         ],
         'details' => [
+            'venue'                              => 'محل برگزاری',
+            'includes'                           => 'موارد همراه',
             'course_id'                          => 'شناسه دوره',
             'max_downloads'                      => 'حداکثر تعداد دانلودها',
             'expiration_date'                    => 'تاریخ انقضا',

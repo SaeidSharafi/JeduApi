@@ -52,16 +52,18 @@ final class SeminarProductBannerData extends Data
             is_free: ($priceData?->min_price ?? 0) <= 0,
             is_featured: $product->is_featured,
             product_type: ProductableEnum::from($product->productable_type),
-            thumbnail_url: $product->productable->thumbnail_url       ?? null,
-            teacher_name: $entity->productable?->default_teacher_info ?? '',
-            reviews_count: $product->reviews_count                    ?? 0,
-            average_rating: $product->average_rating                  ?? 0.0,
+            thumbnail_url: $product->productable->thumbnail_url ?? null,
+            teacher_name: '',
+            reviews_count: $product->reviews_count   ?? 0,
+            average_rating: $product->average_rating ?? 0.0,
             start_date: data_get($product, 'details_json.start_date') ? verta(data_get($product,
                 'details_json.start_date'))->format('Y-m-d H:i:s') : null,
             end_date: data_get($product, 'details_json.end_date') ? verta(data_get($product,
                 'details_json.end_date'))->format('Y-m-d H:i:s') : null,
             location: data_get($product, 'details_json.location'),
-            registration_deadline: data_get($product, 'details_json.registration_deadline'),
+            registration_deadline: data_get($product, 'details_json.registration_deadline')
+                ? verta(data_get($product, 'details_json.registration_deadline'))->format('Y-m-d H:i:s')
+                : null,
             price_data: $priceData,
         );
     }

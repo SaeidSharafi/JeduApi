@@ -38,8 +38,6 @@ final class ShowSeminarData extends Data implements ProductableDataContract, Rev
         public CourseDifficultyLevelEnum $difficulty_level,
         public bool $provides_certificate,
         public ?string $description,
-        public ?string $curriculum_summary_text,
-        public ?array $outcomes_json,
         public ?string $target_audience,
         public ?string $prerequisites,
         public ?string $promo_video_external_url,
@@ -54,6 +52,8 @@ final class ShowSeminarData extends Data implements ProductableDataContract, Rev
         #[DataCollectionOf(DigitalAssetListItemData::class)]
         #[MapInputName('digitalAssets')]
         public ?DataCollection $digital_assets,
+        public ?array $curriculum,
+        public ?array $outcomes,
         public array $media,
         #[WithTransformer(\Spatie\LaravelData\Transformers\DateTimeInterfaceTransformer::class, 'Y-m-d H:i:s')]
         public ?Verta $created_at,

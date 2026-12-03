@@ -20,13 +20,13 @@ trait HasProductListingPresets
     protected function forListing(Builder $query): Builder
     {
         return $query->with([
-            'vendor:id,name',
+            'vendor:id,name,logo_url',
             'categories:id,name,slug',
             'productDeliveryOptions' => function ($query): void {
                 $query->where('status', PublicationStatusEnum::PUBLISHED)
                     ->with([
                         'productDeliveryOptionDiscountPrice',
-                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate',
+                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate,title,bio',
                     ]);
             },
             'productable' => function (MorphTo $productable): void {
@@ -43,13 +43,13 @@ trait HasProductListingPresets
     protected function forDetail(Builder $query): Builder
     {
         return $query->with([
-            'vendor:id,name',
+            'vendor:id,name,logo_url',
             'categories:id,name,slug',
             'productDeliveryOptions' => function ($query): void {
                 $query->where('status', PublicationStatusEnum::PUBLISHED)
                     ->with([
                         'productDeliveryOptionDiscountPrice',
-                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate',
+                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate,title,bio',
                     ]);
             },
             'productableWithAllRelations',

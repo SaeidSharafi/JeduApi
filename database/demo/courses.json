@@ -9,17 +9,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "course-01-python.webp",
     "career_prospects_text": "<p>پس از اتمام این دوره می‌توانید به عنوان توسعه‌دهنده جونیور پایتون در تیم‌های محصول، داده یا پشتیبانی فنی مشغول شوید. مهارت‌هایی که در پروژه پایانی به دست می‌آورید، همان چیزی است که در مصاحبه فنی پرسیده می‌شود.</p>\n<ol>\n<li>توسعه‌دهنده جونیور پایتون</li>\n<li>کارشناس تحلیل داده مقدماتی</li>\n<li>دستیار خودکارسازی فرایندهای تکراری</li>\n</ol>\n<p>در پایان، <em>یک مخزن کد مرتب</em> دارید که می‌توانید به کارفرما نشان دهید؛ نمونه آگهی‌ها را در <a href=\"/blog/how-to-prepare-for-a-programming-job-interview\" rel=\"noopener noreferrer\" target=\"_blank\">این نوشته</a> ببینید.</p>",
-    "curriculum_summary_text": "مبانی الگوریتم و محیط پایتون، انواع داده و ساختارهای شرطی، حلقه و تابع، لیست و دیکشنری، ماژول‌ها و محیط مجازی، خواندن و نوشتن فایل، مدیریت خطا، شی‌گرایی، کار با JSON و ساخت پروژه نهایی.",
-    "outcomes_json": {
-      "outcomes": ["توانایی کدنویسی روان با پایتون", "درک مفاهیم پایه‌ای برنامه‌نویسی", "توانایی حل مسائل الگوریتمی ساده"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مجید سمیعی",
     "meta_title": "دوره جامع آموزش پایتون مقدماتی",
     "meta_description": "آموزش کامل پایتون از صفر برای مبتدیان. در این دوره جامع، مفاهیم پایه تا پیشرفته پایتون را به صورت عملی یاد بگیرید.",
     "meta_keywords": "پایتون, آموزش پایتون, دوره پایتون, برنامه‌نویسی",
     "status": "published",
     "created_by": 3,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -32,7 +29,75 @@
       }
     ],
     "review_count": 2,
-    "average_rating": 4.5
+    "average_rating": 4.5,
+    "curriculum": [
+      {
+        "title": "فصل 1: مبانی الگوریتم و محیط پایتون",
+        "lessons": [
+          {
+            "title": "مبانی الگوریتم و محیط پایتون",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "انواع داده و ساختارهای شرطی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "حلقه و تابع",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: لیست و دیکشنری",
+        "lessons": [
+          {
+            "title": "لیست و دیکشنری",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "ماژول‌ها و محیط مجازی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "خواندن و نوشتن فایل",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: مدیریت خطا",
+        "lessons": [
+          {
+            "title": "مدیریت خطا",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "شی‌گرایی",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "کار با JSON و ساخت پروژه نهایی",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی کدنویسی روان با پایتون",
+      "درک مفاهیم پایه‌ای برنامه‌نویسی",
+      "توانایی حل مسائل الگوریتمی ساده"
+    ]
   },
   {
     "id": 2,
@@ -44,17 +109,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "course-02-film-directing.webp",
     "career_prospects_text": "فارغ‌التحصیلان این دوره می‌توانند به عنوان دستیار کارگردان فعالیت کرده یا فیلم کوتاه خود را بسازند.",
-    "curriculum_summary_text": "ایده و درام، تحلیل فیلمنامه، زبان قاب و تداوم تصویری، دکوپاژ و استوری‌برد، میزانسن و نور، تمرین هدایت بازیگر، برنامه‌ریزی تولید و فیلم‌برداری یک سکانس تا تدوین نسخه نهایی.",
-    "outcomes_json": {
-      "outcomes": ["توانایی تحلیل و دکوپاژ فیلمنامه", "آشنایی با زبان بصری سینما", "تجربه عملی ساخت یک فیلم کوتاه"]
-    },
-    "default_teacher_info": "ارائه توسط استاد عباس کیارستمی",
     "meta_title": "کارگاه عملی کارگردانی سینما",
     "meta_description": "در کارگاه عملی کارگردانی سینما، اصول داستان‌گویی تصویری و هدایت بازیگر را به صورت کاملاً عملی بیاموزید.",
     "meta_keywords": "کارگردانی, سینما, آموزش فیلمسازی, دکوپاژ",
     "status": "published",
     "created_by": 2,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -67,7 +129,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: ایده و درام",
+        "lessons": [
+          {
+            "title": "ایده و درام",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "تحلیل فیلمنامه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "زبان قاب و تداوم تصویری",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: دکوپاژ و استوری‌برد",
+        "lessons": [
+          {
+            "title": "دکوپاژ و استوری‌برد",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "میزانسن و نور",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "تمرین هدایت بازیگر",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: برنامه‌ریزی تولید و فیلم‌برداری یک سکانس تا تدوین نسخه نهایی",
+        "lessons": [
+          {
+            "title": "برنامه‌ریزی تولید و فیلم‌برداری یک سکانس تا تدوین نسخه نهایی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی تحلیل و دکوپاژ فیلمنامه",
+      "آشنایی با زبان بصری سینما",
+      "تجربه عملی ساخت یک فیلم کوتاه"
+    ]
   },
   {
     "id": 3,
@@ -79,17 +199,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "course-03-miniature-painting.webp",
     "career_prospects_text": "هنرجویان می‌توانند آثار هنری خلق کرده و در نمایشگاه‌ها شرکت کنند یا سفارش کار دریافت نمایند.",
-    "curriculum_summary_text": "تاریخچه مکتب‌های نگارگری، ابزار و مواد، طراحی خطوط و اسلیمی، ترکیب‌بندی نگاره، قلم‌گیری، ساخت پالت رنگ، رنگ‌گذاری لایه‌به‌لایه، تذهیب حاشیه و اجرای اثر نهایی روی کاغذ مناسب.",
-    "outcomes_json": {
-      "outcomes": ["آشنایی کامل با سبک‌های مختلف مینیاتور", "توانایی اجرای یک اثر کامل از طراحی تا پرداخت", "درک اصول زیبایی‌شناسی هنر ایرانی"]
-    },
-    "default_teacher_info": "ارائه توسط استاد محمود فرشچیان",
     "meta_title": "دوره آموزش نقاشی مینیاتور و تذهیب",
     "meta_description": "آموزش گام به گام نقاشی مینیاتور ایرانی و هنر تذهیب. مناسب برای تمام علاقه‌مندان به هنرهای سنتی.",
     "meta_keywords": "مینیاتور, نقاشی ایرانی, تذهیب, هنر سنتی",
     "status": "published",
     "created_by": 4,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -102,7 +219,70 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 5.0
+    "average_rating": 5.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تاریخچه مکتب‌های نگارگری",
+        "lessons": [
+          {
+            "title": "تاریخچه مکتب‌های نگارگری",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "ابزار و مواد",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی خطوط و اسلیمی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: ترکیب‌بندی نگاره",
+        "lessons": [
+          {
+            "title": "ترکیب‌بندی نگاره",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "قلم‌گیری",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "ساخت پالت رنگ",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: رنگ‌گذاری لایه‌به‌لایه",
+        "lessons": [
+          {
+            "title": "رنگ‌گذاری لایه‌به‌لایه",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "تذهیب حاشیه و اجرای اثر نهایی روی کاغذ مناسب",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آشنایی کامل با سبک‌های مختلف مینیاتور",
+      "توانایی اجرای یک اثر کامل از طراحی تا پرداخت",
+      "درک اصول زیبایی‌شناسی هنر ایرانی"
+    ]
   },
   {
     "id": 4,
@@ -114,17 +294,15 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "course-04-digital-marketing.webp",
     "career_prospects_text": "کسب مهارت‌های لازم برای استخدام به عنوان کارشناس دیجیتال مارکتینگ یا مدیریت کمپین‌های تبلیغاتی.",
-    "curriculum_summary_text": "شناخت بازار و پرسونای مخاطب، قیف و سفر مشتری، تحقیق کلمات کلیدی، معماری محتوا، سئوی داخلی و تکنیکال، تقویم محتوایی، ایمیل و شبکه‌های اجتماعی، طراحی کمپین، شاخص‌های کلیدی و تحلیل گزارش عملکرد.",
-    "outcomes_json": {
-      "outcomes": ["توانایی تدوین استراتژی دیجیتال مارکتینگ", "بهبود رتبه سایت در گوگل", "اجرای کمپین‌های تبلیغاتی موثر"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر عبدالکریم سروش",
     "meta_title": "دوره کامل بازاریابی دیجیتال و سئو (SEO)",
     "meta_description": "در دوره جامع بازاریابی دیجیتال، تمام مهارت‌های لازم برای موفقیت در دنیای آنلاین از جمله سئو و شبکه‌های اجتماعی را کسب کنید.",
     "meta_keywords": "بازاریابی دیجیتال, دیجیتال مارکتینگ, سئو, آموزش سئو",
     "status": "published",
     "created_by": 9,
-    "category_ids": [6, 12],
+    "category_ids": [
+      6,
+      12
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -137,7 +315,75 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شناخت بازار و پرسونای مخاطب",
+        "lessons": [
+          {
+            "title": "شناخت بازار و پرسونای مخاطب",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "قیف و سفر مشتری",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تحقیق کلمات کلیدی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: معماری محتوا",
+        "lessons": [
+          {
+            "title": "معماری محتوا",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "سئوی داخلی و تکنیکال",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "تقویم محتوایی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: ایمیل و شبکه‌های اجتماعی",
+        "lessons": [
+          {
+            "title": "ایمیل و شبکه‌های اجتماعی",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی کمپین",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "شاخص‌های کلیدی و تحلیل گزارش عملکرد",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی تدوین استراتژی دیجیتال مارکتینگ",
+      "بهبود رتبه سایت در گوگل",
+      "اجرای کمپین‌های تبلیغاتی موثر"
+    ]
   },
   {
     "id": 5,
@@ -149,17 +395,15 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "course-05-persian-vocal.webp",
     "career_prospects_text": "آمادگی برای اجرای صحنه‌ای و ضبط استودیویی در حوزه موسیقی سنتی ایران.",
-    "curriculum_summary_text": "تنفس و گرم‌کردن صدا، کوک و گوش‌پروری، بیان شعر، جمله‌بندی در آواز، تحریرهای پایه و مرکب، آشنایی با دستگاه شور و آوازهای وابسته، تمرین گوشه‌های منتخب و ضبط اجرای پایانی.",
-    "outcomes_json": {
-      "outcomes": ["تسلط بر حداقل یک دستگاه کامل موسیقی ایرانی", "بهبود کیفیت و حجم صدا", "آشنایی با اصول بداهه‌خوانی"]
-    },
-    "default_teacher_info": "ارائه توسط استاد محمدرضا شجریان",
     "meta_title": "آموزش آواز سنتی | ردیف‌های موسیقی ایرانی",
     "meta_description": "دوره تخصصی آموزش آواز سنتی ایران بر اساس ردیف‌های معتبر موسیقی. تکنیک‌های صداسازی و اجرای آوازی را بیاموزید.",
     "meta_keywords": "آواز سنتی, موسیقی ایرانی, آموزش آواز, ردیف آوازی",
     "status": "published",
     "created_by": 1,
-    "category_ids": [4, 11],
+    "category_ids": [
+      4,
+      11
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -172,7 +416,65 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 4.0
+    "average_rating": 4.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تنفس و گرم‌کردن صدا",
+        "lessons": [
+          {
+            "title": "تنفس و گرم‌کردن صدا",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "کوک و گوش‌پروری",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "بیان شعر",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: جمله‌بندی در آواز",
+        "lessons": [
+          {
+            "title": "جمله‌بندی در آواز",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "تحریرهای پایه و مرکب",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "آشنایی با دستگاه شور و آوازهای وابسته",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: تمرین گوشه‌های منتخب و ضبط اجرای پایانی",
+        "lessons": [
+          {
+            "title": "تمرین گوشه‌های منتخب و ضبط اجرای پایانی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط بر حداقل یک دستگاه کامل موسیقی ایرانی",
+      "بهبود کیفیت و حجم صدا",
+      "آشنایی با اصول بداهه‌خوانی"
+    ]
   },
   {
     "id": 6,
@@ -184,17 +486,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "course-06-eastern-philosophy.webp",
     "career_prospects_text": "افزایش عمق نگرش و درک فرهنگی، مناسب برای دانشجویان علوم انسانی و علاقه‌مندان به مطالعات تطبیقی.",
-    "curriculum_summary_text": "مفاهیم رنج و رهایی در بودیسم، دائو و زندگی هماهنگ با طبیعت، اخلاق و نظم اجتماعی در کنفوسیوس‌گرایی، ذن و تجربه مستقیم، مقایسه با سنت‌های غربی و گفت‌وگوی پایانی بر پایه خوانش متون منتخب.",
-    "outcomes_json": {
-      "outcomes": ["آشنایی با مفاهیم بنیادین فلسفه شرق", "توانایی مقایسه مکاتب مختلف فلسفی", "درک بهتر فرهنگ و تاریخ جوامع شرقی"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر حسین الهی قمشه‌ای",
     "meta_title": "آشنایی با فلسفه شرق | بودیسم، تائوئیسم",
     "meta_description": "در دوره آشنایی با فلسفه شرق، سفری به دنیای اندیشه‌های بودا، لائوتسه و کنفسیوس خواهیم داشت.",
     "meta_keywords": "فلسفه شرق, بودیسم, تائوئیسم, فلسفه چین",
     "status": "published",
     "created_by": 5,
-    "category_ids": [5],
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -207,7 +506,50 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مفاهیم رنج و رهایی در بودیسم",
+        "lessons": [
+          {
+            "title": "مفاهیم رنج و رهایی در بودیسم",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "دائو و زندگی هماهنگ با طبیعت",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "اخلاق و نظم اجتماعی در کنفوسیوس‌گرایی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: ذن و تجربه مستقیم",
+        "lessons": [
+          {
+            "title": "ذن و تجربه مستقیم",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "مقایسه با سنت‌های غربی و گفت‌وگوی پایانی بر پایه خوانش متون منتخب",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آشنایی با مفاهیم بنیادین فلسفه شرق",
+      "توانایی مقایسه مکاتب مختلف فلسفی",
+      "درک بهتر فرهنگ و تاریخ جوامع شرقی"
+    ]
   },
   {
     "id": 7,
@@ -219,17 +561,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "course-07-graphic-identity.webp",
     "career_prospects_text": "آمادگی برای ورود به بازار کار به عنوان طراح گرافیک در آژانس‌های تبلیغاتی یا به صورت فریلنسر.",
-    "curriculum_summary_text": "تحقیق و استراتژی برند، مبانی فرم و ترکیب، تئوری رنگ، تایپوگرافی فارسی و لاتین، طراحی نشانه و لوگوتایپ، ساخت الگوی گرافیکی، اقلام اداری و تدوین کتابچه هویت بصری.",
-    "outcomes_json": {
-      "outcomes": ["تسلط بر اصول و مبانی طراحی گرافیک", "توانایی خلق یک هویت بصری منسجم", "ایجاد پورتفولیوی حرفه‌ای"]
-    },
-    "default_teacher_info": "ارائه توسط استاد مرتضی ممیز",
     "meta_title": "دوره جامع طراحی گرافیک و هویت بصری",
     "meta_description": "آموزش کامل طراحی گرافیک از مبانی تا طراحی هویت بصری و برندینگ. این دوره شما را برای ورود به بازار کار آماده می‌کند.",
     "meta_keywords": "طراحی گرافیک, هویت بصری, برندینگ, آموزش فتوشاپ",
     "status": "published",
     "created_by": 7,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -242,7 +581,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تحقیق و استراتژی برند",
+        "lessons": [
+          {
+            "title": "تحقیق و استراتژی برند",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "مبانی فرم و ترکیب",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تئوری رنگ",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: تایپوگرافی فارسی و لاتین",
+        "lessons": [
+          {
+            "title": "تایپوگرافی فارسی و لاتین",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی نشانه و لوگوتایپ",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "ساخت الگوی گرافیکی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: اقلام اداری و تدوین کتابچه هویت بصری",
+        "lessons": [
+          {
+            "title": "اقلام اداری و تدوین کتابچه هویت بصری",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط بر اصول و مبانی طراحی گرافیک",
+      "توانایی خلق یک هویت بصری منسجم",
+      "ایجاد پورتفولیوی حرفه‌ای"
+    ]
   },
   {
     "id": 8,
@@ -254,17 +651,14 @@
     "difficulty_level": "expert",
     "thumbnail_url": "course-08-differential-geometry.webp",
     "career_prospects_text": "مناسب برای دانشجویان تحصیلات تکمیلی رشته ریاضی و فیزیک و محققان این حوزه.",
-    "curriculum_summary_text": "مرور جبر خطی و حساب چندمتغیره، منیفلدهای هموار، نگاشت و خم، فضای مماس و فرم‌های دیفرانسیل، فشردگی و همبندی، ایده گروه بنیادی و مقدمه‌ای بر همولوژی با تمرین‌های هدایت‌شده.",
-    "outcomes_json": {
-      "outcomes": ["درک عمیق ساختارهای هندسی مدرن", "توانایی مطالعه مقالات تخصصی در این حوزه", "آمادگی برای پژوهش در ریاضیات محض"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مریم میرزاخانی",
     "meta_title": "کارگاه ریاضیات پیشرفته: هندسه و توپولوژی",
     "meta_description": "یک دوره تخصصی برای درک عمیق مباحث هندسه دیفرانسیل و توپولوژی جبری، مناسب برای دانشجویان و پژوهشگران.",
     "meta_keywords": "ریاضیات, هندسه دیفرانسیل, توپولوژی, مریم میرزاخانی",
     "status": "published",
     "created_by": 6,
-    "category_ids": [1],
+    "category_ids": [
+      1
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -277,7 +671,55 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 5.0
+    "average_rating": 5.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مرور جبر خطی و حساب چندمتغیره",
+        "lessons": [
+          {
+            "title": "مرور جبر خطی و حساب چندمتغیره",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "منیفلدهای هموار",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "نگاشت و خم",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: فضای مماس و فرم‌های دیفرانسیل",
+        "lessons": [
+          {
+            "title": "فضای مماس و فرم‌های دیفرانسیل",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "فشردگی و همبندی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "ایده گروه بنیادی و مقدمه‌ای بر همولوژی با تمرین‌های هدایت‌شده",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک عمیق ساختارهای هندسی مدرن",
+      "توانایی مطالعه مقالات تخصصی در این حوزه",
+      "آمادگی برای پژوهش در ریاضیات محض"
+    ]
   },
   {
     "id": 9,
@@ -289,17 +731,14 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "fake-gallery.svg",
     "career_prospects_text": "شرکت‌کنندگان برتر فرصت ارائه فیلمنامه خود به تهیه‌کنندگان را خواهند داشت.",
-    "curriculum_summary_text": "شامل تحلیل ساختاری فیلم‌های موفق، تمرین‌های عملی شخصیت‌پردازی و بازنویسی فیلمنامه.",
-    "outcomes_json": {
-      "outcomes": ["توانایی توسعه ایده به یک فیلمنامه کامل", "تسلط بر تکنیک‌های پیشرفته داستان‌گویی", "خلق شخصیت‌های پیچیده و باورپذیر"]
-    },
-    "default_teacher_info": "ارائه توسط استاد اصغر فرهادی",
     "meta_title": "کارگاه فیلمنامه‌نویسی پیشرفته با اصغر فرهادی",
     "meta_description": "در این کارگاه منحصر به فرد، تکنیک‌های فیلمنامه‌نویسی را مستقیماً از اصغر فرهادی، کارگردان برنده اسکار، بیاموزید.",
     "meta_keywords": "فیلمنامه نویسی, اصغر فرهادی, آموزش نویسندگی, سینما",
     "status": "published",
     "created_by": 8,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -312,7 +751,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل تحلیل ساختاری فیلم‌های موفق",
+        "lessons": [
+          {
+            "title": "شامل تحلیل ساختاری فیلم‌های موفق",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین‌های عملی شخصیت‌پردازی و بازنویسی فیلمنامه",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی توسعه ایده به یک فیلمنامه کامل",
+      "تسلط بر تکنیک‌های پیشرفته داستان‌گویی",
+      "خلق شخصیت‌های پیچیده و باورپذیر"
+    ]
   },
   {
     "id": 10,
@@ -324,17 +791,15 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "fake-gallery.svg",
     "career_prospects_text": "فرصتی برای نوازندگان حرفه‌ای برای گسترش افق‌های موسیقایی و همکاری‌های بین‌المللی.",
-    "curriculum_summary_text": "تمرکز بر بداهه‌نوازی، درک گام‌ها و مدهای مختلف، و تمرین‌های گروهی برای خلق موسیقی تلفیقی.",
-    "outcomes_json": {
-      "outcomes": ["افزایش توانایی بداهه‌نوازی", "آشنایی عملی با موسیقی ملل", "تجربه همکاری در پروژه‌های موسیقی تلفیقی"]
-    },
-    "default_teacher_info": "ارائه توسط استاد کیهان کلهر",
     "meta_title": "کارگاه موسیقی تلفیقی و کمانچه با کیهان کلهر",
     "meta_description": "به استاد کیهان کلهر در یک کارگاه استثنایی بپیوندید و هنر بداهه‌نوازی و تلفیق موسیقی ایرانی با موسیقی جهان را کشف کنید.",
     "meta_keywords": "کیهان کلهر, کمانچه, موسیقی تلفیقی, بداهه نوازی",
     "status": "published",
     "created_by": 10,
-    "category_ids": [4, 11],
+    "category_ids": [
+      4,
+      11
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -347,7 +812,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تمرکز بر بداهه‌نوازی",
+        "lessons": [
+          {
+            "title": "تمرکز بر بداهه‌نوازی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "درک گام‌ها و مدهای مختلف",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "و تمرین‌های گروهی برای خلق موسیقی تلفیقی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "افزایش توانایی بداهه‌نوازی",
+      "آشنایی عملی با موسیقی ملل",
+      "تجربه همکاری در پروژه‌های موسیقی تلفیقی"
+    ]
   },
   {
     "id": 11,
@@ -359,17 +857,14 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "main.svg",
     "career_prospects_text": "مناسب برای پژوهشگران علوم اجتماعی، روزنامه‌نگاران و علاقه‌مندان به تحلیل مسائل فرهنگی و اجتماعی.",
-    "curriculum_summary_text": "بررسی نظریه‌های کلاسیک و معاصر جامعه‌شناسی دین و تطبیق آن‌ها با جامعه ایران.",
-    "outcomes_json": {
-      "outcomes": ["کسب بینش عمیق در مورد دین و جامعه", "توانایی تحلیل انتقادی پدیده‌های اجتماعی-دینی", "آشنایی با متفکران این حوزه"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر علی شریعتی",
     "meta_title": "دوره جامعه‌شناسی دین | تحلیل ایران معاصر",
     "meta_description": "در این دوره تحلیلی، به بررسی رابطه پیچیده دین و جامعه در ایران معاصر از منظر جامعه‌شناسی پرداخته می‌شود.",
     "meta_keywords": "جامعه شناسی دین, علی شریعتی, دین و مدرنیته",
     "status": "published",
     "created_by": 1,
-    "category_ids": [5],
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -382,7 +877,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: بررسی نظریه‌های کلاسیک و معاصر جامعه‌شناسی دین و تطبیق آن‌ها با جامعه ایران",
+        "lessons": [
+          {
+            "title": "بررسی نظریه‌های کلاسیک و معاصر جامعه‌شناسی دین و تطبیق آن‌ها با جامعه ایران",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین و کاربرد عملی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "کسب بینش عمیق در مورد دین و جامعه",
+      "توانایی تحلیل انتقادی پدیده‌های اجتماعی-دینی",
+      "آشنایی با متفکران این حوزه"
+    ]
   },
   {
     "id": 12,
@@ -394,17 +917,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "main.svg",
     "career_prospects_text": "دانش پایه‌ای برای دانشجویان هنر، راهنمایان موزه‌ها و تمام علاقه‌مندان به دنیای هنر.",
-    "curriculum_summary_text": "بررسی دوره‌های کلیدی تاریخ هنر غرب شامل رنسانس، باروک، امپرسیونیسم و سورئالیسم.",
-    "outcomes_json": {
-      "outcomes": ["شناخت سبک‌های اصلی نقاشی", "توانایی تحلیل و نقد آثار هنری", "افزایش سواد بصری"]
-    },
-    "default_teacher_info": "ارائه توسط استاد آیدین آغداشلو",
     "meta_title": "دوره تاریخ هنر: از رنسانس تا مدرنیسم",
     "meta_description": "سفری تصویری به تاریخ هنر نقاشی غرب. با سبک‌ها، هنرمندان و شاهکارهای برجسته جهان آشنا شوید.",
     "meta_keywords": "تاریخ هنر, آموزش نقاشی, رنسانس, مدرنیسم",
     "status": "published",
     "created_by": 2,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -417,7 +937,40 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 5.0
+    "average_rating": 5.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: بررسی دوره‌های کلیدی تاریخ هنر غرب شامل رنسانس",
+        "lessons": [
+          {
+            "title": "بررسی دوره‌های کلیدی تاریخ هنر غرب شامل رنسانس",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "باروک",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "امپرسیونیسم و سورئالیسم",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "شناخت سبک‌های اصلی نقاشی",
+      "توانایی تحلیل و نقد آثار هنری",
+      "افزایش سواد بصری"
+    ]
   },
   {
     "id": 13,
@@ -429,17 +982,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "main.svg",
     "career_prospects_text": "این دوره به بهبود کیفیت زندگی شخصی و حرفه‌ای و یافتن تعادل درونی کمک می‌کند.",
-    "curriculum_summary_text": "مباحثی پیرامون اخلاق، معنای زندگی، رواقی‌گری و راه‌های رسیدن به آرامش درونی.",
-    "outcomes_json": {
-      "outcomes": ["کسب ابزارهایی برای مواجهه با چالش‌های زندگی", "یافتن تعادل بین کار و زندگی", "افزایش خودآگاهی و آرامش"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مصطفی ملکیان",
     "meta_title": "کارگاه معنویت و عقلانیت در زندگی مدرن",
     "meta_description": "چگونه در دنیای مدرن، یک زندگی معنادار، اخلاقی و عقلانی داشته باشیم؟ این کارگاه به این پرسش پاسخ می‌دهد.",
     "meta_keywords": "معنویت, عقلانیت, فلسفه زندگی, مصطفی ملکیان",
     "status": "published",
     "created_by": 3,
-    "category_ids": [5],
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -452,7 +1002,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مباحثی پیرامون اخلاق",
+        "lessons": [
+          {
+            "title": "مباحثی پیرامون اخلاق",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "معنای زندگی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "رواقی‌گری و راه‌های رسیدن به آرامش درونی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "کسب ابزارهایی برای مواجهه با چالش‌های زندگی",
+      "یافتن تعادل بین کار و زندگی",
+      "افزایش خودآگاهی و آرامش"
+    ]
   },
   {
     "id": 14,
@@ -464,17 +1047,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "main.svg",
     "career_prospects_text": "یک基礎 محکم برای دانشجویان فلسفه و علوم انسانی و تمام کسانی که به دنبال تفکر انتقادی هستند.",
-    "curriculum_summary_text": "مروری بر تاریخ فلسفه غرب از یونان باستان تا قرن نوزدهم و بررسی پرسش‌های اساسی هر دوره.",
-    "outcomes_json": {
-      "outcomes": ["درک خط سیر اصلی تاریخ فلسفه غرب", "آشنایی با مفاهیم کلیدی فلسفی", "تقویت مهارت تفکر انتقادی"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر رضا داوری اردکانی",
     "meta_title": "مقدمه‌ای بر فلسفه غرب: از سقراط تا نیچه",
     "meta_description": "با دوره مقدماتی فلسفه غرب، با اندیشه‌های بزرگترین فیلسوفان تاریخ آشنا شوید و قدرت تحلیل خود را افزایش دهید.",
     "meta_keywords": "فلسفه غرب, آموزش فلسفه, سقراط, افلاطون, نیچه",
     "status": "published",
     "created_by": 4,
-    "category_ids": [5],
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -487,7 +1067,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مروری بر تاریخ فلسفه غرب از یونان باستان تا قرن نوزدهم و بررسی پرسش‌های اساسی هر دوره",
+        "lessons": [
+          {
+            "title": "مروری بر تاریخ فلسفه غرب از یونان باستان تا قرن نوزدهم و بررسی پرسش‌های اساسی هر دوره",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین و کاربرد عملی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک خط سیر اصلی تاریخ فلسفه غرب",
+      "آشنایی با مفاهیم کلیدی فلسفی",
+      "تقویت مهارت تفکر انتقادی"
+    ]
   },
   {
     "id": 15,
@@ -499,17 +1107,15 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "preview.svg",
     "career_prospects_text": "فرصتی برای شاعران جوان برای دریافت بازخورد حرفه‌ای و چاپ آثارشان در نشریات ادبی.",
-    "curriculum_summary_text": "شامل تمرین‌های خلاقیت، آشنایی با فرم‌های مختلف شعر نو و جلسات نقد گروهی.",
-    "outcomes_json": {
-      "outcomes": ["یافتن و تقویت زبان شعری شخصی", "تسلط بر عناصر کلیدی شعر مانند تصویر و موسیقی", "توانایی نقد سازنده آثار دیگران"]
-    },
-    "default_teacher_info": "ارائه توسط استاد سهراب سپهری",
     "meta_title": "کارگاه شعر نو | آموزش سرایش و نقد",
     "meta_description": "در این کارگاه، با اصول و تکنیک‌های سرودن شعر نو آشنا شده و با تمرین و نقد، مهارت‌های خود را تقویت کنید.",
     "meta_keywords": "شعر نو, آموزش شعر, کارگاه شعر, سهراب سپهری",
     "status": "published",
     "created_by": 5,
-    "category_ids": [4, 5],
+    "category_ids": [
+      4,
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -522,7 +1128,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل تمرین‌های خلاقیت",
+        "lessons": [
+          {
+            "title": "شامل تمرین‌های خلاقیت",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "آشنایی با فرم‌های مختلف شعر نو و جلسات نقد گروهی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "یافتن و تقویت زبان شعری شخصی",
+      "تسلط بر عناصر کلیدی شعر مانند تصویر و موسیقی",
+      "توانایی نقد سازنده آثار دیگران"
+    ]
   },
   {
     "id": 16,
@@ -534,17 +1168,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "course-16-javascript-react.webp",
     "career_prospects_text": "یکی از پرتقاضاترین مهارت‌های بازار کار برنامه‌نویسی فرانت‌اند را کسب کرده و برای موقعیت‌های شغلی جذاب آماده شوید.",
-    "curriculum_summary_text": "اسکوپ و closure، آرایه‌ها و متدهای مدرن، ماژول‌ها، Promise و async/await، کار با API، طراحی کامپوننت‌های React، فرم و اعتبارسنجی، React Router، مدیریت state با Hooks و Redux، تست و آماده‌سازی برای انتشار.",
-    "outcomes_json": {
-      "outcomes": ["تسلط کامل بر جاوااسکریپت مدرن", "توانایی ساخت اپلیکیشن‌های پیچیده با React", "آشنایی با اکوسیستم فرانت‌اند"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مجید سمیعی",
     "meta_title": "دوره کامل جاوااسکریپت و React",
     "meta_description": "آموزش جامع جاوااسکریپت مدرن (ES6+) و کتابخانه React برای ساخت وب اپلیکیشن‌های پیشرفته. مناسب برای ورود به بازار کار.",
     "meta_keywords": "جاوااسکریپت, ری اکت, آموزش React, فرانت اند",
     "status": "published",
     "created_by": 3,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -557,7 +1188,85 @@
       }
     ],
     "review_count": 1,
-    "average_rating": 4.0
+    "average_rating": 4.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: اسکوپ و closure",
+        "lessons": [
+          {
+            "title": "اسکوپ و closure",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "آرایه‌ها و متدهای مدرن",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "ماژول‌ها",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: Promise و async/await",
+        "lessons": [
+          {
+            "title": "Promise و async/await",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "کار با API",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی کامپوننت‌های React",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: فرم و اعتبارسنجی",
+        "lessons": [
+          {
+            "title": "فرم و اعتبارسنجی",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "React Router",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "مدیریت state با Hooks و Redux",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 4: تست و آماده‌سازی برای انتشار",
+        "lessons": [
+          {
+            "title": "تست و آماده‌سازی برای انتشار",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط کامل بر جاوااسکریپت مدرن",
+      "توانایی ساخت اپلیکیشن‌های پیچیده با React",
+      "آشنایی با اکوسیستم فرانت‌اند"
+    ]
   },
   {
     "id": 17,
@@ -569,17 +1278,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "preview.svg",
     "career_prospects_text": "عکاسان می‌توانند استودیوی شخصی خود را راه‌اندازی کرده یا در پروژه‌های مدلینگ و تبلیغاتی فعالیت کنند.",
-    "curriculum_summary_text": "شامل روانشناسی پرتره، کار با انواع لنزها، و تکنیک‌های نورپردازی استودیویی (تک نور و چند نور).",
-    "outcomes_json": {
-      "outcomes": ["توانایی کنترل کامل نور در عکاسی پرتره", "خلق پرتره‌هایی که داستان روایت می‌کنند", "مهارت در ادیت و روتوش عکس‌های پرتره"]
-    },
-    "default_teacher_info": "ارائه توسط استاد عباس کیارستمی",
     "meta_title": "کارگاه تخصصی عکاسی پرتره و نورپردازی",
     "meta_description": "در این کارگاه عملی، تکنیک‌های پیشرفته عکاسی پرتره، از ارتباط با سوژه تا نورپردازی حرفه‌ای استودیویی را یاد بگیرید.",
     "meta_keywords": "عکاسی پرتره, آموزش عکاسی, نورپردازی, استودیو",
     "status": "published",
     "created_by": 2,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -592,7 +1298,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل روانشناسی پرتره",
+        "lessons": [
+          {
+            "title": "شامل روانشناسی پرتره",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "کار با انواع لنزها",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "و تکنیک‌های نورپردازی استودیویی (تک نور و چند نور)",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی کنترل کامل نور در عکاسی پرتره",
+      "خلق پرتره‌هایی که داستان روایت می‌کنند",
+      "مهارت در ادیت و روتوش عکس‌های پرتره"
+    ]
   },
   {
     "id": 18,
@@ -604,17 +1343,15 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "preview.svg",
     "career_prospects_text": "این دوره به همه افراد کمک می‌کند تا با بهبود سواد مالی، به استقلال و امنیت مالی دست یابند.",
-    "curriculum_summary_text": "شامل بودجه‌بندی، پس‌انداز هوشمند، آشنایی با انواع سرمایه‌گذاری (بورس، طلا) و مدیریت بدهی.",
-    "outcomes_json": {
-      "outcomes": ["توانایی ایجاد یک بودجه شخصی کارآمد", "آشنایی با گزینه‌های مختلف سرمایه‌گذاری", "کاهش استرس مالی و برنامه‌ریزی برای آینده"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر عبدالکریم سروش",
     "meta_title": "دوره مدیریت مالی شخصی و سرمایه‌گذاری",
     "meta_description": "با دوره کاربردی مدیریت مالی شخصی، کنترل اقتصاد زندگی خود را در دست بگیرید و هوشمندانه سرمایه‌گذاری کنید.",
     "meta_keywords": "مدیریت مالی, سرمایه گذاری, بورس, سواد مالی",
     "status": "published",
     "created_by": 9,
-    "category_ids": [6, 13],
+    "category_ids": [
+      6,
+      13
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -627,7 +1364,45 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل بودجه‌بندی",
+        "lessons": [
+          {
+            "title": "شامل بودجه‌بندی",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "پس‌انداز هوشمند",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "آشنایی با انواع سرمایه‌گذاری (بورس",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: طلا) و مدیریت بدهی",
+        "lessons": [
+          {
+            "title": "طلا) و مدیریت بدهی",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی ایجاد یک بودجه شخصی کارآمد",
+      "آشنایی با گزینه‌های مختلف سرمایه‌گذاری",
+      "کاهش استرس مالی و برنامه‌ریزی برای آینده"
+    ]
   },
   {
     "id": 19,
@@ -639,17 +1414,15 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "course-19-german-a1.webp",
     "career_prospects_text": "کسب مدرک A1 اولین و ضروری‌ترین قدم برای مهاجرت تحصیلی یا کاری به کشورهای آلمانی‌زبان است.",
-    "curriculum_summary_text": "الفبا و تلفظ، معرفی و اطلاعات شخصی، اعداد و زمان، خانواده و زندگی روزمره، خرید و سفارش، مسیر و حمل‌ونقل، ساختار جمله و فعل‌های پرکاربرد، تمرین چهار مهارت و آزمون شبیه‌سازی‌شده Goethe A1.",
-    "outcomes_json": {
-      "outcomes": ["توانایی انجام مکالمات ساده و روزمره", "درک جملات و عبارات پرکاربرد", "آمادگی کامل برای شرکت در آزمون Goethe A1"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر حسین الهی قمشه‌ای",
     "meta_title": "دوره فشرده زبان آلمانی سطح A1",
     "meta_description": "آموزش فشرده و مکالمه‌محور زبان آلمانی از صفر. در پایان این دوره برای آزمون A1 گوته آماده خواهید بود.",
     "meta_keywords": "زبان آلمانی, آموزش آلمانی, آزمون گوته, سطح A1",
     "status": "published",
     "created_by": 5,
-    "category_ids": [2, 15],
+    "category_ids": [
+      2,
+      15
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -662,7 +1435,70 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: الفبا و تلفظ",
+        "lessons": [
+          {
+            "title": "الفبا و تلفظ",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "معرفی و اطلاعات شخصی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "اعداد و زمان",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: خانواده و زندگی روزمره",
+        "lessons": [
+          {
+            "title": "خانواده و زندگی روزمره",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "خرید و سفارش",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "مسیر و حمل‌ونقل",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: ساختار جمله و فعل‌های پرکاربرد",
+        "lessons": [
+          {
+            "title": "ساختار جمله و فعل‌های پرکاربرد",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "تمرین چهار مهارت و آزمون شبیه‌سازی‌شده Goethe A1",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی انجام مکالمات ساده و روزمره",
+      "درک جملات و عبارات پرکاربرد",
+      "آمادگی کامل برای شرکت در آزمون Goethe A1"
+    ]
   },
   {
     "id": 20,
@@ -674,17 +1510,14 @@
     "difficulty_level": "expert",
     "thumbnail_url": "fake-cover.svg",
     "career_prospects_text": "این مهارت‌ها شما را به یک توسعه‌دهنده ارشد (Senior) تبدیل کرده و فرصت‌های شغلی بهتری را برایتان فراهم می‌کند.",
-    "curriculum_summary_text": "شامل پیاده‌سازی عملی الگوهای Singleton, Factory, Strategy و آشنایی با مفاهیم Domain-Driven Design.",
-    "outcomes_json": {
-      "outcomes": ["توانایی نوشتن کدهای تمیز، قابل نگهداری و توسعه‌پذیر", "درک عمیق از معماری نرم‌افزار", "حل مسائل پیچیده برنامه‌نویسی به روش‌های استاندارد"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مجید سمیعی",
     "meta_title": "دوره PHP پیشرفته: الگوهای طراحی و معماری",
     "meta_description": "با دوره پیشرفته PHP، اصول SOLID، الگوهای طراحی و معماری نرم‌افزار را یاد بگیرید و به یک برنامه‌نویس حرفه‌ای تبدیل شوید.",
     "meta_keywords": "PHP, الگوهای طراحی, معماری نرم افزار, SOLID",
     "status": "published",
     "created_by": 3,
-    "category_ids": [10],
+    "category_ids": [
+      10
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -697,7 +1530,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل پیاده‌سازی عملی الگوهای Singleton, Factory, Strategy و آشنایی با مفاهیم Domain-Driven Design",
+        "lessons": [
+          {
+            "title": "شامل پیاده‌سازی عملی الگوهای Singleton, Factory, Strategy و آشنایی با مفاهیم Domain-Driven Design",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تمرین و کاربرد عملی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی نوشتن کدهای تمیز، قابل نگهداری و توسعه‌پذیر",
+      "درک عمیق از معماری نرم‌افزار",
+      "حل مسائل پیچیده برنامه‌نویسی به روش‌های استاندارد"
+    ]
   },
   {
     "id": 21,
@@ -709,17 +1570,15 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "fake-gallery.svg",
     "career_prospects_text": "هنرجویان می‌توانند در گروه‌های موسیقی فعالیت کرده یا به تدریس این سازها بپردازند.",
-    "curriculum_summary_text": "شامل نت‌خوانی، تکنیک‌های مضرابی، اجرای قطعات کلاسیک و ردیف‌نوازی.",
-    "outcomes_json": {
-      "outcomes": ["تسلط بر تکنیک‌های نوازندگی تار و سه‌تار", "توانایی اجرای قطعات معروف موسیقی ایرانی", "درک ساختار ردیف موسیقی سنتی"]
-    },
-    "default_teacher_info": "ارائه توسط استاد حسین علیزاده",
     "meta_title": "آموزش تار و سه‌تار | از مبتدی تا پیشرفته",
     "meta_description": "دوره کامل آموزش نوازندگی سازهای تار و سه‌تار به صورت گام به گام. مناسب برای تمام سنین و سطوح.",
     "meta_keywords": "آموزش تار, آموزش سه تار, موسیقی سنتی, حسین علیزاده",
     "status": "published",
     "created_by": 10,
-    "category_ids": [4, 11],
+    "category_ids": [
+      4,
+      11
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -732,7 +1591,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل نت‌خوانی",
+        "lessons": [
+          {
+            "title": "شامل نت‌خوانی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تکنیک‌های مضرابی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "اجرای قطعات کلاسیک و ردیف‌نوازی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "تسلط بر تکنیک‌های نوازندگی تار و سه‌تار",
+      "توانایی اجرای قطعات معروف موسیقی ایرانی",
+      "درک ساختار ردیف موسیقی سنتی"
+    ]
   },
   {
     "id": 22,
@@ -744,18 +1636,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "course-22-playwriting.webp",
     "career_prospects_text": "فرصتی برای نوشتن یک نمایشنامه کامل و اجرای آن در قالب یک نمایشنامه‌خوانی.",
-    "curriculum_summary_text": "ایده و لاگ‌لاین، ساختار سه‌پرده‌ای و الگوهای جایگزین، شخصیت و خواسته، کشمکش و زیرمتن، صحنه و میزانسن روی کاغذ، دیالوگ طبیعی، بازنویسی و خوانش گروهی یک صحنه.",
-    "outcomes_json": {
-      "outcomes": ["درک اصول و مبانی درام", "توانایی نوشتن یک نمایشنامه کوتاه", "آشنایی با فرآیند تبدیل متن به اجرا"]
-    },
-    "default_teacher_info": "ارائه توسط استاد بهرام بیضایی",
     "meta_title": "کارگاه نمایشنامه‌نویسی | آموزش خلق درام",
     "meta_description": "در این کارگاه، اصول و تکنیک‌های نوشتن نمایشنامه را از ایده تا متن نهایی به صورت عملی فرا خواهید گرفت.",
     "meta_keywords": "نمایشنامه نویسی, تئاتر, آموزش نویسندگی, بهرام بیضایی",
     "status": "published",
     "created_by": 6,
-    "category_ids": [4],
-    "thumbnail_url": "course-22-playwriting.webp",
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -768,7 +1656,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: ایده و لاگ‌لاین",
+        "lessons": [
+          {
+            "title": "ایده و لاگ‌لاین",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "ساختار سه‌پرده‌ای و الگوهای جایگزین",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "شخصیت و خواسته",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: کشمکش و زیرمتن",
+        "lessons": [
+          {
+            "title": "کشمکش و زیرمتن",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "صحنه و میزانسن روی کاغذ",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "دیالوگ طبیعی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: بازنویسی و خوانش گروهی یک صحنه",
+        "lessons": [
+          {
+            "title": "بازنویسی و خوانش گروهی یک صحنه",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک اصول و مبانی درام",
+      "توانایی نوشتن یک نمایشنامه کوتاه",
+      "آشنایی با فرآیند تبدیل متن به اجرا"
+    ]
   },
   {
     "id": 23,
@@ -780,18 +1726,14 @@
     "difficulty_level": "expert",
     "thumbnail_url": "course-23-islamic-law.webp",
     "career_prospects_text": "مناسب برای دانشجویان حقوق و فقه، وکلا و پژوهشگران حوزه علوم اسلامی.",
-    "curriculum_summary_text": "مفهوم حکم و دلیل، منابع استنباط، قواعد فقهی منتخب، نسبت عرف و قانون، مطالعه موردی مسائل معاصر و گفت‌وگوی تطبیقی درباره روش‌های تحلیل متون.",
-    "outcomes_json": {
-      "outcomes": ["افزایش قدرت استدلال فقهی و حقوقی", "درک عمیق از مبانی حقوق اسلامی", "توانایی تحلیل مسائل مستحدثه"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر محسن کدیور",
     "meta_title": "دوره فقه استدلالی و حقوق اسلامی",
     "meta_description": "درس‌گفتارهای تحلیلی در حوزه فقه و حقوق اسلامی با تمرکز بر مبانی استنباط و مسائل روز.",
     "meta_keywords": "فقه, حقوق اسلامی, اصول فقه, محسن کدیور",
     "status": "published",
     "created_by": 9,
-    "category_ids": [5],
-    "thumbnail_url": "course-23-islamic-law.webp",
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -804,7 +1746,50 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: مفهوم حکم و دلیل",
+        "lessons": [
+          {
+            "title": "مفهوم حکم و دلیل",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "منابع استنباط",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "قواعد فقهی منتخب",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: نسبت عرف و قانون",
+        "lessons": [
+          {
+            "title": "نسبت عرف و قانون",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "مطالعه موردی مسائل معاصر و گفت‌وگوی تطبیقی درباره روش‌های تحلیل متون",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "افزایش قدرت استدلال فقهی و حقوقی",
+      "درک عمیق از مبانی حقوق اسلامی",
+      "توانایی تحلیل مسائل مستحدثه"
+    ]
   },
   {
     "id": 24,
@@ -816,18 +1801,15 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "course-24-maqami-singing.webp",
     "career_prospects_text": "فرصتی بی‌نظیر برای خوانندگان حرفه‌ای برای غنی‌سازی رپرتوار و سبک اجرایی خود.",
-    "curriculum_summary_text": "گوش‌پروری و شناخت مقام، تنفس و صداسازی، ویژگی‌های آواز کردی و لری، رنگ و بیان در موسیقی خراسانی، تحریر و پاسخ‌آوازی، بداهه‌خوانی و ضبط اجرای پایانی.",
-    "outcomes_json": {
-      "outcomes": ["شناخت و اجرای مقام‌های اصلی موسیقی نواحی ایران", "افزایش خلاقیت در بداهه‌خوانی", "گسترش دامنه صدایی و تکنیکی"]
-    },
-    "default_teacher_info": "ارائه توسط استاد شهرام ناظری",
     "meta_title": "کارگاه آواز مقامی با شهرام ناظری",
     "meta_description": "در این کارگاه تخصصی، با استاد شهرام ناظری به کشف و یادگیری گنجینه آواز مقامی ایران بپردازید.",
     "meta_keywords": "آواز مقامی, شهرام ناظری, موسیقی نواحی, بداهه خوانی",
     "status": "published",
     "created_by": 8,
-    "category_ids": [4, 11],
-    "thumbnail_url": "course-24-maqami-singing.webp",
+    "category_ids": [
+      4,
+      11
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -840,7 +1822,55 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: گوش‌پروری و شناخت مقام",
+        "lessons": [
+          {
+            "title": "گوش‌پروری و شناخت مقام",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "تنفس و صداسازی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "ویژگی‌های آواز کردی و لری",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: رنگ و بیان در موسیقی خراسانی",
+        "lessons": [
+          {
+            "title": "رنگ و بیان در موسیقی خراسانی",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "تحریر و پاسخ‌آوازی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "بداهه‌خوانی و ضبط اجرای پایانی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "شناخت و اجرای مقام‌های اصلی موسیقی نواحی ایران",
+      "افزایش خلاقیت در بداهه‌خوانی",
+      "گسترش دامنه صدایی و تکنیکی"
+    ]
   },
   {
     "id": 25,
@@ -852,18 +1882,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "course-25-responsive-web.webp",
     "career_prospects_text": "طراحی ریسپانسیو یک مهارت ضروری برای تمام طراحان و توسعه‌دهندگان وب امروزی است.",
-    "curriculum_summary_text": "HTML معنایی و فرم‌ها، مدل جعبه‌ای و cascade، واحدها و تایپوگرافی، Mobile-First، Flexbox، Grid، Media Query، طراحی کارت و صفحه، دسترس‌پذیری و آماده‌سازی پروژه نهایی برای انتشار.",
-    "outcomes_json": {
-      "outcomes": ["توانایی طراحی লেআ웃‌های پیچیده و واکنش‌گرا", "درک کامل مفاهیم ریسپانسیو", "بهبود تجربه کاربری (UX) وب‌سایت‌ها"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مجید سمیعی",
     "meta_title": "آموزش طراحی وب ریسپانسیو (واکنش‌گرا)",
     "meta_description": "با دوره کامل طراحی وب ریسپانسیو، وب‌سایت‌هایی بسازید که به صورت خودکار با اندازه صفحه نمایش کاربر تطبیق پیدا کنند.",
     "meta_keywords": "طراحی وب, ریسپانسیو, واکنش گرا, Flexbox, CSS",
     "status": "published",
     "created_by": 3,
-    "category_ids": [10],
-    "thumbnail_url": "course-25-responsive-web.webp",
+    "category_ids": [
+      10
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -876,7 +1902,75 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: HTML معنایی و فرم‌ها",
+        "lessons": [
+          {
+            "title": "HTML معنایی و فرم‌ها",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "مدل جعبه‌ای و cascade",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "واحدها و تایپوگرافی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: Mobile-First",
+        "lessons": [
+          {
+            "title": "Mobile-First",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "Flexbox",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "Grid",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: Media Query",
+        "lessons": [
+          {
+            "title": "Media Query",
+            "duration_minutes": 40,
+            "is_preview": false
+          },
+          {
+            "title": "طراحی کارت و صفحه",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "دسترس‌پذیری و آماده‌سازی پروژه نهایی برای انتشار",
+            "duration_minutes": 20,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی طراحی লেআ웃‌های پیچیده و واکنش‌گرا",
+      "درک کامل مفاهیم ریسپانسیو",
+      "بهبود تجربه کاربری (UX) وب‌سایت‌ها"
+    ]
   },
   {
     "id": 26,
@@ -888,18 +1982,15 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "course-26-film-scoring.webp",
     "career_prospects_text": "آهنگسازان می‌توانند در پروژه‌های سینمایی، تلویزیونی و بازی‌های ویدیویی فعالیت کنند.",
-    "curriculum_summary_text": "تحلیل نقش موسیقی در روایت، spotting و زمان‌بندی، تم و موتیف، هارمونی و بافت، انتخاب ساز و رنگ‌آمیزی، کار با نرم‌افزار آهنگسازی، هماهنگی با تدوین و ارائه موسیقی یک سکانس.",
-    "outcomes_json": {
-      "outcomes": ["درک نقش دراماتیک موسیقی در فیلم", "توانایی آهنگسازی برای یک سکانس مشخص", "آشنایی با فرآیند تولید موسیقی فیلم"]
-    },
-    "default_teacher_info": "ارائه توسط استاد حسین علیزاده",
     "meta_title": "کارگاه آهنگسازی و موسیقی فیلم",
     "meta_description": "در این کارگاه، هنر و تکنیک آهنگسازی برای فیلم را از تحلیل تا اجرا به صورت عملی یاد بگیرید.",
     "meta_keywords": "موسیقی فیلم, آهنگسازی, آموزش آهنگسازی, soundtrack",
     "status": "published",
     "created_by": 10,
-    "category_ids": [4, 11],
-    "thumbnail_url": "course-26-film-scoring.webp",
+    "category_ids": [
+      4,
+      11
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -912,7 +2003,65 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: تحلیل نقش موسیقی در روایت",
+        "lessons": [
+          {
+            "title": "تحلیل نقش موسیقی در روایت",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "spotting و زمان‌بندی",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تم و موتیف",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: هارمونی و بافت",
+        "lessons": [
+          {
+            "title": "هارمونی و بافت",
+            "duration_minutes": 50,
+            "is_preview": false
+          },
+          {
+            "title": "انتخاب ساز و رنگ‌آمیزی",
+            "duration_minutes": 20,
+            "is_preview": false
+          },
+          {
+            "title": "کار با نرم‌افزار آهنگسازی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 3: هماهنگی با تدوین و ارائه موسیقی یک سکانس",
+        "lessons": [
+          {
+            "title": "هماهنگی با تدوین و ارائه موسیقی یک سکانس",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "درک نقش دراماتیک موسیقی در فیلم",
+      "توانایی آهنگسازی برای یک سکانس مشخص",
+      "آشنایی با فرآیند تولید موسیقی فیلم"
+    ]
   },
   {
     "id": 27,
@@ -924,17 +2073,14 @@
     "difficulty_level": "advanced",
     "thumbnail_url": "fake-cover.svg",
     "career_prospects_text": "این دوره به تعمیق باورها و تقویت توانایی استدلال در مباحث اعتقادی کمک می‌کند.",
-    "curriculum_summary_text": "بررسی براهین اثبات وجود خدا، مسئله شر، و نظریه‌های معاصر در حوزه دین‌پژوهی.",
-    "outcomes_json": {
-      "outcomes": ["آشنایی با مهم‌ترین مسائل فلسفه دین", "تقویت قدرت استدلال و تفکر انتقادی", "توانایی ورود به بحث‌های کلامی معاصر"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر عبدالکریم سروش",
     "meta_title": "دوره فلسفه دین و کلام جدید",
     "meta_description": "با دوره فلسفه دین، به صورت عقلانی و استدلالی با پرسش‌های اساسی در مورد خدا، دین و معنای زندگی روبرو شوید.",
     "meta_keywords": "فلسفه دین, کلام جدید, عبدالکریم سروش, اثبات خدا",
     "status": "published",
     "created_by": 9,
-    "category_ids": [5],
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -947,7 +2093,40 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: بررسی براهین اثبات وجود خدا",
+        "lessons": [
+          {
+            "title": "بررسی براهین اثبات وجود خدا",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "مسئله شر",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "و نظریه‌های معاصر در حوزه دین‌پژوهی",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آشنایی با مهم‌ترین مسائل فلسفه دین",
+      "تقویت قدرت استدلال و تفکر انتقادی",
+      "توانایی ورود به بحث‌های کلامی معاصر"
+    ]
   },
   {
     "id": 28,
@@ -959,17 +2138,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "fake-cover.svg",
     "career_prospects_text": "یک دید کلی و جذاب برای تمام علاقه‌مندان به روانشناسی، هوش مصنوعی و عملکرد مغز.",
-    "curriculum_summary_text": "آشنایی با شاخه‌های مختلف علوم شناختی، ساختار مغز و بررسی پدیده‌های ذهنی از منظر علمی.",
-    "outcomes_json": {
-      "outcomes": ["کسب یک نقشه کلی از دانش علوم شناختی", "درک بهتر فرآیندهای ذهنی خود", "آشنایی با جدیدترین دستاوردهای این حوزه"]
-    },
-    "default_teacher_info": "ارائه توسط دکتر مجید سمیعی",
     "meta_title": "مقدمه‌ای بر علوم شناختی و مغز",
     "meta_description": "علوم شناختی چیست و مغز ما چگونه کار می‌کند؟ در این دوره مقدماتی، پاسخ این پرسش‌ها را کشف کنید.",
     "meta_keywords": "علوم شناختی, مغز, روانشناسی, مجید سمیعی",
     "status": "published",
     "created_by": 3,
-    "category_ids": [5],
+    "category_ids": [
+      5
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -982,7 +2158,35 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: آشنایی با شاخه‌های مختلف علوم شناختی",
+        "lessons": [
+          {
+            "title": "آشنایی با شاخه‌های مختلف علوم شناختی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "ساختار مغز و بررسی پدیده‌های ذهنی از منظر علمی",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "کسب یک نقشه کلی از دانش علوم شناختی",
+      "درک بهتر فرآیندهای ذهنی خود",
+      "آشنایی با جدیدترین دستاوردهای این حوزه"
+    ]
   },
   {
     "id": 29,
@@ -994,17 +2198,14 @@
     "difficulty_level": "intermediate",
     "thumbnail_url": "fake-gallery.svg",
     "career_prospects_text": "شرکت‌کنندگان در پایان دوره یک فیلم مستند کوتاه تولید کرده و پورتفولیوی خود را تقویت می‌کنند.",
-    "curriculum_summary_text": "شامل ایده‌یابی، تحقیق و توسعه، تکنیک‌های مصاحبه، و ساختار روایی در فیلم مستند.",
-    "outcomes_json": {
-      "outcomes": ["توانایی تولید یک فیلم مستند کوتاه از صفر تا صد", "مهارت در پژوهش و مصاحبه برای مستندسازی", "درک تفاوت‌های سینمای داستانی و مستند"]
-    },
-    "default_teacher_info": "ارائه توسط استاد عباس کیارستمی",
     "meta_title": "کارگاه ساخت فیلم مستند",
     "meta_description": "در این کارگاه عملی، فرآیند کامل ساخت یک فیلم مستند را از مرحله ایده تا تدوین نهایی تجربه کنید.",
     "meta_keywords": "فیلم مستند, مستندسازی, کارگردانی, سینما",
     "status": "published",
     "created_by": 2,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -1017,7 +2218,45 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: شامل ایده‌یابی",
+        "lessons": [
+          {
+            "title": "شامل ایده‌یابی",
+            "duration_minutes": 20,
+            "is_preview": true
+          },
+          {
+            "title": "تحقیق و توسعه",
+            "duration_minutes": 30,
+            "is_preview": false
+          },
+          {
+            "title": "تکنیک‌های مصاحبه",
+            "duration_minutes": 40,
+            "is_preview": false
+          }
+        ]
+      },
+      {
+        "title": "فصل 2: و ساختار روایی در فیلم مستند",
+        "lessons": [
+          {
+            "title": "و ساختار روایی در فیلم مستند",
+            "duration_minutes": 50,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "توانایی تولید یک فیلم مستند کوتاه از صفر تا صد",
+      "مهارت در پژوهش و مصاحبه برای مستندسازی",
+      "درک تفاوت‌های سینمای داستانی و مستند"
+    ]
   },
   {
     "id": 30,
@@ -1029,17 +2268,14 @@
     "difficulty_level": "beginner",
     "thumbnail_url": "fake-gallery.svg",
     "career_prospects_text": "این دوره به هنرجویان کمک می‌کند تا سبک شخصی خود را پیدا کرده و در نمایشگاه‌های هنری شرکت کنند.",
-    "curriculum_summary_text": "آشنایی با تاریخچه نقاشی انتزاعی، تئوری رنگ پیشرفته و تکنیک‌های کار با مواد مختلف.",
-    "outcomes_json": {
-      "outcomes": ["آزادسازی خلاقیت و بیان شخصی", "تسلط بر استفاده از رنگ و فرم به صورت غیر بازنمایانه", "خلق مجموعه‌ای از آثار آبستره شخصی"]
-    },
-    "default_teacher_info": "ارائه توسط استاد سهراب سپهری",
     "meta_title": "کارگاه نقاشی آبستره (انتزاعی)",
     "meta_description": "در کارگاه نقاشی آبستره، تکنیک‌های بیان احساسات از طریق رنگ و فرم را بیاموزید و سبک منحصر به فرد خود را کشف کنید.",
     "meta_keywords": "نقاشی آبستره, نقاشی انتزاعی, هنر مدرن, سهراب سپهری",
     "status": "published",
     "created_by": 10,
-    "category_ids": [4],
+    "category_ids": [
+      4
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -1052,6 +2288,34 @@
       }
     ],
     "review_count": 0,
-    "average_rating": 0.0
+    "average_rating": 0.0,
+    "curriculum": [
+      {
+        "title": "فصل 1: آشنایی با تاریخچه نقاشی انتزاعی",
+        "lessons": [
+          {
+            "title": "آشنایی با تاریخچه نقاشی انتزاعی",
+            "duration_minutes": 20,
+            "is_preview": true
+          }
+        ]
+      },
+      {
+        "title": "کاربرد و تمرین",
+        "lessons": [
+          {
+            "title": "تئوری رنگ پیشرفته و تکنیک‌های کار با مواد مختلف",
+            "duration_minutes": 30,
+            "is_preview": false
+          }
+        ]
+      }
+    ],
+    "prerequisites": "<p>آشنایی مقدماتی با موضوع دوره و آمادگی برای انجام تمرین‌های عملی توصیه می‌شود؛ پیش‌نیاز تخصصی اجباری نیست.</p>",
+    "outcomes": [
+      "آزادسازی خلاقیت و بیان شخصی",
+      "تسلط بر استفاده از رنگ و فرم به صورت غیر بازنمایانه",
+      "خلق مجموعه‌ای از آثار آبستره شخصی"
+    ]
   }
 ]

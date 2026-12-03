@@ -49,6 +49,8 @@ final class ShowDigitalAssetData extends Data implements ProductableDataContract
         public ?Verta $updated_at,
         #[DataCollectionOf(CategoryListItemData::class)]
         public ?DataCollection $categories,
+        public ?array $curriculum,
+        public ?array $outcomes,
         public array $attachments,
         public array $media,
     ) {}

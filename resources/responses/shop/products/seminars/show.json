@@ -26,11 +26,11 @@
       "value": "intermediate",
       "label": "متوسط"
     },
-    "curriculum_summary_text": "این سمینار به موضوعاتی چون توسعه مدل کسب‌وکار، ساخت کمینه محصول پذیرفتنی (MVP)، استراتژی‌های بازاریابی اولیه و اصول ارائه به سرمایه‌گذار (Pitch Deck) می‌پردازد.",
-    "outcomes_json": {
-      "outcome1": "آشنایی با مراحل کلیدی راه‌اندازی یک استارتاپ.",
-      "outcome2": "یادگیری اصول اولیه برای اعتبارسنجی ایده و جذب سرمایه‌گذار."
-    },
+    "curriculum": [],
+    "outcomes": [
+      "آشنایی با مراحل کلیدی راه‌اندازی یک استارتاپ.",
+      "یادگیری اصول اولیه برای اعتبارسنجی ایده و جذب سرمایه‌گذار."
+    ],
     "target_audience": "افراد صاحب ایده، دانشجویان علاقه‌مند به کارآفرینی، و بنیان‌گذاران استارتاپ‌های نوپا.",
     "prerequisites": "داشتن یک ایده کسب‌وکار (حتی در مرحله اولیه) به درک بهتر مطالب کمک می‌کند.",
     "promo_video_external_url": "placeholder3.mp4",
@@ -69,6 +69,9 @@
         "uuid": "49e273aa-9e7f-4be7-9d0f-1650bdd434af",
         "sku": "online_service_1051",
         "name": "شرکت در سمینار آنلاین کارآفرینی",
+        "short_label": null,
+        "sort_order": 0,
+        "is_recommended": false,
         "price_data": {
           "current_price": 950000,
           "original_price": 950000,
@@ -90,6 +93,15 @@
         "delivery_method": {
           "value": "live_session_skyroom",
           "label": "جلسه زنده با Skyroom"
+        },
+        "remaining_capacity": null,
+        "unavailable_reason": null,
+        "details": {
+          "starts_at": null,
+          "venue": null,
+          "capacity": null,
+          "access_duration_days": null,
+          "includes": []
         }
       }
     ],
@@ -104,7 +116,12 @@
     "event_ended_at": null,
     "teachers": [],
     "event_start_datetime": null,
-    "event_end_datetime": null
+    "event_end_datetime": null,
+    "vendor": {
+      "id": 1,
+      "name": "Jedu",
+      "logo_url": "https://example.com/logo.svg"
+    }
   },
   "metadata": []
 }

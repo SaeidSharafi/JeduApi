@@ -35,9 +35,6 @@ final class ShowCourseData extends Data implements ProductableDataContract, Revi
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public CourseDifficultyLevelEnum $difficulty_level,
         public ?string $career_prospects_text,
-        public ?string $curriculum_summary_text,
-        public ?array $outcomes_json,
-        public ?string $default_teacher_info,
         public bool $provides_certificate,
         public ?array $faq,
         public ?array $additional_info,
@@ -45,6 +42,9 @@ final class ShowCourseData extends Data implements ProductableDataContract, Revi
         public ?string $meta_description,
         public ?string $meta_keywords,
         public ?array $properties,
+        public ?array $curriculum,
+        public ?array $outcomes,
+        public ?string $prerequisites,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public PublicationStatusEnum $status,
         #[DataCollectionOf(CategoryListItemData::class)]

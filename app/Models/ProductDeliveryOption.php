@@ -29,6 +29,9 @@ final class ProductDeliveryOption extends Model
         = [
             'product_id',
             'name',
+            'short_label',
+            'sort_order',
+            'is_recommended',
             'sku',
             'fulfillment_type',
             'delivery_method',
@@ -56,6 +59,12 @@ final class ProductDeliveryOption extends Model
             'bundle_review_reasons',
         ];
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'sort_order'     => 0,
+        'is_recommended' => false,
+    ];
+
     protected $with
         = [
             'productDeliveryOptionDiscountPrice',
@@ -74,7 +83,7 @@ final class ProductDeliveryOption extends Model
      */
     public function teachers(): BelongsToMany
     {
-        return $this->belongsToMany(Teacher::class);
+        return $this->belongsToMany(Teacher::class)->withPivot('sort_order');
     }
 
     /**
@@ -292,6 +301,8 @@ final class ProductDeliveryOption extends Model
             'survey_required'           => 'boolean',
             'details_json'              => 'array',
             'is_featured'               => 'boolean',
+            'is_recommended'            => 'boolean',
+            'sort_order'                => 'integer',
             'status'                    => PublicationStatusEnum::class,
             'fulfillment_type'          => FulfillmentTypeEnum::class,
             'delivery_method'           => DeliveryMethodEnum::class,

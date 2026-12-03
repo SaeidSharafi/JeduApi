@@ -74,7 +74,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "responsive-web-design-course-spring-1404",
@@ -147,7 +152,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "maqami-singing-workshop-winter-1403",
@@ -220,7 +230,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "islamic-jurisprudence-course-fall-1403",
@@ -293,7 +308,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "playwriting-workshop-winter-1404",
@@ -366,7 +386,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "tar-setar-course-fall-1404",
@@ -439,7 +464,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "php-design-patterns-course-spring-1404",
@@ -512,7 +542,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "german-language-course-summer-1403",
@@ -585,7 +620,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "personal-finance-course-fall-1403",
@@ -658,7 +698,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "portrait-photography-workshop-nowruz-1404",
@@ -731,7 +776,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "javascript-react-course-fall-1404",
@@ -818,7 +868,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "modern-poetry-workshop-summer-1404",
@@ -891,7 +946,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "western-philosophy-course-summer-1403",
@@ -964,7 +1024,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "spirituality-and-rationality-workshop-winter-1403",
@@ -1037,7 +1102,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       },
       {
         "slug": "history-of-art-course-nowruz-1404",
@@ -1110,7 +1180,12 @@
         "file_size": null,
         "size_bytes": null,
         "event_start_datetime": null,
-        "event_end_datetime": null
+        "event_end_datetime": null,
+        "vendor": {
+          "id": 1,
+          "name": "Jedu",
+          "logo_url": "https://example.com/logo.svg"
+        }
       }
     ],
     "first_page_url": "http://jedu.test/api/v1/shop/courses?page=1",

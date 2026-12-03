@@ -21,5 +21,10 @@ final class TeacherListData extends Data
         public float $rate,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public GenderEnum $gender,
+        public ?string $name = null,
+        public ?string $title = null,
+        public ?string $bio = null,
+        public ?float $rating = null,
+        public array $delivery_options = [],
     ) {}
 }

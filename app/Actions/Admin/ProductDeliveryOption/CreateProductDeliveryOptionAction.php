@@ -9,9 +9,11 @@ use App\Data\Admin\ProductDeliveryOption\ProductDeliveryOptionCreateData;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\System\CacheTag;
+use App\Enums\System\StorefrontTag;
 use App\Events\ProductAvailabilityCacheInvalidated;
 use App\Events\ProductCacheInvalidated;
 use App\Events\ProductSearchIndexInvalidated;
+use App\Events\StorefrontCacheInvalidated;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Services\SkuGeneratorService;
@@ -32,7 +34,11 @@ final readonly class CreateProductDeliveryOptionAction
     public function handle(ProductDeliveryOptionCreateData $data, Product $product): ProductDeliveryOption
     {
         $pdo = DB::transaction(function () use ($data, $product): ProductDeliveryOption {
-            $pdoData        = $data->except('teachers', 'components')->toArray();
+            $pdoData = $data->except('teachers', 'components')->toArray();
+            if ($data->is_recommended) {
+                Product::query()->whereKey($product->id)->lockForUpdate()->firstOrFail();
+                $product->productDeliveryOptions()->where('is_recommended', true)->update(['is_recommended' => false]);
+            }
             $surveyEligible = ProductableEnum::tryFrom($product->productable_type)?->supportsEnrollmentSurvey() ?? false;
             if (! $surveyEligible) {
                 unset($pdoData['survey_required'], $pdoData['survey_url']);
@@ -58,7 +64,12 @@ final readonly class CreateProductDeliveryOptionAction
                     : $this->skuGenerator->generateBaseSku($data, $product));
             $pdo = $product->productDeliveryOptions()->create($pdoData)->fresh();
             if ($product->productable_type !== ProductableEnum::BUNDLE->value) {
-                $pdo->teachers()->attach($data->teachers);
+                $pdo->teachers()->attach(collect($data->teachers)
+                    ->values()
+                    ->mapWithKeys(fn (int $teacherId, int $sortOrder): array => [
+                        $teacherId => ['sort_order' => $sortOrder],
+                    ])
+                    ->all());
             }
             $this->composition->handle($pdo, $data->components);
 
@@ -69,6 +80,7 @@ final readonly class CreateProductDeliveryOptionAction
         ProductSearchIndexInvalidated::dispatch([$pdo->product_id]);
 
         $this->cache->invalidate(CacheTag::Catalog);
+        StorefrontCacheInvalidated::dispatch(...StorefrontTag::catalogWith(StorefrontTag::HomeBlocks));
 
         return $pdo;
     }

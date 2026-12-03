@@ -9,9 +9,11 @@ use App\Data\Admin\ProductDeliveryOption\ProductDeliveryOptionUpdateData;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\System\CacheTag;
+use App\Enums\System\StorefrontTag;
 use App\Events\ProductAvailabilityCacheInvalidated;
 use App\Events\ProductCacheInvalidated;
 use App\Events\ProductSearchIndexInvalidated;
+use App\Events\StorefrontCacheInvalidated;
 use App\Models\ProductDeliveryOption;
 use App\Services\BundleAvailabilityPropagationService;
 use App\Services\BundleAvailabilityService;
@@ -42,7 +44,16 @@ final readonly class UpdateProductDeliveryOptionAction
             ->all();
 
         DB::transaction(function () use ($data, $deliveryOption): void {
-            $pdoData         = $data->except('teachers', 'components')->toArray();
+            $pdoData = $data->except('teachers', 'components')->toArray();
+            if (($pdoData['is_recommended'] ?? false) === true) {
+                $productId = $deliveryOption->product_id;
+                \App\Models\Product::query()->whereKey($productId)->lockForUpdate()->firstOrFail();
+                ProductDeliveryOption::query()
+                    ->where('product_id', $productId)
+                    ->where('is_recommended', true)
+                    ->where('id', '<>', $deliveryOption->id)
+                    ->update(['is_recommended' => false]);
+            }
             $productableType = $deliveryOption->product?->productable_type;
             if ($productableType === ProductableEnum::BUNDLE->value) {
                 $pdoData['fulfillment_type'] = 'composite';
@@ -74,7 +85,12 @@ final readonly class UpdateProductDeliveryOptionAction
             $deliveryOption->teachers()->sync(
                 $deliveryOption->product?->productable_type === ProductableEnum::BUNDLE->value
                     ? []
-                    : $data->teachers
+                    : collect($data->teachers)
+                        ->values()
+                        ->mapWithKeys(fn (int $teacherId, int $sortOrder): array => [
+                            $teacherId => ['sort_order' => $sortOrder],
+                        ])
+                        ->all()
             );
             $this->composition->handle($deliveryOption, $data->components ?? []);
         });
@@ -134,6 +150,7 @@ final readonly class UpdateProductDeliveryOptionAction
         }
 
         $this->cache->invalidate(CacheTag::Catalog);
+        StorefrontCacheInvalidated::dispatch(...StorefrontTag::catalogWith(StorefrontTag::HomeBlocks));
 
         return $pdo;
     }

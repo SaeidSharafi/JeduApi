@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 use App\Actions\Admin\Seminar\CreateSeminarAction;
 use App\Actions\Admin\Seminar\DeleteSeminarAction;
+use App\Actions\Admin\Seminar\UpdateSeminarAction;
 use App\Contracts\Cache\CacheStore;
 use App\Data\Admin\Seminar\CreateSeminarData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
 use App\Enums\System\CacheKey;
+use App\Events\StorefrontCacheInvalidated;
 use App\Models\Seminar;
+use Illuminate\Support\Facades\Event;
 
-mutates(CreateSeminarAction::class, DeleteSeminarAction::class);
+mutates(CreateSeminarAction::class, UpdateSeminarAction::class, DeleteSeminarAction::class);
 
 $warmSearchCache = function (): void {
     app(CacheStore::class)->put(CacheKey::Search, ['hash' => 'query-hash'], ['stale']);
@@ -30,8 +33,6 @@ $seminarData = fn (): CreateSeminarData => CreateSeminarData::from([
     'difficulty_level'         => CourseDifficultyLevelEnum::BEGINNER->value,
     'provides_certificate'     => false,
     'description'              => 'A seminar used to prove the search cache is dropped.',
-    'curriculum_summary_text'  => null,
-    'outcomes_json'            => [],
     'target_audience'          => null,
     'prerequisites'            => null,
     'promo_video_external_url' => null,
@@ -52,6 +53,18 @@ it('clears the search cache when a seminar is created', function () use ($warmSe
     app(CreateSeminarAction::class)->handle($seminarData());
 
     $assertSearchCacheCleared();
+});
+
+it('clears the catalog cache when a seminar is updated', function () use ($seminarData): void {
+    $seminar = Seminar::factory()->create();
+    $cache   = app(CacheStore::class);
+    $cache->put(CacheKey::CataloguePriceBound, ['scope' => 'seminar-edit'], ['stale']);
+    Event::fake([StorefrontCacheInvalidated::class]);
+
+    app(UpdateSeminarAction::class)->handle($seminarData(), $seminar);
+
+    expect($cache->get(CacheKey::CataloguePriceBound, ['scope' => 'seminar-edit']))->toBeNull();
+    Event::assertDispatched(StorefrontCacheInvalidated::class);
 });
 
 it('clears the search cache when a seminar is deleted', function () use ($warmSearchCache, $assertSearchCacheCleared): void {

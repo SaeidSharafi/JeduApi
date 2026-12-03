@@ -21,9 +21,11 @@
       "prices": null
     },
     "description": "یک پلاگین قدرتمند و با تنظیمات کامل برای ایجاد فرم‌های تماس سفارشی، زیبا و امن در وب‌سایت وردپرسی شما.",
+    "outcomes": [],
     "version": "3.1.5",
     "page_count": null,
     "duration_seconds": null,
+    "curriculum": [],
     "difficulty_level": {
       "value": "beginner",
       "label": "مبتدی"
@@ -62,6 +64,9 @@
         "uuid": "ea9ed6de-e2e7-4c94-ade2-11f0912366e9",
         "sku": "digital_1053",
         "name": "دانلود پلاگین وردپرس",
+        "short_label": null,
+        "sort_order": 0,
+        "is_recommended": false,
         "price_data": {
           "current_price": 500000,
           "original_price": 500000,
@@ -83,6 +88,15 @@
         "delivery_method": {
           "value": "direct_download",
           "label": "دانلود مستقیم"
+        },
+        "remaining_capacity": null,
+        "unavailable_reason": null,
+        "details": {
+          "starts_at": null,
+          "venue": null,
+          "capacity": null,
+          "access_duration_days": null,
+          "includes": []
         }
       }
     ],
@@ -104,7 +118,12 @@
     "average_rating": 0,
     "file_type": null,
     "file_size": null,
-    "size_bytes": null
+    "size_bytes": null,
+    "vendor": {
+      "id": 1,
+      "name": "Jedu",
+      "logo_url": "https://example.com/logo.svg"
+    }
   },
   "metadata": []
 }

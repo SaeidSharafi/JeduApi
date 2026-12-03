@@ -57,6 +57,9 @@ final class ProductDeliveryOptionFactory extends Factory
         return [
             'product_id'                => Product::factory(),
             'name'                      => $this->faker->name(),
+            'short_label'               => $this->faker->randomElement(['آنلاین', 'حضوری', 'ویژه']),
+            'sort_order'                => 0,
+            'is_recommended'            => false,
             'sku'                       => $ftype->value.$this->faker->unique()->randomNumber(),
             'fulfillment_type'          => $ftype,
             'delivery_method'           => $pdoType,

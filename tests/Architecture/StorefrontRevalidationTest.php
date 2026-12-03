@@ -180,6 +180,8 @@ function storefrontDispatchInventory(): array
         'app/Actions/Admin/Teacher/CreateTeacherAction.php',
         'app/Actions/Admin/Teacher/UpdateTeacherAction.php',
         'app/Actions/Admin/Teacher/DeleteTeacherAction.php',
+        'app/Actions/Admin/ProductDeliveryOption/CreateProductDeliveryOptionAction.php',
+        'app/Actions/Admin/ProductDeliveryOption/UpdateProductDeliveryOptionAction.php',
         'app/Actions/Admin/Term/CreateTermAction.php',
         'app/Actions/Admin/Term/UpdateTermAction.php',
         'app/Actions/Admin/Term/DeleteTermAction.php',

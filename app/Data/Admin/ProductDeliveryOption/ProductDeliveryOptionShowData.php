@@ -26,6 +26,9 @@ final class ProductDeliveryOptionShowData extends Data
     public function __construct(
         public int $id,
         public string $name,
+        public ?string $short_label,
+        public int $sort_order,
+        public bool $is_recommended,
         public string $sku,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public FulfillmentTypeEnum $fulfillment_type,

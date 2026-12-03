@@ -22,6 +22,8 @@ test('to array', function (): void {
             'keywords'                => $digitalAsset->keywords,
             'provides_certificate'    => $digitalAsset->provides_certificate,
             'faq'                     => $digitalAsset->faq,
+            'outcomes'                => $digitalAsset->outcomes,
+            'curriculum'              => $digitalAsset->curriculum,
             'meta_title'              => $digitalAsset->meta_title,
             'meta_description'        => $digitalAsset->meta_description,
             'meta_keywords'           => $digitalAsset->meta_keywords,

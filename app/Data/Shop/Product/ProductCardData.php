@@ -6,6 +6,7 @@ namespace App\Data\Shop\Product;
 
 use App\Data\Shop\ProductPriceData;
 use App\Data\Shop\Teacher\TeacherListData;
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\CourseDifficultyLevelEnum;
 use App\Enums\MediaTagEnum;
@@ -74,6 +75,7 @@ final class ProductCardData extends Data
         public ?string $file_type = null,
         public ?string $file_size = null,
         public ?int $size_bytes = null,
+        public ?VendorCardData $vendor = null,
     ) {}
 
     public static function fromModel(
@@ -81,11 +83,8 @@ final class ProductCardData extends Data
         ProductPriceData $priceData,
         bool $withFullPriceData = true
     ): self {
-        $productable        = $product->productable;
-        $defaultTeacherInfo = isset($productable?->default_teacher_info)
-            ? $productable->default_teacher_info
-            : null;
-        $delivery         = self::deliveryPresentation($product, $defaultTeacherInfo);
+        $productable      = $product->productable;
+        $delivery         = self::deliveryPresentation($product);
         $typePresentation = self::typePresentation($productable);
 
         return new self(
@@ -128,6 +127,7 @@ final class ProductCardData extends Data
             file_type: $typePresentation['file_type'],
             file_size: $typePresentation['file_size'],
             size_bytes: $typePresentation['size_bytes'],
+            vendor: $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
         );
     }
 
@@ -148,15 +148,13 @@ final class ProductCardData extends Data
             'available_to'            => null,
             'registration_start_date' => null,
             'registration_end_date'   => null,
-            'teachers'                => $course->default_teacher_info !== null
-                ? [$course->default_teacher_info]
-                : [],
-            'registration_status' => null,
-            'delivery_type'       => null,
+            'teachers'                => [],
+            'registration_status'     => null,
+            'delivery_type'           => null,
         ];
 
         if ($product !== null) {
-            $delivery = self::deliveryPresentation($product, $course->default_teacher_info);
+            $delivery = self::deliveryPresentation($product);
         }
 
         return new self(
@@ -193,6 +191,7 @@ final class ProductCardData extends Data
             event_end_datetime: $product?->event_ended_at ? Verta::instance($product->event_ended_at->toDateTime()) : null,
             duration: $course->duration,
             difficulty_level: $course->difficulty_level,
+            vendor: $product?->vendor ? VendorCardData::fromModel($product->vendor) : null,
         );
     }
 
@@ -244,7 +243,7 @@ final class ProductCardData extends Data
      *     delivery_type: ?ProductDeliveryStatusEnum
      * }
      */
-    private static function deliveryPresentation(Product $product, mixed $defaultTeacherInfo): array
+    private static function deliveryPresentation(Product $product): array
     {
         $availableFrom         = null;
         $availableTo           = null;
@@ -284,9 +283,6 @@ final class ProductCardData extends Data
         }
 
         $teachers = array_values($teacherMap);
-        if (! $teachers && $defaultTeacherInfo !== null) {
-            $teachers = [$defaultTeacherInfo];
-        }
 
         $fulfillmentTypes = array_unique($fulfillmentTypes);
         $deliveryStatus   = match (true) {

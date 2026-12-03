@@ -27,15 +27,13 @@
       "label": "پیشرفته"
     },
     "career_prospects_text": "آهنگسازان می‌توانند در پروژه‌های سینمایی، تلویزیونی و بازی‌های ویدیویی فعالیت کنند.",
-    "curriculum_summary_text": "شامل تحلیل موسیقی فیلم‌های بزرگ، تکنیک‌های آهنگسازی بر اساس تصویر و کار با نرم‌افزارهای آهنگسازی.",
-    "outcomes_json": {
-      "outcomes": [
-        "درک نقش دراماتیک موسیقی در فیلم",
-        "توانایی آهنگسازی برای یک سکانس مشخص",
-        "آشنایی با فرآیند تولید موسیقی فیلم"
-      ]
-    },
-    "default_teacher_info": "ارائه توسط استاد حسین علیزاده",
+    "curriculum": [],
+    "prerequisites": null,
+    "outcomes": [
+      "درک نقش دراماتیک موسیقی در فیلم",
+      "توانایی آهنگسازی برای یک سکانس مشخص",
+      "آشنایی با فرآیند تولید موسیقی فیلم"
+    ],
     "provides_certificate": true,
     "faq": [
       {
@@ -71,6 +69,9 @@
         "uuid": "3cc5e597-ecff-4051-9bd0-c4c1ccd5a364",
         "sku": "offline_service_1054",
         "name": "دسترسی آنلاین به کارگاه موسیقی فیلم",
+        "short_label": "ثبت‌نام زودهنگام",
+        "sort_order": 0,
+        "is_recommended": true,
         "price_data": {
           "current_price": 2900000,
           "original_price": 2900000,
@@ -92,6 +93,15 @@
         "delivery_method": {
           "value": "video_platform_spotplayer",
           "label": "پلتفرم ویدیویی SpotPlayer"
+        },
+        "remaining_capacity": null,
+        "unavailable_reason": null,
+        "details": {
+          "starts_at": null,
+          "venue": null,
+          "capacity": null,
+          "access_duration_days": null,
+          "includes": []
         }
       }
     ],
@@ -101,6 +111,11 @@
       "cover": [],
       "certificate": [],
       "main": []
+    },
+    "vendor": {
+      "id": 1,
+      "name": "Jedu",
+      "logo_url": "https://example.com/logo.svg"
     }
   },
   "metadata": []
