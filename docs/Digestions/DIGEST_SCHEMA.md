@@ -169,7 +169,8 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
   - short_name (VARCHAR nullable), thumbnail_url (VARCHAR nullable), sample_certificate_image_url (VARCHAR nullable)
   - duration (INT nullable), difficulty_level (VARCHAR), career_prospects_text (TEXT nullable)
-  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable), outcomes (JSONB nullable; canonical list of outcome strings)
+  - curriculum_summary_text (TEXT nullable), curriculum (JSONB nullable), outcomes_json (JSON nullable), outcomes (JSONB nullable; canonical list of outcome strings)
+  - prerequisites (TEXT nullable) [new on courses; existing on seminars]
   - default_teacher_info (TEXT nullable), provides_certificate (BOOLEAN default false), faq (JSON nullable)
   - additional_info (JSON nullable), properties (JSON nullable)
  - Indexes:
@@ -177,7 +178,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
    - FULLTEXT (slug, name, description) where supported
   - short_name (VARCHAR not null per migration), subtitle (VARCHAR nullable), slug (unique)
   - description (TEXT not null), thumbnail_url (VARCHAR nullable)
-  - curriculum_summary_text (TEXT nullable), outcomes_json (JSON nullable), outcomes (JSONB nullable; canonical list of outcome strings) [replaces learning_objectives]
+  - curriculum_summary_text (TEXT nullable), curriculum (JSONB nullable), outcomes_json (JSON nullable), outcomes (JSONB nullable; canonical list of outcome strings) [replaces learning_objectives]
   - target_audience (TEXT nullable), prerequisites (TEXT nullable)
   - promo_video_external_url (VARCHAR nullable), estimated_duration_desc (VARCHAR nullable), difficulty_level (VARCHAR nullable)
   - provides_certificate (BOOLEAN default false)

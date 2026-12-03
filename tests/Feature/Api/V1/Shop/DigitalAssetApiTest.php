@@ -25,6 +25,8 @@ describe('Digital Asset API', function (): void {
             ])
             ->withDigitalAsset()
             ->create();
+        $curriculum = [['title' => 'آغاز', 'lessons' => [['title' => 'مقدمه']]]];
+        $product->productable->update(['curriculum' => $curriculum]);
 
         $response = $this->getJson(route('api.v1.shop.digital-assets.show', ['product' => $product->slug]));
 
@@ -33,6 +35,7 @@ describe('Digital Asset API', function (): void {
 
         $responseData = $response->json('data');
         expect($responseData['slug'])->toBe($product->slug)
+            ->and($responseData['curriculum'])->toBe($curriculum)
             ->and($responseData['full_name'])->toBe($product->name)
             ->and($responseData['excerpt'])->toBe($product->short_description)
             ->and(count($responseData['delivery_options']))->toBe(2)
