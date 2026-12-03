@@ -4,6 +4,9 @@
     {
       "id": 1,
       "name": "دسترسی آنلاین به محتوای دوره پایتون",
+      "short_label": "آموزش آنلاین",
+      "sort_order": 0,
+      "is_recommended": true,
       "sku": "offline_service_1001",
       "fulfillment_type": {
         "value": "offline_service",
@@ -150,6 +153,9 @@
     {
       "id": 2,
       "name": "کلاس حضوری پایتون - ترم پاییز",
+      "short_label": null,
+      "sort_order": 10,
+      "is_recommended": false,
       "sku": "in_person_service_1002",
       "fulfillment_type": {
         "value": "in_person_service",
@@ -299,6 +305,9 @@
     {
       "id": 3,
       "name": "دسترسی آنلاین - آرشیو ترم قبل",
+      "short_label": null,
+      "sort_order": 20,
+      "is_recommended": false,
       "sku": "lms_moodle_1003",
       "fulfillment_type": {
         "value": "online_service",

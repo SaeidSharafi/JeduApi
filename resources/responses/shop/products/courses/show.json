@@ -78,6 +78,9 @@
         "uuid": "3cc5e597-ecff-4051-9bd0-c4c1ccd5a364",
         "sku": "offline_service_1054",
         "name": "دسترسی آنلاین به کارگاه موسیقی فیلم",
+        "short_label": "ثبت‌نام زودهنگام",
+        "sort_order": 0,
+        "is_recommended": true,
         "price_data": {
           "current_price": 2900000,
           "original_price": 2900000,
