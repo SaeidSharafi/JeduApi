@@ -10,8 +10,10 @@ use App\Data\Admin\Seminar\CreateSeminarData;
 use App\Enums\System\CacheTag;
 use App\Enums\System\StorefrontTag;
 use App\Events\StorefrontCacheInvalidated;
+use App\Helpers\OutcomesNormalizer;
 use App\Models\Seminar;
 use Illuminate\Support\Facades\DB;
+use Spatie\LaravelData\Optional;
 
 final class UpdateSeminarAction
 {
@@ -23,7 +25,10 @@ final class UpdateSeminarAction
     public function handle(CreateSeminarData $data, Seminar $seminar): void
     {
         DB::transaction(function () use ($data, $seminar): void {
-            $valdiatedData                  = $data->except('media', 'categories', 'digital_assets')->toArray();
+            $valdiatedData = $data->except('media', 'categories', 'digital_assets')->toArray();
+            if (! $data->outcomes instanceof Optional) {
+                $valdiatedData['outcomes'] = OutcomesNormalizer::normalize($data->outcomes);
+            }
             $valdiatedData['thumbnail_url'] = $this->thumbnailUrlAction->handle($data->media);
             $seminar->update($valdiatedData);
             $seminar->products()->update(['slug' => $data->slug]);

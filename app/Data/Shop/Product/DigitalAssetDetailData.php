@@ -10,6 +10,7 @@ use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
 use App\Enums\MediaTagEnum;
+use App\Helpers\OutcomesNormalizer;
 use App\Models\Product;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -27,6 +28,7 @@ final class DigitalAssetDetailData extends Data
         public ?string $excerpt,
         public ?ProductPriceData $price_data,
         public ?string $description,
+        public array $outcomes,
         public ?string $version,
         public ?int $page_count,
         public ?int $duration_seconds,
@@ -83,6 +85,7 @@ final class DigitalAssetDetailData extends Data
                 'excerpt'              => $product->short_description,
                 'price_data'           => $courseDetailPriceData,
                 'description'          => $product->productable->description,
+                'outcomes'             => OutcomesNormalizer::normalize($product->productable->outcomes),
                 'version'              => $product->productable->version,
                 'page_count'           => $product->productable->page_count,
                 'duration_seconds'     => $product->productable->duration_seconds,

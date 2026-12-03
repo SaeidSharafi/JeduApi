@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Seminar;
 
+use App\Data\Casts\NormalizeOutcomes;
 use App\Data\Casts\SanitizeRichText;
 use App\Data\Casts\SanitizeRichTextArray;
 use App\Enums\Content\PublicationStatusEnum;
@@ -16,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 
 final class CreateSeminarData extends Data
 {
@@ -51,6 +53,8 @@ final class CreateSeminarData extends Data
         public array $categories,
         public array $digital_assets,
         public array $media = [],
+        #[WithCast(NormalizeOutcomes::class)]
+        public array|null|Optional $outcomes = new Optional(),
     ) {}
 
     public static function rules(): array
@@ -79,6 +83,7 @@ final class CreateSeminarData extends Data
             'description'              => ['required', 'string'],
             'curriculum_summary_text'  => ['nullable', 'string'],
             'outcomes_json'            => ['required', 'array'],
+            'outcomes'                 => ['sometimes', 'nullable', 'array'],
             'target_audience'          => ['nullable', 'string'],
             'prerequisites'            => ['nullable', 'string'],
             'promo_video_external_url' => ['nullable', 'url'],
@@ -182,6 +187,10 @@ final class CreateSeminarData extends Data
             'outcomes_json' => [
                 'description' => 'Learning objectives of the course',
                 'example'     => 'By the end of this course, you will be able to...',
+            ],
+            'outcomes' => [
+                'description' => 'Learning outcomes. Accepts a string list or supported legacy outcomes object; stored as a canonical list.',
+                'example'     => ['Learn a concept', 'Apply it'],
             ],
             'target_audience' => [
                 'description' => 'Target audience for the course. HTML; sanitized on save.',

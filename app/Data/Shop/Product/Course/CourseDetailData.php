@@ -11,6 +11,7 @@ use App\Data\Shop\ProductPriceData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
+use App\Helpers\OutcomesNormalizer;
 use App\Models\Product;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Support\Collection;
@@ -35,6 +36,7 @@ final class CourseDetailData extends Data
         public ?string $career_prospects_text,
         public ?string $curriculum_summary_text,
         public ?array $outcomes_json,
+        public array $outcomes,
         public ?string $default_teacher_info,
         public bool $provides_certificate,
         public ?int $reviews_count,
@@ -93,6 +95,7 @@ final class CourseDetailData extends Data
                 'career_prospects_text'   => $product->productable->career_prospects_text,
                 'curriculum_summary_text' => $product->productable->curriculum_summary_text,
                 'outcomes_json'           => $product->productable->outcomes_json,
+                'outcomes'                => OutcomesNormalizer::normalize($product->productable->outcomes ?? $product->productable->outcomes_json),
                 'default_teacher_info'    => $product->productable->default_teacher_info,
                 'provides_certificate'    => $product->productable->provides_certificate,
                 'reviews_count'           => $product->productable->review_count,

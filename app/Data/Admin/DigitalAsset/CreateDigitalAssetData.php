@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\DigitalAsset;
 
+use App\Data\Casts\NormalizeOutcomes;
 use App\Data\Casts\SanitizeRichText;
 use App\Data\Casts\SanitizeRichTextArray;
 use App\Enums\Content\PublicationStatusEnum;
@@ -19,6 +20,7 @@ use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Casts\DateTimeInterfaceCast;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 
 final class CreateDigitalAssetData extends Data
 {
@@ -49,6 +51,8 @@ final class CreateDigitalAssetData extends Data
         public array $categories,
         public array $attachments,
         public array $media = [],
+        #[WithCast(NormalizeOutcomes::class)]
+        public array|null|Optional $outcomes = new Optional(),
     ) {}
 
     public static function prepareForPipeline(array $properties): array
@@ -103,6 +107,7 @@ final class CreateDigitalAssetData extends Data
                 'page_count'          => ['nullable', 'integer', 'min:0'],
                 'duration_seconds'    => ['nullable', 'integer', 'min:0'],
                 'faq'                 => ['nullable', 'array'],
+                'outcomes'            => ['sometimes', 'nullable', 'array'],
                 'faq.*.question'      => ['required', 'string', 'max:255'],
                 'faq.*.answer'        => ['required', 'string'],
                 'categories'          => ['required', 'array'],
@@ -217,6 +222,10 @@ final class CreateDigitalAssetData extends Data
                     ['question' => 'What is the course about?', 'answer' => 'This course covers...'],
                     ['question' => 'Who is the instructor?', 'answer' => 'The instructor is...'],
                 ],
+            ],
+            'outcomes' => [
+                'description' => 'Learning outcomes. Accepts a string list or supported legacy outcomes object; stored as a canonical list.',
+                'example'     => ['Learn a concept', 'Apply it'],
             ],
             'faq.*.question' => [
                 'description' => 'Question in the FAQ',
