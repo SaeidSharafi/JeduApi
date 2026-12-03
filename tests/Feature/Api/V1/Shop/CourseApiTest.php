@@ -69,7 +69,7 @@ describe('Course API', function (): void {
     it('normalizes legacy outcomes on the detail endpoint without changing outcomes_json', function (mixed $storedOutcomes, array $expected): void {
         $product = Product::factory()
             ->withDeliveryOptions(1)
-            ->withCourse(Course::factory()->create(['outcomes_json' => $storedOutcomes]))
+            ->withCourse(Course::factory()->create(['outcomes_json' => $storedOutcomes, 'outcomes' => null]))
             ->create();
 
         $response = $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]));
@@ -206,7 +206,10 @@ describe('Course API', function (): void {
     });
 
     it('returns an empty curriculum for a legacy course without curriculum data', function (): void {
-        $product = Product::factory()->withDeliveryOptions(1)->withCourse()->create();
+        $product = Product::factory()
+            ->withDeliveryOptions(1)
+            ->withCourse(Course::factory()->create(['curriculum' => null, 'prerequisites' => null]))
+            ->create();
 
         $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]))
             ->assertOk()

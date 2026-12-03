@@ -29,7 +29,7 @@ describe('Seminar API', function (): void {
     it('normalizes legacy outcomes on the detail endpoint without changing outcomes_json', function (mixed $storedOutcomes, array $expected): void {
         $product = Product::factory()
             ->withDeliveryOptions(1)
-            ->withSeminar(Seminar::factory()->create(['outcomes_json' => $storedOutcomes]))
+            ->withSeminar(Seminar::factory()->create(['outcomes_json' => $storedOutcomes, 'outcomes' => null]))
             ->create();
 
         $response = $this->getJson(route('api.v1.shop.seminars.show', ['product' => $product->slug]));
