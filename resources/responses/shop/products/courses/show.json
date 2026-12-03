@@ -111,6 +111,11 @@
       "cover": [],
       "certificate": [],
       "main": []
+    },
+    "vendor": {
+      "id": 1,
+      "name": "Jedu",
+      "logo_url": "https://example.com/logo.svg"
     }
   },
   "metadata": []

@@ -116,7 +116,12 @@
     "event_ended_at": null,
     "teachers": [],
     "event_start_datetime": null,
-    "event_end_datetime": null
+    "event_end_datetime": null,
+    "vendor": {
+      "id": 1,
+      "name": "Jedu",
+      "logo_url": "https://example.com/logo.svg"
+    }
   },
   "metadata": []
 }

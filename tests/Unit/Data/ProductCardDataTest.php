@@ -271,3 +271,22 @@ describe('ProductCardData', function (): void {
     });
 
 });
+
+it('exposes the vendor name and logo on the card', function (): void {
+    $vendor     = App\Models\Vendor::factory()->make(['name' => 'Jedu', 'logo_url' => 'https://example.com/logo.svg']);
+    $vendor->id = 7;
+
+    $product                   = new Product();
+    $product->slug             = 'vendor-card';
+    $product->name             = 'Vendor Card';
+    $product->is_featured      = false;
+    $product->productable_type = ProductableEnum::SEMINAR->value;
+    $product->setRelation('productable', new Seminar(['thumbnail_url' => 'thumbnail.jpg']));
+    $product->setRelation('productDeliveryOptions', collect());
+    $product->setRelation('vendor', $vendor);
+
+    $card = ProductCardData::fromModel($product, ProductPriceData::make([]));
+
+    expect($card->vendor?->name)->toBe('Jedu')
+        ->and($card->vendor?->logo_url)->toBe('https://example.com/logo.svg');
+});

@@ -6,6 +6,7 @@ namespace App\Data\Shop\Product;
 
 use App\Data\Shop\ProductPriceData;
 use App\Data\Shop\Teacher\TeacherListData;
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\CourseDifficultyLevelEnum;
 use App\Enums\MediaTagEnum;
@@ -74,6 +75,7 @@ final class ProductCardData extends Data
         public ?string $file_type = null,
         public ?string $file_size = null,
         public ?int $size_bytes = null,
+        public ?VendorCardData $vendor = null,
     ) {}
 
     public static function fromModel(
@@ -125,6 +127,7 @@ final class ProductCardData extends Data
             file_type: $typePresentation['file_type'],
             file_size: $typePresentation['file_size'],
             size_bytes: $typePresentation['size_bytes'],
+            vendor: $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
         );
     }
 
@@ -188,6 +191,7 @@ final class ProductCardData extends Data
             event_end_datetime: $product?->event_ended_at ? Verta::instance($product->event_ended_at->toDateTime()) : null,
             duration: $course->duration,
             difficulty_level: $course->difficulty_level,
+            vendor: $product?->vendor ? VendorCardData::fromModel($product->vendor) : null,
         );
     }
 

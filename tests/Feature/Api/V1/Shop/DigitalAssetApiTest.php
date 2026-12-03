@@ -97,3 +97,14 @@ describe('Digital Asset API', function (): void {
             ->and($deliveryOption['is_purchasable'])->toBeTrue();
     });
 });
+
+it('exposes the vendor name and logo on digital asset detail', function (): void {
+    $product = Product::factory()->withDeliveryOptions(1)->withDigitalAsset()->create();
+    $vendor  = $product->vendor;
+
+    $this->getJson(route('api.v1.shop.digital-assets.show', ['product' => $product->slug]))
+        ->assertOk()
+        ->assertJsonPath('data.vendor.id', $vendor->id)
+        ->assertJsonPath('data.vendor.name', $vendor->name)
+        ->assertJsonPath('data.vendor.logo_url', $vendor->logo_url);
+});

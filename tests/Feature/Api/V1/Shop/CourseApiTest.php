@@ -582,3 +582,14 @@ describe('Course Lsiting filters', function (): void {
     });
 
 });
+
+it('exposes the vendor name and logo on course detail', function (): void {
+    $product = Product::factory()->withDeliveryOptions(1)->withCourse()->create();
+    $vendor  = $product->vendor;
+
+    $this->getJson(route('api.v1.shop.courses.show', ['product' => $product->slug]))
+        ->assertOk()
+        ->assertJsonPath('data.vendor.id', $vendor->id)
+        ->assertJsonPath('data.vendor.name', $vendor->name)
+        ->assertJsonPath('data.vendor.logo_url', $vendor->logo_url);
+});

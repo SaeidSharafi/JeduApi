@@ -9,6 +9,7 @@ use App\Data\Shop\Product\ProductDeliveryOptionData;
 use App\Data\Shop\Product\ProductDeliveryOptionsBuilder;
 use App\Data\Shop\Product\ProductTeachersBuilder;
 use App\Data\Shop\ProductPriceData;
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
@@ -56,6 +57,7 @@ final class CourseDetailData extends Data
         public ?Collection $delivery_options = null,
         public array $media = [],
         public array $teachers = [],
+        public ?VendorCardData $vendor = null,
     ) {}
 
     public static function fromModel(Product $product, ProductPriceData $data): self
@@ -85,6 +87,7 @@ final class CourseDetailData extends Data
         return self::from(
             [
                 'slug'                  => $product->slug,
+                'vendor'                => $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
                 'full_name'             => $product->name ?? $product->productable->full_name,
                 'short_name'            => $product->short_name,
                 'excerpt'               => $product->short_description,

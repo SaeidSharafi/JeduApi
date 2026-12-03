@@ -6,6 +6,7 @@ namespace App\Data\Shop\Product;
 
 use App\Data\Shop\Product\Category\CategoryCardData;
 use App\Data\Shop\ProductPriceData;
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
@@ -60,6 +61,7 @@ final class SeminarDetailData extends Data
         public ?Verta $event_start_datetime = null,
         #[WithTransformer(DateTimeInterfaceTransformer::class, format: 'Y-m-d H:i:s')]
         public ?Verta $event_end_datetime = null,
+        public ?VendorCardData $vendor = null,
     ) {}
 
     public static function fromModel(Product $product, ProductPriceData $data): self
@@ -84,6 +86,7 @@ final class SeminarDetailData extends Data
         return self::factory()->withoutMagicalCreation()->from(
             [
                 'slug'                     => $product->slug,
+                'vendor'                   => $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
                 'full_name'                => $product->name ?? $product->productable->full_name,
                 'short_name'               => $product->short_name,
                 'excerpt'                  => $product->short_description,

@@ -6,6 +6,7 @@ namespace App\Data\Shop\Product;
 
 use App\Data\Shop\Product\Category\CategoryCardData;
 use App\Data\Shop\ProductPriceData;
+use App\Data\Shop\Vendor\VendorCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\CourseDifficultyLevelEnum;
@@ -56,6 +57,7 @@ final class DigitalAssetDetailData extends Data
         public ?int $size_bytes = null,
         public array $preview_media = [],
         public array $teachers = [],
+        public ?VendorCardData $vendor = null,
     ) {}
 
     public static function fromModel(Product $product, ProductPriceData $data): self
@@ -81,6 +83,7 @@ final class DigitalAssetDetailData extends Data
         return self::factory()->withoutMagicalCreation()->from(
             [
                 'slug'                 => $product->slug,
+                'vendor'               => $product->vendor ? VendorCardData::fromModel($product->vendor) : null,
                 'full_name'            => $product->name ?? $product->productable->full_name,
                 'short_name'           => $product->short_name,
                 'excerpt'              => $product->short_description,

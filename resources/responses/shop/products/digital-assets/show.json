@@ -118,7 +118,12 @@
     "average_rating": 0,
     "file_type": null,
     "file_size": null,
-    "size_bytes": null
+    "size_bytes": null,
+    "vendor": {
+      "id": 1,
+      "name": "Jedu",
+      "logo_url": "https://example.com/logo.svg"
+    }
   },
   "metadata": []
 }

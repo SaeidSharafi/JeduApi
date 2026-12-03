@@ -57,3 +57,14 @@ describe('Seminar API', function (): void {
             ->toBe([1000000, 3000000]);
     });
 });
+
+it('exposes the vendor name and logo on seminar detail', function (): void {
+    $product = Product::factory()->withDeliveryOptions(1)->withSeminar()->create();
+    $vendor  = $product->vendor;
+
+    $this->getJson(route('api.v1.shop.seminars.show', ['product' => $product->slug]))
+        ->assertOk()
+        ->assertJsonPath('data.vendor.id', $vendor->id)
+        ->assertJsonPath('data.vendor.name', $vendor->name)
+        ->assertJsonPath('data.vendor.logo_url', $vendor->logo_url);
+});

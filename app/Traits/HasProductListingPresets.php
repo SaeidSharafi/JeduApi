@@ -20,7 +20,7 @@ trait HasProductListingPresets
     protected function forListing(Builder $query): Builder
     {
         return $query->with([
-            'vendor:id,name',
+            'vendor:id,name,logo_url',
             'categories:id,name,slug',
             'productDeliveryOptions' => function ($query): void {
                 $query->where('status', PublicationStatusEnum::PUBLISHED)
@@ -43,7 +43,7 @@ trait HasProductListingPresets
     protected function forDetail(Builder $query): Builder
     {
         return $query->with([
-            'vendor:id,name',
+            'vendor:id,name,logo_url',
             'categories:id,name,slug',
             'productDeliveryOptions' => function ($query): void {
                 $query->where('status', PublicationStatusEnum::PUBLISHED)
