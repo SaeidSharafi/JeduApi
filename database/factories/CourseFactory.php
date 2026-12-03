@@ -36,10 +36,17 @@ final class CourseFactory extends Factory
             'thumbnail_url'           => 'https://placehold.co/300x200.png?text='.urlencode($this->faker->persianWord()),
             'career_prospects_text'   => $this->faker->persianParagraph(),
             'curriculum_summary_text' => $this->faker->persianWords(5, true),
-            'outcomes_json'           => [
-                'outcome1' => $this->faker->persianSentences(5),
-                'outcome2' => $this->faker->persianSentences(5),
-            ],
+            'outcomes_json'           => ['outcomes' => $this->faker->persianSentences(3)],
+            'curriculum'              => [[
+                'title'   => $this->faker->persianWords(3, true),
+                'lessons' => [[
+                    'title'            => $this->faker->persianWords(4, true),
+                    'duration_minutes' => $this->faker->numberBetween(10, 60),
+                    'is_preview'       => false,
+                ]],
+            ]],
+            'outcomes'             => $this->faker->persianSentences(3),
+            'prerequisites'        => '<p>'.$this->faker->persianSentence().'</p>',
             'default_teacher_info' => $this->faker->persianWords(5, true),
             'provides_certificate' => $this->faker->boolean(),
             'faq'                  => [

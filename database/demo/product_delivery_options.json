@@ -19,7 +19,10 @@
     "created_at": "2024-10-21 11:01:00",
     "updated_at": "2024-10-21 11:01:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 1,
@@ -31,20 +34,29 @@
     "fulfillment_type": "offline_service",
     "delivery_method": "video_platform_spotplayer",
     "price": 1200000,
-    "capacity": 100,
+    "capacity": 1,
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 240000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:00:00",
     "updated_at": "2024-10-21 10:00:00",
-    "teacher_ids": [1],
+    "teacher_ids": [
+      1
+    ],
     "registration_start_date": "2026-09-01",
-    "registration_end_date": "2027-02-01"
+    "registration_end_date": "2027-02-01",
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true,
+    "enrolled_count": 1,
+    "reserved_count": 0
   },
   {
     "id": 2,
@@ -60,16 +72,26 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 500000,
-    "details_json": {"ims_course_code": "01-14044-044-0006", "address": "تهران، خیابان ولیعصر، بالاتر از میدان ونک، پلاک ۱۲۰", "map_url": "https://maps.google.com/?q=35.7575,51.4100", "additional_info": "لطفاً ۱۵ دقیقه قبل از شروع کلاس حاضر باشید."},
+    "details_json": {
+      "ims_course_code": "01-14044-044-0006",
+      "address": "تهران، خیابان ولیعصر، بالاتر از میدان ونک، پلاک ۱۲۰",
+      "map_url": "https://maps.google.com/?q=35.7575,51.4100",
+      "additional_info": "لطفاً ۱۵ دقیقه قبل از شروع کلاس حاضر باشید."
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:01:00",
     "updated_at": "2024-10-21 10:01:00",
-    "teacher_ids": [1],
+    "teacher_ids": [
+      1
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
   },
   {
     "id": 3,
@@ -83,16 +105,25 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:02:00",
     "updated_at": "2024-10-21 10:02:00",
-    "teacher_ids": [1, 8, 6],
+    "teacher_ids": [
+      1,
+      8,
+      6
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 4,
@@ -106,16 +137,24 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 190000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:03:00",
     "updated_at": "2024-10-21 10:03:00",
-    "teacher_ids": [1,4],
+    "teacher_ids": [
+      1,
+      4
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 5,
@@ -125,7 +164,7 @@
     "fulfillment_type": "online_service",
     "delivery_method": "live_session_skyroom",
     "price": 500000,
-    "capacity": 80,
+    "capacity": 1,
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
@@ -136,9 +175,18 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:04:00",
     "updated_at": "2024-10-21 10:04:00",
-    "teacher_ids": [1, 13, 3],
+    "teacher_ids": [
+      1,
+      13,
+      3
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true,
+    "enrolled_count": 1,
+    "reserved_count": 0
   },
   {
     "id": 6,
@@ -148,7 +196,7 @@
     "fulfillment_type": "digital",
     "delivery_method": "direct_download",
     "price": 150000,
-    "capacity": 100,
+    "capacity": 1,
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
@@ -159,9 +207,17 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:05:00",
     "updated_at": "2024-10-21 10:05:00",
-    "teacher_ids": [1, 12],
+    "teacher_ids": [
+      1,
+      12
+    ],
     "registration_start_date": "2026-09-01",
-    "registration_end_date": "2027-02-15"
+    "registration_end_date": "2027-02-15",
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true,
+    "enrolled_count": 1,
+    "reserved_count": 0
   },
   {
     "id": 7,
@@ -175,16 +231,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 300000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:06:00",
     "updated_at": "2024-10-21 10:06:00",
-    "teacher_ids": [1],
+    "teacher_ids": [
+      1
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 8,
@@ -198,16 +261,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 1000000,
-    "details_json": {"nili_room_id": "01M4R592CM2H53HQ61YRC2F41C"},
+    "details_json": {
+      "nili_room_id": "01M4R592CM2H53HQ61YRC2F41C"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:07:00",
     "updated_at": "2024-10-21 10:07:00",
-    "teacher_ids": [1],
+    "teacher_ids": [
+      1
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
   },
   {
     "id": 9,
@@ -223,16 +293,24 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"ims_course_code": "01-14044-044-0007"},
+    "details_json": {
+      "ims_course_code": "01-14044-044-0007"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:08:00",
     "updated_at": "2024-10-21 10:08:00",
-    "teacher_ids": [1, 13],
+    "teacher_ids": [
+      1,
+      13
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 10,
@@ -248,16 +326,24 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 440000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:09:00",
     "updated_at": "2024-10-21 10:09:00",
-    "teacher_ids": [1, 18],
+    "teacher_ids": [
+      1,
+      18
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 11,
@@ -278,9 +364,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:10:00",
     "updated_at": "2024-10-21 10:10:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 12,
@@ -294,16 +385,25 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"spot_id": "659a6875996ce97344d16570", "ims_course_code": "01-14044-044-0008"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570",
+      "ims_course_code": "01-14044-044-0008"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:11:00",
     "updated_at": "2024-10-21 10:11:00",
-    "teacher_ids": [1, 5],
+    "teacher_ids": [
+      1,
+      5
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 13,
@@ -317,16 +417,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 120000,
-    "details_json": {"nili_room_id": "01M4R595H0N6E79XTMTJEXD1GT"},
+    "details_json": {
+      "nili_room_id": "01M4R595H0N6E79XTMTJEXD1GT"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:12:00",
     "updated_at": "2024-10-21 10:12:00",
-    "teacher_ids": [1],
+    "teacher_ids": [
+      1
+    ],
     "registration_start_date": "2026-10-01",
-    "registration_end_date": "2027-03-01"
+    "registration_end_date": "2027-03-01",
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 14,
@@ -340,16 +447,25 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:13:00",
     "updated_at": "2024-10-21 10:13:00",
-    "teacher_ids": [1, 12, 14],
+    "teacher_ids": [
+      1,
+      12,
+      14
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 15,
@@ -363,16 +479,27 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 800000,
-    "details_json": {"address": "تهران، خیابان کریم‌خان زند، نبش خیابان عضدی، پلاک ۴۵", "map_url": "https://maps.google.com/?q=35.7150,51.4200", "additional_info": "همراه داشتن لپ‌تاپ الزامی است."},
+    "details_json": {
+      "address": "تهران، خیابان کریم‌خان زند، نبش خیابان عضدی، پلاک ۴۵",
+      "map_url": "https://maps.google.com/?q=35.7150,51.4200",
+      "additional_info": "همراه داشتن لپ‌تاپ الزامی است."
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:14:00",
     "updated_at": "2024-10-21 10:14:00",
-    "teacher_ids": [1, 12, 14],
+    "teacher_ids": [
+      1,
+      12,
+      14
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
   },
   {
     "id": 16,
@@ -393,9 +520,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:15:00",
     "updated_at": "2024-10-21 10:15:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 17,
@@ -409,16 +541,25 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 700000,
-    "details_json": {"moodle_course_id": 297, "activity_id": 770},
+    "details_json": {
+      "moodle_course_id": 297,
+      "activity_id": 770
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:16:00",
     "updated_at": "2024-10-21 10:16:00",
-    "teacher_ids": [1, 7],
+    "teacher_ids": [
+      1,
+      7
+    ],
     "registration_start_date": "2026-09-01",
-    "registration_end_date": "2027-01-31"
+    "registration_end_date": "2027-01-31",
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 18,
@@ -439,9 +580,17 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:17:00",
     "updated_at": "2024-10-21 10:17:00",
-    "teacher_ids": [1, 9, 15, 17],
+    "teacher_ids": [
+      1,
+      9,
+      15,
+      17
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 19,
@@ -455,16 +604,26 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 900000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:18:00",
     "updated_at": "2024-10-21 10:18:00",
-    "teacher_ids": [1, 2, 6, 8],
+    "teacher_ids": [
+      1,
+      2,
+      6,
+      8
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 20,
@@ -485,9 +644,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:19:00",
     "updated_at": "2024-10-21 10:19:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 21,
@@ -501,16 +665,23 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:20:00",
     "updated_at": "2024-10-21 10:20:00",
-    "teacher_ids": [16],
+    "teacher_ids": [
+      16
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 22,
@@ -524,16 +695,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 100000,
-    "details_json": {"nili_room_id": "01M4R5973WMW0MKYMG9C2H3KNE"},
+    "details_json": {
+      "nili_room_id": "01M4R5973WMW0MKYMG9C2H3KNE"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:21:00",
     "updated_at": "2024-10-21 10:21:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 23,
@@ -547,16 +725,24 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:22:00",
     "updated_at": "2024-10-21 10:22:00",
-    "teacher_ids": [11, 19],
+    "teacher_ids": [
+      11,
+      19
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 24,
@@ -577,9 +763,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:23:00",
     "updated_at": "2024-10-21 10:23:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 25,
@@ -593,16 +784,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 400000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:24:00",
     "updated_at": "2024-10-21 10:24:00",
-    "teacher_ids": [14],
+    "teacher_ids": [
+      14
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 26,
@@ -623,9 +821,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:25:00",
     "updated_at": "2024-10-21 10:25:00",
-    "teacher_ids": [14],
+    "teacher_ids": [
+      14
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 27,
@@ -639,16 +842,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 600000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:26:00",
     "updated_at": "2024-10-21 10:26:00",
-    "teacher_ids": [15],
+    "teacher_ids": [
+      15
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 28,
@@ -669,9 +879,15 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:27:00",
     "updated_at": "2024-10-21 10:27:00",
-    "teacher_ids": [10, 16],
+    "teacher_ids": [
+      10,
+      16
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 29,
@@ -685,16 +901,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 280000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:28:00",
     "updated_at": "2024-10-21 10:28:00",
-    "teacher_ids": [17],
+    "teacher_ids": [
+      17
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 30,
@@ -708,16 +931,23 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"nili_room_id": "01M4R598879WZ0JHEANW42SF0J"},
+    "details_json": {
+      "nili_room_id": "01M4R598879WZ0JHEANW42SF0J"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:29:00",
     "updated_at": "2024-10-21 10:29:00",
-    "teacher_ids": [2],
+    "teacher_ids": [
+      2
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 31,
@@ -731,16 +961,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 500000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:30:00",
     "updated_at": "2024-10-21 10:30:00",
-    "teacher_ids": [20],
+    "teacher_ids": [
+      20
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 32,
@@ -761,9 +998,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:31:00",
     "updated_at": "2024-10-21 10:31:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 33,
@@ -777,7 +1019,9 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 420000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
@@ -786,7 +1030,10 @@
     "updated_at": "2024-10-21 10:32:00",
     "teacher_ids": [],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 34,
@@ -800,7 +1047,11 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 1200000,
-    "details_json": {"address": "تهران، بزرگراه شهید همت، خیابان شیراز شمالی، پلاک ۸۸", "map_url": "https://maps.google.com/?q=35.7450,51.4100", "additional_info": "ظرفیت محدود است؛ ثبت‌نام فقط تا تکمیل ظرفیت."},
+    "details_json": {
+      "address": "تهران، بزرگراه شهید همت، خیابان شیراز شمالی، پلاک ۸۸",
+      "map_url": "https://maps.google.com/?q=35.7450,51.4100",
+      "additional_info": "ظرفیت محدود است؛ ثبت‌نام فقط تا تکمیل ظرفیت."
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
@@ -809,7 +1060,10 @@
     "updated_at": "2024-10-21 10:33:00",
     "teacher_ids": [],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
   },
   {
     "id": 35,
@@ -830,9 +1084,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:34:00",
     "updated_at": "2024-10-21 10:34:00",
-    "teacher_ids": [3],
+    "teacher_ids": [
+      3
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 36,
@@ -846,16 +1105,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 600000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:35:00",
     "updated_at": "2024-10-21 10:35:00",
-    "teacher_ids": [2],
+    "teacher_ids": [
+      2
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 37,
@@ -876,9 +1142,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:36:00",
     "updated_at": "2024-10-21 10:36:00",
-    "teacher_ids": [6],
+    "teacher_ids": [
+      6
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 38,
@@ -892,7 +1163,9 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 180000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
@@ -901,7 +1174,10 @@
     "updated_at": "2024-10-21 10:37:00",
     "teacher_ids": [],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 39,
@@ -915,16 +1191,23 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"nili_room_id": "01M4R599CKTM1ZKMGW3079Z4S1"},
+    "details_json": {
+      "nili_room_id": "01M4R599CKTM1ZKMGW3079Z4S1"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:38:00",
     "updated_at": "2024-10-21 10:38:00",
-    "teacher_ids": [7],
+    "teacher_ids": [
+      7
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 40,
@@ -938,7 +1221,10 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 250000,
-    "details_json": {"moodle_course_id": 297, "activity_id": 770},
+    "details_json": {
+      "moodle_course_id": 297,
+      "activity_id": 770
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
@@ -947,7 +1233,10 @@
     "updated_at": "2024-10-21 10:39:00",
     "teacher_ids": [],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 41,
@@ -968,9 +1257,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:40:00",
     "updated_at": "2024-10-21 10:40:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 42,
@@ -984,7 +1278,9 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 400000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
@@ -993,7 +1289,10 @@
     "updated_at": "2024-10-21 10:41:00",
     "teacher_ids": [],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 43,
@@ -1014,9 +1313,15 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:42:00",
     "updated_at": "2024-10-21 10:42:00",
-    "teacher_ids": [5, 20],
+    "teacher_ids": [
+      5,
+      20
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 44,
@@ -1030,16 +1335,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 600000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:43:00",
     "updated_at": "2024-10-21 10:43:00",
-    "teacher_ids": [10],
+    "teacher_ids": [
+      10
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 45,
@@ -1060,9 +1372,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:44:00",
     "updated_at": "2024-10-21 10:44:00",
-    "teacher_ids": [7],
+    "teacher_ids": [
+      7
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 46,
@@ -1076,16 +1393,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 700000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:45:00",
     "updated_at": "2024-10-21 10:45:00",
-    "teacher_ids": [6],
+    "teacher_ids": [
+      6
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 47,
@@ -1099,16 +1423,23 @@
     "status": "published",
     "is_prepayment_available": false,
     "prepayment_amount": 0,
-    "details_json": {"nili_room_id": "01M4R59ACRRY1NBF9QYKEH8WPD"},
+    "details_json": {
+      "nili_room_id": "01M4R59ACRRY1NBF9QYKEH8WPD"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:46:00",
     "updated_at": "2024-10-21 10:46:00",
-    "teacher_ids": [3],
+    "teacher_ids": [
+      3
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 48,
@@ -1122,16 +1453,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 230000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:47:00",
     "updated_at": "2024-10-21 10:47:00",
-    "teacher_ids": [19],
+    "teacher_ids": [
+      19
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 49,
@@ -1152,9 +1490,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:48:00",
     "updated_at": "2024-10-21 10:48:00",
-    "teacher_ids": [2],
+    "teacher_ids": [
+      2
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 50,
@@ -1168,16 +1511,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 800000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:49:00",
     "updated_at": "2024-10-21 10:49:00",
-    "teacher_ids": [18],
+    "teacher_ids": [
+      18
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 51,
@@ -1198,9 +1548,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:50:00",
     "updated_at": "2024-10-21 10:50:00",
-    "teacher_ids": [12],
+    "teacher_ids": [
+      12
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 52,
@@ -1214,7 +1569,9 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 250000,
-    "details_json": {"spot_id": "659121881ee3d9347cda4cb7"},
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
@@ -1223,7 +1580,10 @@
     "updated_at": "2024-10-21 10:51:00",
     "teacher_ids": [],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 53,
@@ -1244,9 +1604,14 @@
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:52:00",
     "updated_at": "2024-10-21 10:52:00",
-    "teacher_ids": [7],
+    "teacher_ids": [
+      7
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 54,
@@ -1260,16 +1625,23 @@
     "status": "published",
     "is_prepayment_available": true,
     "prepayment_amount": 800000,
-    "details_json": {"spot_id": "659a6875996ce97344d16570"},
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
     "is_featured": false,
     "featured_price": 0,
     "featured_price_start_date": null,
     "featured_price_end_date": null,
     "created_at": "2024-10-21 10:53:00",
     "updated_at": "2024-10-21 10:53:00",
-    "teacher_ids": [16],
+    "teacher_ids": [
+      16
+    ],
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 56,
@@ -1291,7 +1663,10 @@
     "created_at": "2024-10-21 11:20:00",
     "updated_at": "2024-10-21 11:20:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 57,
@@ -1313,7 +1688,10 @@
     "created_at": "2024-10-21 11:21:00",
     "updated_at": "2024-10-21 11:21:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 58,
@@ -1335,7 +1713,10 @@
     "created_at": "2024-10-21 11:22:00",
     "updated_at": "2024-10-21 11:22:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 59,
@@ -1357,7 +1738,10 @@
     "created_at": "2024-10-21 11:23:00",
     "updated_at": "2024-10-21 11:23:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 60,
@@ -1379,7 +1763,10 @@
     "created_at": "2024-10-21 11:24:00",
     "updated_at": "2024-10-21 11:24:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 61,
@@ -1401,7 +1788,10 @@
     "created_at": "2024-10-21 11:25:00",
     "updated_at": "2024-10-21 11:25:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 62,
@@ -1423,7 +1813,10 @@
     "created_at": "2024-10-21 11:26:00",
     "updated_at": "2024-10-21 11:26:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 63,
@@ -1445,7 +1838,10 @@
     "created_at": "2024-10-21 11:27:00",
     "updated_at": "2024-10-21 11:27:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
   },
   {
     "id": 64,
@@ -1467,6 +1863,1519 @@
     "created_at": "2024-10-21 11:28:00",
     "updated_at": "2024-10-21 11:28:00",
     "registration_start_date": null,
-    "registration_end_date": null
+    "registration_end_date": null,
+    "short_label": "پایه",
+    "sort_order": 1,
+    "is_recommended": true
+  },
+  {
+    "product_id": 51,
+    "name": "دسترسی به بسته جامع توسعه وب (نسخه تکمیلی)",
+    "sku": "bundle_web_development_1055-alt-65",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 5500000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 65,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 2,
+    "name": "دسترسی آنلاین به کارگاه کارگردانی (نسخه تکمیلی)",
+    "sku": "offline_service_1003-alt-66",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 3600000,
+    "capacity": 70,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 66,
+    "teacher_ids": [
+      1,
+      8,
+      6
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 3,
+    "name": "دسترسی آنلاین به دوره نقاشی مینیاتور (نسخه تکمیلی)",
+    "sku": "offline_service_1004-alt-67",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 1900000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 190000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 67,
+    "teacher_ids": [
+      1,
+      4
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 4,
+    "name": "شرکت در وبینار آنلاین هوش مصنوعی (نسخه تکمیلی)",
+    "sku": "online_service_1005-alt-68",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1000000,
+    "capacity": 80,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 68,
+    "teacher_ids": [
+      1,
+      13,
+      3
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 5,
+    "name": "دانلود کتاب الکترونیکی الگوهای طراحی (نسخه تکمیلی)",
+    "sku": "digital_1006-alt-69",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 300000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": "2026-09-01",
+    "registration_end_date": "2027-02-15",
+    "id": 69,
+    "teacher_ids": [
+      1,
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "survey_required": true,
+    "survey_url": "https://survey.example.test/seminar-feedback",
+    "product_id": 7,
+    "name": "شرکت در سمینار آنلاین نجوم (IMS) (نسخه تکمیلی)",
+    "sku": "online_service_1009-alt-70",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1500000,
+    "capacity": 90,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "ims_course_code": "01-14044-044-0007"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 70,
+    "teacher_ids": [
+      1,
+      13
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "survey_required": true,
+    "survey_url": null,
+    "product_id": 8,
+    "name": "دسترسی آنلاین به دوره آواز سنتی (نسخه تکمیلی)",
+    "sku": "offline_service_1010-alt-71",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 4400000,
+    "capacity": 60,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 440000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 71,
+    "teacher_ids": [
+      1,
+      18
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 9,
+    "name": "دانلود مجموعه وکتور ایرانی (نسخه تکمیلی)",
+    "sku": "digital_1011-alt-72",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 500000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 72,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 10,
+    "name": "دسترسی آنلاین به دوره فلسفه شرق (IMS) (نسخه تکمیلی)",
+    "sku": "offline_service_1012-alt-73",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 2200000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570",
+      "ims_course_code": "01-14044-044-0008"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 73,
+    "teacher_ids": [
+      1,
+      5
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 11,
+    "name": "شرکت در وبینار آنلاین سرمایه‌گذاری (نسخه تکمیلی)",
+    "sku": "online_service_1013-alt-74",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_niliroom",
+    "price": 1200000,
+    "capacity": 75,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 120000,
+    "details_json": {
+      "nili_room_id": "01M4R595H0N6E79XTMTJEXD1GT"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": "2026-10-01",
+    "registration_end_date": "2027-03-01",
+    "id": 74,
+    "teacher_ids": [
+      1
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 13,
+    "name": "دانلود پروژه آماده افترافکت (نسخه تکمیلی)",
+    "sku": "digital_1016-alt-75",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 600000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 75,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 14,
+    "name": "دسترسی آنلاین به کارگاه ریاضیات (نسخه تکمیلی)",
+    "sku": "online_service_1017-alt-76",
+    "fulfillment_type": "online_service",
+    "delivery_method": "lms_moodle",
+    "price": 5600000,
+    "capacity": 40,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 700000,
+    "details_json": {
+      "moodle_course_id": 297,
+      "activity_id": 770
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": "2026-09-01",
+    "registration_end_date": "2027-01-31",
+    "id": 76,
+    "teacher_ids": [
+      1,
+      7
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 15,
+    "name": "شرکت در سمینار آنلاین فلسفه (نسخه تکمیلی)",
+    "sku": "online_service_1018-alt-77",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1600000,
+    "capacity": 50,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 77,
+    "teacher_ids": [
+      1,
+      9,
+      15,
+      17
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 16,
+    "name": "دسترسی آنلاین به کارگاه فیلمنامه‌نویسی (نسخه تکمیلی)",
+    "sku": "offline_service_1019-alt-78",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 7000000,
+    "capacity": 30,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 900000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 78,
+    "teacher_ids": [
+      1,
+      2,
+      6,
+      8
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 17,
+    "name": "دانلود کتاب الکترونیکی آموزش سئو (نسخه تکمیلی)",
+    "sku": "digital_1020-alt-79",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 360000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 79,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 18,
+    "name": "دسترسی آنلاین به کارگاه موسیقی تلفیقی (نسخه تکمیلی)",
+    "sku": "offline_service_1021-alt-80",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 4000000,
+    "capacity": 45,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 80,
+    "teacher_ids": [
+      16
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 19,
+    "name": "شرکت در وبینار آنلاین کپی‌رایتینگ (نسخه تکمیلی)",
+    "sku": "online_service_1022-alt-81",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_niliroom",
+    "price": 900000,
+    "capacity": 65,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 100000,
+    "details_json": {
+      "nili_room_id": "01M4R5973WMW0MKYMG9C2H3KNE"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 81,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 20,
+    "name": "دسترسی آنلاین به دوره جامعه‌شناسی دین (نسخه تکمیلی)",
+    "sku": "offline_service_1023-alt-82",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 2600000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 82,
+    "teacher_ids": [
+      11,
+      19
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 21,
+    "name": "دانلود مجموعه قالب‌های رزومه (نسخه تکمیلی)",
+    "sku": "digital_1024-alt-83",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 400000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 83,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 22,
+    "name": "دسترسی آنلاین به دوره تاریخ هنر (نسخه تکمیلی)",
+    "sku": "offline_service_1025-alt-84",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 3400000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 400000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 84,
+    "teacher_ids": [
+      14
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 23,
+    "name": "شرکت در سمینار آنلاین معماری (نسخه تکمیلی)",
+    "sku": "online_service_1026-alt-85",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1800000,
+    "capacity": 60,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 85,
+    "teacher_ids": [
+      14
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 24,
+    "name": "دسترسی آنلاین به کارگاه معنویت (نسخه تکمیلی)",
+    "sku": "offline_service_1027-alt-86",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 5200000,
+    "capacity": 50,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 600000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 86,
+    "teacher_ids": [
+      15
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 25,
+    "name": "دانلود مجموعه موسیقی متن (نسخه تکمیلی)",
+    "sku": "digital_1028-alt-87",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 800000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 87,
+    "teacher_ids": [
+      10,
+      16
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 26,
+    "name": "دسترسی آنلاین به دوره فلسفه غرب (نسخه تکمیلی)",
+    "sku": "offline_service_1029-alt-88",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 2800000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 280000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 88,
+    "teacher_ids": [
+      17
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 27,
+    "name": "شرکت در وبینار آنلاین عکاسی (نسخه تکمیلی)",
+    "sku": "online_service_1030-alt-89",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_niliroom",
+    "price": 1100000,
+    "capacity": 40,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "nili_room_id": "01M4R598879WZ0JHEANW42SF0J"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 89,
+    "teacher_ids": [
+      2
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 28,
+    "name": "دسترسی آنلاین به کارگاه شعر نو (نسخه تکمیلی)",
+    "sku": "offline_service_1031-alt-90",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 3800000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 500000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 90,
+    "teacher_ids": [
+      20
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 29,
+    "name": "دانلود چک‌لیست بازاریابی (نسخه تکمیلی)",
+    "sku": "digital_1032-alt-91",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 100000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 91,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 31,
+    "name": "شرکت در سمینار آنلاین روانشناسی (نسخه تکمیلی)",
+    "sku": "online_service_1035-alt-92",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1400000,
+    "capacity": 85,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 92,
+    "teacher_ids": [
+      3
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 32,
+    "name": "دسترسی آنلاین به کارگاه عکاسی پرتره (نسخه تکمیلی)",
+    "sku": "offline_service_1036-alt-93",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 6000000,
+    "capacity": 35,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 600000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 93,
+    "teacher_ids": [
+      2
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 33,
+    "name": "دانلود کتاب الکترونیکی داستان کوتاه (نسخه تکمیلی)",
+    "sku": "digital_1037-alt-94",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 240000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 94,
+    "teacher_ids": [
+      6
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 34,
+    "name": "دسترسی آنلاین به دوره مدیریت مالی (نسخه تکمیلی)",
+    "sku": "offline_service_1038-alt-95",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 1800000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 180000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 95,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 35,
+    "name": "شرکت در وبینار آنلاین بلاکچین (نسخه تکمیلی)",
+    "sku": "online_service_1039-alt-96",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_niliroom",
+    "price": 1300000,
+    "capacity": 90,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "nili_room_id": "01M4R599CKTM1ZKMGW3079Z4S1"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 96,
+    "teacher_ids": [
+      7
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 36,
+    "name": "دسترسی آنلاین به دوره زبان آلمانی (نسخه تکمیلی)",
+    "sku": "online_service_1040-alt-97",
+    "fulfillment_type": "online_service",
+    "delivery_method": "lms_moodle",
+    "price": 2000000,
+    "capacity": 50,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 250000,
+    "details_json": {
+      "moodle_course_id": 297,
+      "activity_id": 770
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 97,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 37,
+    "name": "دانلود مجموعه فونت‌های فارسی (نسخه تکمیلی)",
+    "sku": "digital_1041-alt-98",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 700000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 98,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 38,
+    "name": "دسترسی آنلاین به دوره PHP پیشرفته (نسخه تکمیلی)",
+    "sku": "offline_service_1042-alt-99",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 3600000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 400000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 99,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 39,
+    "name": "شرکت در سمینار آنلاین ادبیات (نسخه تکمیلی)",
+    "sku": "online_service_1043-alt-100",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1700000,
+    "capacity": 70,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 100,
+    "teacher_ids": [
+      5,
+      20
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 40,
+    "name": "دسترسی آنلاین به دوره تار و سه‌تار (نسخه تکمیلی)",
+    "sku": "offline_service_1044-alt-101",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 4800000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 600000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 101,
+    "teacher_ids": [
+      10
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 41,
+    "name": "دانلود فایل ویدیویی آموزش اکسل (نسخه تکمیلی)",
+    "sku": "digital_1045-alt-102",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 440000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 102,
+    "teacher_ids": [
+      7
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 42,
+    "name": "دسترسی آنلاین به کارگاه نمایشنامه‌نویسی (نسخه تکمیلی)",
+    "sku": "offline_service_1046-alt-103",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 5400000,
+    "capacity": 40,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 700000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 103,
+    "teacher_ids": [
+      6
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 43,
+    "name": "شرکت در وبینار آنلاین تغذیه (نسخه تکمیلی)",
+    "sku": "online_service_1047-alt-104",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_niliroom",
+    "price": 800000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {
+      "nili_room_id": "01M4R59ACRRY1NBF9QYKEH8WPD"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 104,
+    "teacher_ids": [
+      3
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 44,
+    "name": "دسترسی آنلاین به درس‌گفتار فقه (نسخه تکمیلی)",
+    "sku": "offline_service_1048-alt-105",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 2300000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 230000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 105,
+    "teacher_ids": [
+      19
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 45,
+    "name": "دانلود کتاب الکترونیکی عکاسی (نسخه تکمیلی)",
+    "sku": "digital_1049-alt-106",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 320000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 106,
+    "teacher_ids": [
+      2
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 46,
+    "name": "دسترسی آنلاین به کارگاه آواز مقامی (نسخه تکمیلی)",
+    "sku": "offline_service_1050-alt-107",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 6400000,
+    "capacity": 30,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 800000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 107,
+    "teacher_ids": [
+      18
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 47,
+    "name": "شرکت در سمینار آنلاین کارآفرینی (نسخه تکمیلی)",
+    "sku": "online_service_1051-alt-108",
+    "fulfillment_type": "online_service",
+    "delivery_method": "live_session_skyroom",
+    "price": 1900000,
+    "capacity": 55,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 108,
+    "teacher_ids": [
+      12
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 48,
+    "name": "دسترسی آنلاین به دوره طراحی وب (نسخه تکمیلی)",
+    "sku": "offline_service_1052-alt-109",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 2500000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 250000,
+    "details_json": {
+      "spot_id": "659121881ee3d9347cda4cb7"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 109,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 49,
+    "name": "دانلود پلاگین وردپرس (نسخه تکمیلی)",
+    "sku": "digital_1053-alt-110",
+    "fulfillment_type": "digital",
+    "delivery_method": "direct_download",
+    "price": 1000000,
+    "capacity": 100,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": 0,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 110,
+    "teacher_ids": [
+      7
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 50,
+    "name": "دسترسی آنلاین به کارگاه موسیقی فیلم (نسخه تکمیلی)",
+    "sku": "offline_service_1054-alt-111",
+    "fulfillment_type": "offline_service",
+    "delivery_method": "video_platform_spotplayer",
+    "price": 5800000,
+    "capacity": 25,
+    "status": "published",
+    "is_prepayment_available": true,
+    "prepayment_amount": 800000,
+    "details_json": {
+      "spot_id": "659a6875996ce97344d16570"
+    },
+    "is_featured": false,
+    "featured_price": 0,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 111,
+    "teacher_ids": [
+      16
+    ],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 52,
+    "name": "دسترسی به بسته جامع طراحی دیجیتال (نسخه تکمیلی)",
+    "sku": "bundle_digital_design_1056-alt-112",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 2500000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 112,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 53,
+    "name": "دسترسی به بسته جامع موسیقی ایرانی (نسخه تکمیلی)",
+    "sku": "bundle_iranian_music_1057-alt-113",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 11400000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 113,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 54,
+    "name": "دسترسی به بسته اندیشه و فلسفه (نسخه تکمیلی)",
+    "sku": "bundle_philosophy_thought_1058-alt-114",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 8600000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 114,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 55,
+    "name": "دسترسی به بسته جامع تولید فیلم (نسخه تکمیلی)",
+    "sku": "bundle_film_production_1059-alt-115",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 13800000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 115,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 56,
+    "name": "دسترسی به بسته رشد کسب‌وکار و بازاریابی (نسخه تکمیلی)",
+    "sku": "bundle_business_growth_1060-alt-116",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 2400000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 116,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 57,
+    "name": "دسترسی به بسته جامع عکاسی خلاق (نسخه تکمیلی)",
+    "sku": "bundle_creative_photography_1061-alt-117",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 6200000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 117,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 58,
+    "name": "دسترسی به بسته مهارت‌های شغلی و بهره‌وری (نسخه تکمیلی)",
+    "sku": "bundle_career_skills_1062-alt-118",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 2300000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 118,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 59,
+    "name": "دسترسی به بسته هنر و ادبیات جهان (نسخه تکمیلی)",
+    "sku": "bundle_art_literature_1063-alt-119",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 7500000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 119,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
+  },
+  {
+    "product_id": 60,
+    "name": "دسترسی به بسته تفکر تحلیلی و استدلال (نسخه تکمیلی)",
+    "sku": "bundle_analytical_thinking_1064-alt-120",
+    "fulfillment_type": "composite",
+    "delivery_method": "bundle",
+    "price": 8000000,
+    "capacity": null,
+    "status": "published",
+    "is_prepayment_available": false,
+    "prepayment_amount": null,
+    "details_json": {},
+    "is_featured": false,
+    "featured_price": null,
+    "featured_price_start_date": null,
+    "featured_price_end_date": null,
+    "registration_start_date": null,
+    "registration_end_date": null,
+    "id": 120,
+    "teacher_ids": [],
+    "short_label": "کامل",
+    "sort_order": 2,
+    "is_recommended": false
   }
 ]

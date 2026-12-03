@@ -35,10 +35,16 @@ final class SeminarFactory extends Factory
             'thumbnail_url' => 'https://placehold.co/300x200.png?text='
                 .urlencode($this->faker->persianWord()),
             'curriculum_summary_text' => $this->faker->paragraph(),
-            'outcomes_json'           => [
-                'outcome1' => $this->faker->persianSentences(5),
-                'outcome2' => $this->faker->persianSentences(5),
-            ],
+            'outcomes_json'           => ['outcomes' => $this->faker->persianSentences(3)],
+            'curriculum'              => [[
+                'title'   => $this->faker->persianWords(3, true),
+                'lessons' => [[
+                    'title'            => $this->faker->persianWords(4, true),
+                    'duration_minutes' => $this->faker->numberBetween(10, 60),
+                    'is_preview'       => false,
+                ]],
+            ]],
+            'outcomes'                 => $this->faker->persianSentences(3),
             'target_audience'          => $this->faker->paragraph(),
             'prerequisites'            => $this->faker->paragraph(),
             'promo_video_external_url' => $this->faker->url(),
