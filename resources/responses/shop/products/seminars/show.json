@@ -98,6 +98,15 @@
         "delivery_method": {
           "value": "live_session_skyroom",
           "label": "جلسه زنده با Skyroom"
+        },
+        "remaining_capacity": null,
+        "unavailable_reason": null,
+        "details": {
+          "starts_at": null,
+          "venue": null,
+          "capacity": null,
+          "access_duration_days": null,
+          "includes": []
         }
       }
     ],

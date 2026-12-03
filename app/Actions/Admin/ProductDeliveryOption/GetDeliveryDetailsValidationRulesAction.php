@@ -41,6 +41,16 @@ final readonly class GetDeliveryDetailsValidationRulesAction
                 }
             }
 
+            $sharedRules = [
+                'venue'      => ['nullable', 'string', 'max:255'],
+                'includes'   => ['nullable', 'array'],
+                'includes.*' => ['string', 'max:255'],
+            ];
+            foreach ($sharedRules as $key => $rule) {
+                $newKey                   = $prefix ? "{$prefix}.{$key}" : $key;
+                $allDetailsRules[$newKey] = $rule;
+            }
+
             return $allDetailsRules;
         }
         // @codeCoverageIgnoreEnd
@@ -60,9 +70,12 @@ final readonly class GetDeliveryDetailsValidationRulesAction
             $newKey         = $prefix ? "{$prefix}.{$key}" : $key;
             $rules[$newKey] = $rule;
         }
-        $keys             = array_keys($dtoClass::getValidationRules($detailsData ?? []));
-        $keys             = array_merge(['ims_course_code', 'start_date', 'schedule_days', 'duration'], $keys);
-        $rules['details'] = ['required', 'array:'.implode(',', $keys)];
+        $detailsPrefix                      = $prefix ? "{$prefix}." : '';
+        $rules[$detailsPrefix.'venue']      = ['nullable', 'string', 'max:255'];
+        $rules[$detailsPrefix.'includes']   = ['nullable', 'array'];
+        $rules[$detailsPrefix.'includes.*'] = ['string', 'max:255'];
+        $keys                               = array_merge(['ims_course_code', 'start_date', 'schedule_days', 'duration', 'venue', 'includes'], array_keys($dtoClass::getValidationRules($detailsData ?? [])));
+        $rules['details']                   = ['required', 'array:'.implode(',', $keys)];
 
         return $rules;
 
