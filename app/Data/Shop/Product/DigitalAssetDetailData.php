@@ -57,22 +57,7 @@ final class DigitalAssetDetailData extends Data
 
     public static function fromModel(Product $product, ProductPriceData $data): self
     {
-        $pdoData = null;
-        if ($product->productDeliveryOptions->isNotEmpty() && $data->prices !== null) {
-            $pdoData = $data->prices
-                ->filter(function ($pdoPrice) use ($product) {
-                    $pdo = $product->productDeliveryOptions->firstWhere('uuid', $pdoPrice->uuid);
-
-                    return $pdo !== null
-                        && $pdo->status === PublicationStatusEnum::PUBLISHED;
-                    // Note: Removed capacity check as enrolled_count property needs verification
-                })
-                ->map(function ($pdoPrice) use ($product) {
-                    $pdo = $product->productDeliveryOptions->firstWhere('uuid', $pdoPrice->uuid);
-
-                    return ProductDeliveryOptionData::fromModel($pdo, $pdoPrice);
-                });
-        }
+        $pdoData = ProductDeliveryOptionsBuilder::build($product, $data, useModelFactory: true);
 
         $courseDetailPriceData = new ProductPriceData(
             min_price: $data->min_price,
