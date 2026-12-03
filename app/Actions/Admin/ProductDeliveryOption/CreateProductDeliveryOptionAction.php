@@ -9,9 +9,11 @@ use App\Data\Admin\ProductDeliveryOption\ProductDeliveryOptionCreateData;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\System\CacheTag;
+use App\Enums\System\StorefrontTag;
 use App\Events\ProductAvailabilityCacheInvalidated;
 use App\Events\ProductCacheInvalidated;
 use App\Events\ProductSearchIndexInvalidated;
+use App\Events\StorefrontCacheInvalidated;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Services\SkuGeneratorService;
@@ -69,6 +71,7 @@ final readonly class CreateProductDeliveryOptionAction
         ProductSearchIndexInvalidated::dispatch([$pdo->product_id]);
 
         $this->cache->invalidate(CacheTag::Catalog);
+        StorefrontCacheInvalidated::dispatch(...StorefrontTag::catalogWith(StorefrontTag::HomeBlocks));
 
         return $pdo;
     }

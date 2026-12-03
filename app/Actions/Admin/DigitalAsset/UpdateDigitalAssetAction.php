@@ -47,7 +47,7 @@ final readonly class UpdateDigitalAssetAction
             }
         });
 
-        $this->cache->invalidate(CacheTag::Search);
+        $this->cache->invalidate(CacheTag::Search, CacheTag::Catalog);
         StorefrontCacheInvalidated::dispatch(...StorefrontTag::catalogWith(StorefrontTag::CatalogCategories, StorefrontTag::HomeBlocks));
     }
 }
