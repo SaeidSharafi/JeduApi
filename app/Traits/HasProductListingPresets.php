@@ -26,7 +26,7 @@ trait HasProductListingPresets
                 $query->where('status', PublicationStatusEnum::PUBLISHED)
                     ->with([
                         'productDeliveryOptionDiscountPrice',
-                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate',
+                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate,title,bio',
                     ]);
             },
             'productable' => function (MorphTo $productable): void {
@@ -49,7 +49,7 @@ trait HasProductListingPresets
                 $query->where('status', PublicationStatusEnum::PUBLISHED)
                     ->with([
                         'productDeliveryOptionDiscountPrice',
-                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate',
+                        'teachers:id,first_name,last_name,gender,uuid,avatar_url,rate,title,bio',
                     ]);
             },
             'productableWithAllRelations',
