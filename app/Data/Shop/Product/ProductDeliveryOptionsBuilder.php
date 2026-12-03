@@ -7,13 +7,25 @@ namespace App\Data\Shop\Product;
 use App\Data\Shop\ProductDeliveryOptionPriceData;
 use App\Data\Shop\ProductPriceData;
 use App\Enums\Content\PublicationStatusEnum;
+use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\Product\DeliveryOptionUnavailableReasonEnum;
+use App\Enums\Product\FulfillmentTypeEnum;
 use App\Models\Product;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Carbon;
+use Hekmatinasser\Verta\Verta;
 use Illuminate\Support\Collection;
 
+/**
+ * Builds the published delivery-option payloads for a product detail response.
+ *
+ * @phpstan-type ProductDeliveryOptionPayload array{uuid: string, sku: string, name: ?string, short_label: ?string, sort_order: int, is_recommended: bool, price_data: ProductDeliveryOptionPriceData, fulfillment_type: FulfillmentTypeEnum, delivery_method: DeliveryMethodEnum, is_available: bool, is_purchasable: bool, available_from: ?Verta, available_to: ?Verta, registration_start_date: ?Verta, registration_end_date: ?Verta, remaining_capacity: ?int, unavailable_reason: ?DeliveryOptionUnavailableReasonEnum, details: array{starts_at: ?string, venue: ?string, capacity: ?int, access_duration_days: ?int, includes: array<int, string>}}
+ */
 final class ProductDeliveryOptionsBuilder
 {
+    /**
+     * Build the ordered delivery options used by a product detail response.
+     *
+     * @return Collection<int, ProductDeliveryOptionData>|null
+     */
     public static function build(Product $product, ProductPriceData $priceData, bool $useModelFactory = false): ?Collection
     {
         if ($product->productDeliveryOptions->isEmpty() || $priceData->prices === null) {
@@ -34,10 +46,10 @@ final class ProductDeliveryOptionsBuilder
                     return ProductDeliveryOptionData::fromModel($option, $price);
                 }
 
-                $isAvailable       = self::isAvailable($option->available_from, $option->available_to);
+                $isAvailable       = ProductDeliveryOptionData::isWithinAvailabilityWindow($option->available_from, $option->available_to);
                 $remainingCapacity = $option->effectiveRemainingCapacity();
                 $isPurchasable     = $isAvailable
-                    && self::isAvailable($option->registration_start_date, $option->registration_end_date)
+                    && ProductDeliveryOptionData::isWithinAvailabilityWindow($option->registration_start_date, $option->registration_end_date)
                     && ($remainingCapacity === null || $remainingCapacity > 0);
 
                 return ProductDeliveryOptionData::from([
@@ -64,33 +76,16 @@ final class ProductDeliveryOptionsBuilder
 
         return $options->sort(function (ProductDeliveryOptionData $left, ProductDeliveryOptionData $right): int {
             return [
-                $left->is_available ? 0 : 1,
+                $left->unavailable_reason === null ? 0 : 1,
                 $left->sort_order,
                 $left->price_data->current_price,
                 $left->uuid,
             ] <=> [
-                $right->is_available ? 0 : 1,
+                $right->unavailable_reason === null ? 0 : 1,
                 $right->sort_order,
                 $right->price_data->current_price,
                 $right->uuid,
             ];
         })->values();
-    }
-
-    private static function isAvailable(null|Carbon|CarbonImmutable $availableFrom, null|Carbon|CarbonImmutable $availableTo): bool
-    {
-        if ($availableFrom === null && $availableTo === null) {
-            return true;
-        }
-
-        if ($availableTo && $availableFrom === null) {
-            return now()->lessThanOrEqualTo($availableTo);
-        }
-
-        if ($availableFrom && $availableTo === null) {
-            return now()->greaterThanOrEqualTo($availableFrom);
-        }
-
-        return now()->between($availableFrom, $availableTo);
     }
 }

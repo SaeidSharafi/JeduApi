@@ -51,10 +51,10 @@ final class ProductDeliveryOptionData extends Data
 
     public static function fromModel(ProductDeliveryOption $deliveryOption, ProductDeliveryOptionPriceData $priceData): self
     {
-        $isAvailable       = self::isAvailable($deliveryOption->available_from, $deliveryOption->available_to);
+        $isAvailable       = self::isWithinAvailabilityWindow($deliveryOption->available_from, $deliveryOption->available_to);
         $remainingCapacity = $deliveryOption->effectiveRemainingCapacity();
         $isPurchasable     = $isAvailable
-            && self::isAvailable($deliveryOption->registration_start_date, $deliveryOption->registration_end_date)
+            && self::isWithinAvailabilityWindow($deliveryOption->registration_start_date, $deliveryOption->registration_end_date)
             && ($remainingCapacity === null || $remainingCapacity > 0);
 
         return new self(
@@ -107,32 +107,33 @@ final class ProductDeliveryOptionData extends Data
     public static function details(ProductDeliveryOption $option): array
     {
         $storedStart = data_get($option->details_json, 'start_date');
+        $eventStart  = $option->product?->event_start_at;
         $address     = data_get($option->details_json, 'address');
         $venue       = data_get($option->details_json, 'venue');
         $includes    = data_get($option->details_json, 'includes');
 
         return [
-            'starts_at'            => is_string($storedStart) && $storedStart !== '' ? Carbon::parse($storedStart)->format('Y-m-d') : null,
-            'venue'                => is_string($venue)       && $venue       !== '' ? $venue : (is_string($address) ? $address : null),
+            'starts_at' => is_string($storedStart) && $storedStart !== ''
+                ? Carbon::parse($storedStart)->format('Y-m-d')
+                : $eventStart?->format('Y-m-d'),
+            'venue'                => is_string($venue) && $venue !== '' ? $venue : (is_string($address) ? $address : null),
             'capacity'             => $option->capacity,
             'access_duration_days' => $option->access_days,
             'includes'             => is_array($includes) ? array_values(array_filter($includes, 'is_string')) : [],
         ];
     }
 
-    private static function isAvailable(
-        null|Carbon|CarbonImmutable $availableFrom,
-        null|Carbon|CarbonImmutable $availableTo
-    ): bool {
+    public static function isWithinAvailabilityWindow(null|Carbon|CarbonImmutable $availableFrom, null|Carbon|CarbonImmutable $availableTo): bool
+    {
         if ($availableFrom === null && $availableTo === null) {
             return true;
         }
 
-        if ($availableTo && $availableFrom === null) {
+        if ($availableTo !== null && $availableFrom === null) {
             return now()->lessThanOrEqualTo($availableTo);
         }
 
-        if ($availableFrom && $availableTo === null) {
+        if ($availableFrom !== null && $availableTo === null) {
             return now()->greaterThanOrEqualTo($availableFrom);
         }
 
