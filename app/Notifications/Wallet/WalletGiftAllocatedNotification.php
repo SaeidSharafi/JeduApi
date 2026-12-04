@@ -53,7 +53,10 @@ final class WalletGiftAllocatedNotification extends Notification implements Shou
                 'amount'   => number_format((int) $this->transaction->amount),
                 'campaign' => $this->campaign->name,
             ]))
-            ->parameters(['amount' => (int) $this->transaction->amount])
+            ->parameters([
+                'name'   => (string) $notifiable->full_name,
+                'amount' => (int) $this->transaction->amount,
+            ])
             ->type('WALLET');
     }
 

@@ -181,6 +181,14 @@ final class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
+    /** @return Attribute<string, never> */
+    protected function fullName(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): string => mb_trim(implode(' ', array_filter([$this->first_name, $this->last_name]))),
+        );
+    }
+
     /** @return Attribute<bool, never> */
     protected function isProfileCompleted(): Attribute
     {

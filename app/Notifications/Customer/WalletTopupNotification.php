@@ -37,9 +37,9 @@ final class WalletTopupNotification extends Notification implements CustomerNoti
     public function toDatabase(object $notifiable): array
     {
         return [
-            'type'          => $this->notificationType()->value,
-            'title'         => (string) __('messages.notifications.wallet_topup.title'),
-            'message'       => (string) __('messages.notifications.wallet_topup.message', [
+            'type'    => $this->notificationType()->value,
+            'title'   => (string) __('messages.notifications.wallet_topup.title'),
+            'message' => (string) __('messages.notifications.wallet_topup.message', [
                 'amount' => number_format((int) $this->payment->amount),
             ]),
             'resource_type' => 'payment',
@@ -53,7 +53,10 @@ final class WalletTopupNotification extends Notification implements CustomerNoti
             ->content((string) __('messages.notifications.wallet_topup.sms', [
                 'amount' => number_format((int) $this->payment->amount),
             ]))
-            ->parameters(['amount' => (int) $this->payment->amount])
+            ->parameters([
+                'name'   => (string) $notifiable->full_name,
+                'amount' => (int) $this->payment->amount,
+            ])
             ->type(CustomerNotificationTypeEnum::WALLET_TOPUP->smsOption()->logType());
     }
 

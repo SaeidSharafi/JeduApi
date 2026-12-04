@@ -34,7 +34,10 @@ final class ProvisioningDelayedSmsNotification extends Notification implements C
     {
         return (new SmsMessage)
             ->content((string) __('messages.notifications.provisioning_delayed.sms', ['order_id' => $this->order->id]))
-            ->parameters(['order_id' => (int) $this->order->id])
+            ->parameters([
+                'name'     => (string) $notifiable->full_name,
+                'order_id' => (int) $this->order->id,
+            ])
             ->type(CustomerNotificationTypeEnum::PROVISIONING_DELAYED->smsOption()->logType());
     }
 

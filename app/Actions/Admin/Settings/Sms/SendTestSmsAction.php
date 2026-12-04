@@ -78,6 +78,7 @@ final class SendTestSmsAction
     {
         $samples = [
             'code'     => '123456',
+            'name'     => 'مشتری نمونه',
             'order_id' => 1,
             'amount'   => 100000,
             'days'     => 7,

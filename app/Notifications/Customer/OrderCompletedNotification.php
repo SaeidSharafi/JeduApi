@@ -55,7 +55,10 @@ final class OrderCompletedNotification extends Notification implements CustomerN
     {
         return (new SmsMessage)
             ->content((string) __('messages.notifications.order_completed.sms', ['order_id' => $this->order->id]))
-            ->parameters(['order_id' => (int) $this->order->id])
+            ->parameters([
+                'name'     => (string) $notifiable->full_name,
+                'order_id' => (int) $this->order->id,
+            ])
             ->type(CustomerNotificationTypeEnum::ORDER_COMPLETED->smsOption()->logType());
     }
 

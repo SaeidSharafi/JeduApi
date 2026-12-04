@@ -126,13 +126,16 @@ describe('RefundCompletedNotification', function (): void {
 
     it('builds the sms message with refund type, order details and pattern variables', function (): void {
         $refund = createRefundGraph('digipay');
-        $sms    = (new RefundCompletedNotification($refund))->toSms(new User());
+        $user   = new User(['first_name' => 'سارا', 'last_name' => 'احمدی']);
+        $sms    = (new RefundCompletedNotification($refund))->toSms($user);
 
         expect($sms)->toBeInstanceOf(SmsMessage::class)
             ->and($sms->type)->toBe('REFUND')
+            ->and($sms->content)->toContain('سارا احمدی')
             ->and($sms->content)->toContain("استرداد وجه سفارش #{$refund->orderItem->order_id}")
             ->and($sms->content)->toContain(number_format(250_000).' ریال')
             ->and($sms->parameters)->toBe([
+                'name'     => 'سارا احمدی',
                 'order_id' => $refund->orderItem->order_id,
                 'amount'   => 250_000,
             ]);

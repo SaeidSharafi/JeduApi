@@ -80,9 +80,15 @@ final class RefundCompletedNotification extends Notification implements Customer
         $orderId = $this->refund->orderItem->order_id;
         $amount  = $this->refund->amount;
 
+        $customerName = (string) $notifiable->full_name;
+
         return (new SmsMessage)
-            ->content("استرداد وجه سفارش #{$orderId} به مبلغ ".number_format($amount).' ریال تأیید شد.')
-            ->parameters(['order_id' => $orderId, 'amount' => $amount])
+            ->content("«{$customerName}» عزیز، استرداد وجه سفارش #{$orderId} به مبلغ ".number_format($amount).' ریال تأیید شد.')
+            ->parameters([
+                'name'     => $customerName,
+                'order_id' => $orderId,
+                'amount'   => $amount,
+            ])
             ->type(CustomerNotificationTypeEnum::REFUND_COMPLETED->smsOption()->logType());
     }
 

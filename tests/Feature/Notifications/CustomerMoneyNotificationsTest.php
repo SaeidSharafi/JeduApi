@@ -56,6 +56,8 @@ it('notifies the customer of an online payment and dedupes a replay', function (
     PaymentCompletedEvent::dispatch($payment);
     PaymentCompletedEvent::dispatch($payment);
 
+    Http::assertSent(fn ($request): bool => $request->data()['variable']['name'] === $user->full_name);
+
     expect($user->notifications()->count())->toBe(1)
         ->and($user->notifications()->first()->data['type'])->toBe(CustomerNotificationTypeEnum::PAYMENT_RECEIVED->value)
         ->and(SmsLog::query()->where('type', 'ORDER')->count())->toBe(1)

@@ -37,7 +37,10 @@ final class AccessReadySmsNotification extends Notification implements CustomerN
     {
         return (new SmsMessage)
             ->content((string) __('messages.notifications.access_ready.sms', ['order_id' => $this->order->id]))
-            ->parameters(['order_id' => (int) $this->order->id])
+            ->parameters([
+                'name'     => (string) $notifiable->full_name,
+                'order_id' => (int) $this->order->id,
+            ])
             ->type(CustomerNotificationTypeEnum::ACCESS_READY->smsOption()->logType());
     }
 

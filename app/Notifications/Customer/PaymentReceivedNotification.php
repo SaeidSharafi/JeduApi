@@ -50,12 +50,12 @@ final class PaymentReceivedNotification extends Notification implements Customer
         $partiallyPaid = $this->order->payment_status === OrderPaymentStatusEnum::PARTIALLY_PAID->value;
 
         return [
-            'type'          => $this->notificationType()->value,
-            'title'         => (string) __('messages.notifications.payment_received.title'),
-            'message'       => $partiallyPaid
+            'type'    => $this->notificationType()->value,
+            'title'   => (string) __('messages.notifications.payment_received.title'),
+            'message' => $partiallyPaid
                 ? (string) __('messages.notifications.payment_received.message_partial', [
-                    'order_id' => $this->order->id,
-                    'amount'   => number_format((int) $this->payment->amount),
+                    'order_id'  => $this->order->id,
+                    'amount'    => number_format((int) $this->payment->amount),
                     'remaining' => number_format(max(0, (int) $this->order->balance_due)),
                 ])
                 : (string) __('messages.notifications.payment_received.message', [
@@ -75,6 +75,7 @@ final class PaymentReceivedNotification extends Notification implements Customer
                 'amount'   => number_format((int) $this->payment->amount),
             ]))
             ->parameters([
+                'name'     => (string) $notifiable->full_name,
                 'order_id' => (int) $this->order->id,
                 'amount'   => (int) $this->payment->amount,
             ])

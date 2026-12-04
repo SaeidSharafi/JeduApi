@@ -39,9 +39,9 @@ final class AccessExpiringNotification extends Notification implements CustomerN
     public function toDatabase(object $notifiable): array
     {
         return [
-            'type'          => $this->notificationType()->value,
-            'title'         => (string) __('messages.notifications.access_expiring.title'),
-            'message'       => (string) __('messages.notifications.access_expiring.message', [
+            'type'    => $this->notificationType()->value,
+            'title'   => (string) __('messages.notifications.access_expiring.title'),
+            'message' => (string) __('messages.notifications.access_expiring.message', [
                 'days'     => $this->days,
                 'order_id' => $this->enrollment->order_id,
             ]),
@@ -54,7 +54,10 @@ final class AccessExpiringNotification extends Notification implements CustomerN
     {
         return (new SmsMessage)
             ->content((string) __('messages.notifications.access_expiring.sms', ['days' => $this->days]))
-            ->parameters(['days' => $this->days])
+            ->parameters([
+                'name' => (string) $notifiable->full_name,
+                'days' => $this->days,
+            ])
             ->type(CustomerNotificationTypeEnum::ACCESS_EXPIRING->smsOption()->logType());
     }
 

@@ -131,14 +131,14 @@ enum SmsNotificationOptionEnum: string
     {
         return match ($this) {
             self::OTP                      => ['code'],
-            self::REFUND_COMPLETED         => ['order_id', 'amount'],
-            self::ORDER_PAID               => ['order_id', 'amount'],
-            self::ORDER_COMPLETED          => ['order_id'],
-            self::ENROLLMENT_READY         => ['order_id'],
-            self::WALLET_TOPUP             => ['amount'],
-            self::WALLET_CAMPAIGN_CREDITED => ['amount'],
-            self::PROVISIONING_DELAYED     => ['order_id'],
-            self::ACCESS_EXPIRING          => ['days'],
+            self::REFUND_COMPLETED         => ['name', 'order_id', 'amount'],
+            self::ORDER_PAID               => ['name', 'order_id', 'amount'],
+            self::ORDER_COMPLETED          => ['name', 'order_id'],
+            self::ENROLLMENT_READY         => ['name', 'order_id'],
+            self::WALLET_TOPUP             => ['name', 'amount'],
+            self::WALLET_CAMPAIGN_CREDITED => ['name', 'amount'],
+            self::PROVISIONING_DELAYED     => ['name', 'order_id'],
+            self::ACCESS_EXPIRING          => ['name', 'days'],
         };
     }
 
