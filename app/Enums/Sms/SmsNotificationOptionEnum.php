@@ -133,12 +133,12 @@ enum SmsNotificationOptionEnum: string
             self::OTP                      => ['code'],
             self::REFUND_COMPLETED         => ['name', 'order_id', 'amount'],
             self::ORDER_PAID               => ['name', 'order_id', 'amount'],
-            self::ORDER_COMPLETED          => ['name', 'order_id'],
-            self::ENROLLMENT_READY         => ['name', 'order_id'],
+            self::ORDER_COMPLETED          => ['name', 'course'],
+            self::ENROLLMENT_READY         => ['name', 'course'],
             self::WALLET_TOPUP             => ['name', 'amount'],
             self::WALLET_CAMPAIGN_CREDITED => ['name', 'amount'],
-            self::PROVISIONING_DELAYED     => ['name', 'order_id'],
-            self::ACCESS_EXPIRING          => ['name', 'days'],
+            self::PROVISIONING_DELAYED     => ['name', 'course'],
+            self::ACCESS_EXPIRING          => ['name', 'course', 'days'],
         };
     }
 

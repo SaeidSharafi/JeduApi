@@ -89,7 +89,8 @@ final class IpPanelSmsService implements SmsProviderContract
 
         foreach ($pattern->variables as $name) {
             if (array_key_exists($name, $values)) {
-                $parameters[$name] = $values[$name];
+                // IPPanel types every pattern variable as a string.
+                $parameters[$name] = (string) $values[$name];
             }
         }
 

@@ -143,7 +143,7 @@ describe('SmsChannel Sending Logic', function (): void {
 
         Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api2.ippanel.com/api/v1/sms/pattern/normal/send'
             && $request->data()['code']                                 === 'refund-pattern'
-            && $request->data()['variable']                             === ['order_id' => 7, 'amount' => 250000]);
+            && $request->data()['variable']                             === ['order_id' => '7', 'amount' => '250000']);
 
         expect(SmsLog::count())->toBe(1);
     });
