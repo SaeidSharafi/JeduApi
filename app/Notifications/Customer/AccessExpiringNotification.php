@@ -52,11 +52,18 @@ final class AccessExpiringNotification extends Notification implements CustomerN
 
     public function toSms(object $notifiable): SmsMessage
     {
+        $course = $this->courseName();
+
         return (new SmsMessage)
-            ->content((string) __('messages.notifications.access_expiring.sms', ['days' => $this->days]))
+            ->content((string) __('messages.notifications.access_expiring.sms', [
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
+                'days'   => $this->days,
+            ]))
             ->parameters([
-                'name' => (string) $notifiable->full_name,
-                'days' => $this->days,
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
+                'days'   => $this->days,
             ])
             ->type(CustomerNotificationTypeEnum::ACCESS_EXPIRING->smsOption()->logType());
     }
@@ -81,5 +88,12 @@ final class AccessExpiringNotification extends Notification implements CustomerN
         $date = $this->enrollment->access_end_date?->toDateString() ?? 'none';
 
         return "access_expiring:enrollment:{$this->enrollment->id}:{$date}:d{$this->days}:{$channel}";
+    }
+
+    private function courseName(): string
+    {
+        return (string) ($this->enrollment
+            ->loadMissing('productDeliveryOption.product')
+            ->productDeliveryOption?->product?->name ?? '');
     }
 }

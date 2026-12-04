@@ -32,11 +32,16 @@ final class ProvisioningDelayedSmsNotification extends Notification implements C
 
     public function toSms(object $notifiable): SmsMessage
     {
+        $course = $this->courseNames();
+
         return (new SmsMessage)
-            ->content((string) __('messages.notifications.provisioning_delayed.sms', ['order_id' => $this->order->id]))
+            ->content((string) __('messages.notifications.provisioning_delayed.sms', [
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
+            ]))
             ->parameters([
-                'name'     => (string) $notifiable->full_name,
-                'order_id' => (int) $this->order->id,
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
             ])
             ->type(CustomerNotificationTypeEnum::PROVISIONING_DELAYED->smsOption()->logType());
     }
@@ -59,5 +64,16 @@ final class ProvisioningDelayedSmsNotification extends Notification implements C
     public function dedupeScope(string $channel): string
     {
         return "provisioning_delayed:order:{$this->order->id}:{$channel}";
+    }
+
+    private function courseNames(): string
+    {
+        return $this->order
+            ->loadMissing('enrollments.productDeliveryOption.product')
+            ->enrollments
+            ->map(fn ($enrollment): ?string => $enrollment->productDeliveryOption?->product?->name)
+            ->filter()
+            ->unique()
+            ->implode('، ');
     }
 }

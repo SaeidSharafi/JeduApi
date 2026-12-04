@@ -35,11 +35,16 @@ final class AccessReadySmsNotification extends Notification implements CustomerN
 
     public function toSms(object $notifiable): SmsMessage
     {
+        $course = $this->courseNames();
+
         return (new SmsMessage)
-            ->content((string) __('messages.notifications.access_ready.sms', ['order_id' => $this->order->id]))
+            ->content((string) __('messages.notifications.access_ready.sms', [
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
+            ]))
             ->parameters([
-                'name'     => (string) $notifiable->full_name,
-                'order_id' => (int) $this->order->id,
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
             ])
             ->type(CustomerNotificationTypeEnum::ACCESS_READY->smsOption()->logType());
     }
@@ -62,5 +67,16 @@ final class AccessReadySmsNotification extends Notification implements CustomerN
     public function dedupeScope(string $channel): string
     {
         return "access_ready:order:{$this->order->id}:{$channel}";
+    }
+
+    private function courseNames(): string
+    {
+        return $this->order
+            ->loadMissing('enrollments.productDeliveryOption.product')
+            ->enrollments
+            ->map(fn ($enrollment): ?string => $enrollment->productDeliveryOption?->product?->name)
+            ->filter()
+            ->unique()
+            ->implode('، ');
     }
 }

@@ -53,11 +53,16 @@ final class OrderCompletedNotification extends Notification implements CustomerN
 
     public function toSms(object $notifiable): SmsMessage
     {
+        $course = $this->courseName();
+
         return (new SmsMessage)
-            ->content((string) __('messages.notifications.order_completed.sms', ['order_id' => $this->order->id]))
+            ->content((string) __('messages.notifications.order_completed.sms', [
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
+            ]))
             ->parameters([
-                'name'     => (string) $notifiable->full_name,
-                'order_id' => (int) $this->order->id,
+                'name'   => (string) $notifiable->full_name,
+                'course' => $course,
             ])
             ->type(CustomerNotificationTypeEnum::ORDER_COMPLETED->smsOption()->logType());
     }
@@ -80,5 +85,26 @@ final class OrderCompletedNotification extends Notification implements CustomerN
     public function dedupeScope(string $channel): string
     {
         return "order_completed:order:{$this->order->id}:{$channel}";
+    }
+
+    /**
+     * The product short name shown in the confirmation pattern.
+     *
+     * One SMS covers the whole order, so a multi-item order uses its first
+     * item; the pattern carries one course placeholder only.
+     */
+    private function courseName(): string
+    {
+        $item = $this->order
+            ->loadMissing('items.productDeliveryOption.product')
+            ->items
+            ->first();
+
+        $product = $item?->productDeliveryOption?->product;
+
+        return (string) ($product?->short_name
+            ?: $product?->productable?->short_name
+            ?: $item?->name
+            ?: '');
     }
 }
