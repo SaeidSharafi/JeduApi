@@ -47,10 +47,10 @@ it('lets a non-lms-eight job through without spending the shared budget', functi
         RateLimiter::hit(ProviderRateLimit::KEY, 60);
     }
 
-    $job     = rateLimitedJob(ProvisioningProviderEnum::MOODLE);
-    $queue   = attachedQueueJob();
+    $job      = rateLimitedJob(ProvisioningProviderEnum::MOODLE);
+    $queue    = attachedQueueJob();
     $job->job = $queue;
-    $calls   = 0;
+    $calls    = 0;
 
     app(ProviderRateLimit::class)->handle($job, function (object $value) use (&$calls): void {
         $calls++;
