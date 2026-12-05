@@ -1221,7 +1221,7 @@ describe('validation', function (): void {
                 ]);
     });
 
-    it('rejects absolute enrollment dates in details on create', function (string $field): void {
+    it('rejects absolute enrollment dates in details on create', function (string $field, App\Enums\Product\DeliveryMethodEnum $method, array $details): void {
         $this->authorized_user([
             App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE,
         ]);
@@ -1230,12 +1230,12 @@ describe('validation', function (): void {
             ->make([
                 'product_id'       => $product->id,
                 'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
-                'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+                'delivery_method'  => $method,
             ])->toArray();
         $data['teachers'] = [Teacher::factory()->create()->id];
         $data['details']  = [
-            'moodle_course_id' => 120,
-            $field             => '1405-05-19',
+            ...$details,
+            $field => '1405-05-19',
         ];
 
         $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $product->id]), $data)
@@ -1243,9 +1243,12 @@ describe('validation', function (): void {
             ->assertJsonValidationErrors(['details']);
 
         expect(ProductDeliveryOption::query()->where('product_id', $product->id)->exists())->toBeFalse();
-    })->with(['enrollment_start_date', 'enrollment_end_date']);
+    })->with(['enrollment_start_date', 'enrollment_end_date'])->with([
+        'Moodle'    => [App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE, ['moodle_course_id' => 120]],
+        'LMS Eight' => [App\Enums\Product\DeliveryMethodEnum::LMS_EIGHT, ['lms_course_id' => 88]],
+    ]);
 
-    it('rejects absolute enrollment dates in details on update', function (string $field): void {
+    it('rejects absolute enrollment dates in details on update', function (string $field, App\Enums\Product\DeliveryMethodEnum $method, array $details): void {
         $this->authorized_user([
             App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE,
         ]);
@@ -1253,14 +1256,14 @@ describe('validation', function (): void {
         $deliveryOption = ProductDeliveryOption::factory()->create([
             'product_id'       => $product->id,
             'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
-            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
-            'details_json'     => ['moodle_course_id' => 120],
+            'delivery_method'  => $method,
+            'details_json'     => $details,
         ]);
         $data             = $deliveryOption->toArray();
         $data['teachers'] = Teacher::factory()->count(2)->create()->pluck('id')->all();
         $data['details']  = [
-            'moodle_course_id' => 120,
-            $field             => '1405-05-19',
+            ...$details,
+            $field => '1405-05-19',
         ];
 
         $this->putJson(route('api.v1.admin.delivery-options.update', [
@@ -1270,60 +1273,11 @@ describe('validation', function (): void {
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['details']);
 
-        expect($deliveryOption->fresh()->details_json)->toBe(['moodle_course_id' => 120]);
-    })->with(['enrollment_start_date', 'enrollment_end_date']);
-
-    it('rejects absolute enrollment dates in lms_eight details on create', function (string $field): void {
-        $this->authorized_user([
-            App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE,
-        ]);
-        $product = App\Models\Product::factory()->create();
-        $data    = ProductDeliveryOption::factory()
-            ->make([
-                'product_id'       => $product->id,
-                'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
-                'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_EIGHT,
-            ])->toArray();
-        $data['teachers'] = [Teacher::factory()->create()->id];
-        $data['details']  = [
-            'lms_course_id' => 88,
-            $field          => '1405-05-19',
-        ];
-
-        $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $product->id]), $data)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['details']);
-
-        expect(ProductDeliveryOption::query()->where('product_id', $product->id)->exists())->toBeFalse();
-    })->with(['enrollment_start_date', 'enrollment_end_date']);
-
-    it('rejects absolute enrollment dates in lms_eight details on update', function (string $field): void {
-        $this->authorized_user([
-            App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE,
-        ]);
-        $product        = App\Models\Product::factory()->create();
-        $deliveryOption = ProductDeliveryOption::factory()->create([
-            'product_id'       => $product->id,
-            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
-            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_EIGHT,
-            'details_json'     => ['lms_course_id' => 88],
-        ]);
-        $data             = $deliveryOption->toArray();
-        $data['teachers'] = Teacher::factory()->count(2)->create()->pluck('id')->all();
-        $data['details']  = [
-            'lms_course_id' => 88,
-            $field          => '1405-05-19',
-        ];
-
-        $this->putJson(route('api.v1.admin.delivery-options.update', [
-            'product'         => $product->id,
-            'delivery_option' => $deliveryOption->id,
-        ]), $data)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['details']);
-
-        expect($deliveryOption->fresh()->details_json)->toBe(['lms_course_id' => 88]);
-    })->with(['enrollment_start_date', 'enrollment_end_date']);
+        expect($deliveryOption->fresh()->details_json)->toBe($details);
+    })->with(['enrollment_start_date', 'enrollment_end_date'])->with([
+        'Moodle'    => [App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE, ['moodle_course_id' => 120]],
+        'LMS Eight' => [App\Enums\Product\DeliveryMethodEnum::LMS_EIGHT, ['lms_course_id' => 88]],
+    ]);
 
     it('validates delivery option presentation fields', function (): void {
         $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE]);

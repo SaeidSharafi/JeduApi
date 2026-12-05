@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Shop\GenerateMoodleSsoUrlAction;
+use App\Contracts\Integrations\MoodleClientContract;
 use App\Data\Shop\Student\MoodleSsoUrlData;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Models\Enrollment;
@@ -145,7 +146,7 @@ describe('Student Moodle SSO', function (): void {
         ];
         $enrollment->save();
 
-        $this->mock(MoodleService::class, function ($mock): void {
+        $this->mock(MoodleClientContract::class, function ($mock): void {
             $mock->shouldNotReceive('generateSsoUrl');
         });
 

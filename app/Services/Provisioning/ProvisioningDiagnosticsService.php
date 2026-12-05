@@ -17,6 +17,12 @@ use Spatie\LaravelData\DataCollection;
 
 final class ProvisioningDiagnosticsService
 {
+    /** Public fields for staff diagnostics, not the schema persisted by the provider. */
+    private const array DIAGNOSTIC_REFERENCES = [
+        'moodle_user_id', 'moodle_course_id', 'ims_student_id', 'ims_enrollment_id', 'course_code',
+        'spot_id', 'login_path', 'nili_room_id', 'room_id', 'skyroom_user_id',
+    ];
+
     public function diagnostics(Enrollment $enrollment, bool $advanced = false): AdvancedProvisioningDiagnosticsData|ProvisioningDiagnosticsData
     {
         $data           = $enrollment->provisioning_data ?? [];
@@ -28,7 +34,7 @@ final class ProvisioningDiagnosticsService
             $status     = (string) ($outcome['status'] ?? 'pending');
             $status     = $status === ProvisioningOutcomeStatusEnum::SUCCESS->value ? 'succeeded' : $status;
             $references = data_get($outcome, 'data', []);
-            $references = is_array($references) ? $references : [];
+            $references = is_array($references) ? array_intersect_key($references, array_flip(self::DIAGNOSTIC_REFERENCES)) : [];
 
             $attempt = $latestAttempts->get($provider)?->first();
 

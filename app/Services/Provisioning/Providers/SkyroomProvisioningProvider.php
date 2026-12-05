@@ -104,7 +104,7 @@ final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
         try {
             $this->skyroom->addUserToRoom($roomId, $skyroomUserId);
         } catch (UnrecoverableProvisioningException $exception) {
-            if ($recordedExternalId === null) {
+            if ($recordedExternalId === null || ! $exception->isUnknownLearner()) {
                 throw $exception;
             }
             // The provider no longer knows the user we recorded: re-create once.

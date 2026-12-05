@@ -121,13 +121,15 @@ final class ProvisioningAttemptService
                 return;
             }
 
-            $outcome = [
+            $isAccessReconciliation = $this->isAccessReconciliation($lockedAttempt);
+            $previousOutcome        = $isAccessReconciliation ? data_get($data, "providers.{$provider}") : null;
+            $outcome                = array_replace(is_array($previousOutcome) ? $previousOutcome : [], [
                 'status'           => ProvisioningOutcomeStatusEnum::SUCCESS->value,
                 'attempt_sequence' => $lockedAttempt->sequence,
                 'data'             => $reference->toArray(),
-            ];
-            // Only a window-capable provider is granted the Enrollment's window;
-            // storing one for the rest would invent a grant that never happened.
+            ]);
+            unset($outcome['last_error']);
+            // Only replace the confirmed window when this attempt actually granted one.
             if ($window !== null) {
                 $outcome['window'] = [
                     'start' => $window->start?->toISOString(),
@@ -135,7 +137,6 @@ final class ProvisioningAttemptService
                 ];
             }
             data_set($data, "providers.{$provider}", $outcome);
-            $isAccessReconciliation = $this->isAccessReconciliation($lockedAttempt);
             if ($isAccessReconciliation) {
                 data_set($data, 'reconciliation.status', $this->reconciliationStatus($lockedAttempt->enrollment_id));
             }
@@ -236,6 +237,7 @@ final class ProvisioningAttemptService
         data_set($data, 'reconciliation.status', 'in_progress');
         $enrollment->forceFill(['provisioning_data' => $data])->save();
         $manualActionRequired = false;
+        $queued               = [];
 
         foreach (collect($enrollment->provisioning_plan['providers'] ?? [])->pluck('provider') as $provider) {
             $providerEnum = ProvisioningProviderEnum::tryFrom((string) $provider);
@@ -270,7 +272,7 @@ final class ProvisioningAttemptService
             ]);
             $manualActionRequired = $manualActionRequired || ! $supported;
             if ($supported) {
-                ProvisionEnrollmentProviderJob::dispatch($attempt->id);
+                $queued[] = $attempt->id;
             }
         }
 
@@ -278,6 +280,10 @@ final class ProvisioningAttemptService
         $reconciliationStatus = $this->initialReconciliationStatus($enrollment, $manualActionRequired);
         data_set($data, 'reconciliation.status', $reconciliationStatus);
         $enrollment->forceFill(['provisioning_data' => $data])->save();
+
+        foreach ($queued as $attemptId) {
+            ProvisionEnrollmentProviderJob::dispatch($attemptId);
+        }
     }
 
     /** @param  array<string, mixed>  $metadata */
@@ -287,10 +293,10 @@ final class ProvisioningAttemptService
         bool $manualAction = false,
         array $metadata = []
     ): void {
-        DB::transaction(function () use ($attempt, $exception, $manualAction, $metadata): void {
+        $enrollmentToSettle = DB::transaction(function () use ($attempt, $exception, $manualAction, $metadata): ?Enrollment {
             $locked = ProvisioningAttempt::query()->lockForUpdate()->find($attempt->id);
             if (! $locked || $locked->status !== ProvisioningAttemptStatusEnum::RUNNING) {
-                return;
+                return null;
             }
 
             $status = $manualAction ? ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED
@@ -298,7 +304,7 @@ final class ProvisioningAttemptService
             $isAccessReconciliation = $this->isAccessReconciliation($locked);
             $safeMetadata           = $this->safeMetadata($metadata);
             if ($isAccessReconciliation) {
-                $safeMetadata['kind'] = 'access_reconciliation';
+                $safeMetadata = array_replace($safeMetadata, $locked->failure_metadata ?? []);
             }
             $locked->forceFill([
                 'status'                    => $status,
@@ -312,39 +318,48 @@ final class ProvisioningAttemptService
 
             $enrollment = Enrollment::query()->lockForUpdate()->find($locked->enrollment_id);
             if (! $enrollment) {
-                return;
+                return null;
             }
             $data             = $enrollment->provisioning_data ?? [];
             $provider         = $locked->provider->value;
             $existingSequence = (int) data_get($data, "providers.{$provider}.attempt_sequence", 0);
             if ($locked->sequence < $existingSequence) {
-                return;
+                return null;
             }
-            data_set($data, "providers.{$provider}", [
-                'status' => $manualAction
-                    ? ProvisioningOutcomeStatusEnum::MANUAL_ACTION_REQUIRED->value
-                    : ProvisioningOutcomeStatusEnum::FAILED->value,
-                'attempt_sequence' => $locked->sequence,
-                'last_error'       => mb_substr($exception->getMessage(), 0, 1000),
-            ]);
+
             if ($isAccessReconciliation) {
-                data_set($data, 'reconciliation.status', $manualAction ? 'manual_action_required' : 'failed');
-            }
-            $enrollment->provisioning_data = $data;
-            if (! $isAccessReconciliation) {
+                // The failed edit did not replace the last confirmed grant. Its evidence is still
+                // needed for access display and any future revocation.
+                data_set($data, "providers.{$provider}.attempt_sequence", $locked->sequence);
+                data_set($data, 'reconciliation.status', $this->reconciliationStatus($locked->enrollment_id));
+            } else {
+                data_set($data, "providers.{$provider}", [
+                    'status' => $manualAction
+                        ? ProvisioningOutcomeStatusEnum::MANUAL_ACTION_REQUIRED->value
+                        : ProvisioningOutcomeStatusEnum::FAILED->value,
+                    'attempt_sequence' => $locked->sequence,
+                    'last_error'       => mb_substr($exception->getMessage(), 0, 1000),
+                ]);
                 $enrollment->provisioning_status = $manualAction
                     ? ProvisioningStatusEnum::MANUAL_ACTION_REQUIRED
                     : ProvisioningStatusEnum::DEGRADED;
             }
+            $enrollment->provisioning_data = $data;
             $enrollment->save();
+
+            return $isAccessReconciliation ? $enrollment : null;
         });
+
+        if ($enrollmentToSettle !== null) {
+            $this->settleRevocationAfterProvisioning($enrollmentToSettle);
+        }
     }
 
     /**
      * A refunded Enrollment may still have had an in-flight provisioning attempt
-     * when it was refunded. That attempt can grant provider access after the
-     * refund, so a successful provisioning outcome must queue the revocation
-     * that begin() could not create while the attempt was active.
+     * when it was refunded. Once it settles, queue the revocation that begin()
+     * could not create while that attempt was active. A failed reconciliation can
+     * leave its previous grant in place, so it must resume revocation too.
      */
     private function settleRevocationAfterProvisioning(Enrollment $enrollment): void
     {

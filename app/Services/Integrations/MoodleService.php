@@ -61,6 +61,26 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
         return [(int) $created[0]['id'], $username];
     }
 
+    public function findUsernameById(int $moodleUserId): ?string
+    {
+        $users = $this->call('core_user_get_users_by_field', [
+            'field'     => 'id',
+            'values[0]' => $moodleUserId,
+        ]);
+
+        if ($users === []) {
+            return null;
+        }
+
+        $id       = filter_var(data_get($users, '0.id'), FILTER_VALIDATE_INT);
+        $username = data_get($users, '0.username');
+        if (! is_array($users) || count($users) !== 1 || $id !== $moodleUserId || ! is_string($username) || mb_trim($username) === '') {
+            throw new UnrecoverableProvisioningException('Moodle returned an invalid learner record for the ID lookup.');
+        }
+
+        return $username;
+    }
+
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool
     {
         $params = [
@@ -590,6 +610,10 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
             }
 
             throw new UnrecoverableProvisioningException($message, 0, null, $context);
+        }
+
+        if ($function === 'core_user_get_users_by_field' && ! is_array(json_decode($response->body()))) {
+            throw new UnrecoverableProvisioningException('Moodle returned an invalid learner lookup response.');
         }
 
         return $json;

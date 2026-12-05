@@ -88,23 +88,26 @@ it('shows no access end when the access window is unlimited', function (): void 
         ->assertJsonPath('data.delivery_access.access.is_unlimited', true);
 });
 
-it('shows the window the provider was granted instead of re-deriving it', function (): void {
+it('shows the last confirmed window after the provider rejects an extension', function (): void {
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
     $enrollment->forceFill([
-        'access_start_date' => '2025-06-01',
-        'access_end_date'   => '2025-07-01',
-        'provisioning_data' => ['providers' => ['moodle' => [
-            'status' => 'success',
-            'data'   => [
-                'moodle_user_id'   => 42,
-                'moodle_username'  => 'nc0012345678',
-                'moodle_course_id' => 99,
-            ],
-            'window' => [
-                'start' => '2026-01-01T00:00:00+03:30',
-                'end'   => '2026-01-31T23:59:59+03:30',
-            ],
-        ]]],
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+        'provisioning_data' => [
+            'reconciliation' => ['status' => 'failed'],
+            'providers'      => ['moodle' => [
+                'status' => 'success',
+                'data'   => [
+                    'moodle_user_id'   => 42,
+                    'moodle_username'  => 'nc0012345678',
+                    'moodle_course_id' => 99,
+                ],
+                'window' => [
+                    'start' => '2025-12-31T20:30:00Z',
+                    'end'   => '2026-01-31T20:29:59Z',
+                ],
+            ]],
+        ],
     ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))

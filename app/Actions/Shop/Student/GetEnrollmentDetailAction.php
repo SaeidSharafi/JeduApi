@@ -42,7 +42,6 @@ use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProvisioningReferenceFactory;
 use Carbon\CarbonImmutable;
-use Hekmatinasser\Verta\Verta;
 use Illuminate\Http\Client\ConnectionException;
 use InvalidArgumentException;
 use Spatie\LaravelData\DataCollection;
@@ -446,15 +445,14 @@ final readonly class GetEnrollmentDetailAction
 
         $window = $this->resolveAccessWindow($enrollment);
         if ($window !== null) {
-            return $this->windowData($window->start, $window->end, $window->isUnlimited());
+            return AccessWindowData::forBoundaries($window->start, $window->end);
         }
 
         // An impossible window must not break the panel: fall back to the
         // staff-set dates so support can see and correct them.
-        return $this->windowData(
+        return AccessWindowData::forBoundaries(
             $enrollment->access_start_date?->toImmutable(),
             $enrollment->access_end_date?->toImmutable(),
-            $enrollment->access_end_date === null,
         );
     }
 
@@ -474,7 +472,7 @@ final readonly class GetEnrollmentDetailAction
             $start = $this->storedBoundary($window['start'] ?? null);
             $end   = $this->storedBoundary($window['end'] ?? null);
 
-            return $this->windowData($start, $end, $end === null);
+            return AccessWindowData::forBoundaries($start, $end);
         }
 
         return null;
@@ -487,15 +485,6 @@ final readonly class GetEnrollmentDetailAction
         }
 
         return CarbonImmutable::parse($value)->setTimezone(AccessWindowResolver::TIMEZONE);
-    }
-
-    private function windowData(?CarbonImmutable $start, ?CarbonImmutable $end, bool $isUnlimited): AccessWindowData
-    {
-        return new AccessWindowData(
-            starts_at: $start !== null ? Verta::instance($start->startOfDay()->toDateTime()) : null,
-            ends_at: $end     !== null ? Verta::instance($end->startOfDay()->toDateTime()) : null,
-            is_unlimited: $isUnlimited,
-        );
     }
 
     /**

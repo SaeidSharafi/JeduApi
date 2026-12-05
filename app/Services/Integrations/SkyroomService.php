@@ -16,6 +16,8 @@ use Illuminate\Support\Str;
 
 final class SkyroomService extends AbstractIntegrationService implements SkyroomClientContract
 {
+    private const int NOT_FOUND = 15;
+
     /**
      * @return array<string, mixed>
      */
@@ -28,9 +30,9 @@ final class SkyroomService extends AbstractIntegrationService implements Skyroom
             $existing = $this->request('getUser', ['username' => $username]);
 
             return ['skyroom_user_id' => (int) $existing['id']];
-        } catch (UnrecoverableProvisioningException $e) {
-            if (! str_contains($e->getMessage(), '15')) { // 15 = user not found
-                throw $e;
+        } catch (UnrecoverableProvisioningException $exception) {
+            if (! $exception->isUnknownLearner()) {
+                throw $exception;
             }
         }
 
@@ -47,10 +49,21 @@ final class SkyroomService extends AbstractIntegrationService implements Skyroom
     public function addUserToRoom(int $roomId, int $skyroomUserId): void
     {
         $this->assertConfigured();
-        $this->request('addRoomUsers', [
-            'room_id' => $roomId,
-            'users'   => [['user_id' => $skyroomUserId]],
-        ]);
+        try {
+            $this->request('addRoomUsers', [
+                'room_id' => $roomId,
+                'users'   => [['user_id' => $skyroomUserId]],
+            ]);
+        } catch (RecoverableProvisioningException $exception) {
+            if (data_get($exception->metaData, 'skyroom_error_code') !== self::NOT_FOUND) {
+                throw $exception;
+            }
+
+            // addRoomUsers names both a room and a user. Confirm which is absent using getUser.
+            $this->request('getUser', ['user_id' => $skyroomUserId]);
+
+            throw $exception;
+        }
     }
 
     public function createLoginUrl(
@@ -122,7 +135,7 @@ final class SkyroomService extends AbstractIntegrationService implements Skyroom
         $json = $response->json();
 
         if (! ($json['ok'] ?? false)) {
-            $code    = (int) ($json['error_code'] ?? 0);
+            $code    = filter_var($json['error_code'] ?? null, FILTER_VALIDATE_INT) ?: 0;
             $message = (string) ($json['error_message'] ?? __('messages.integration.skyroom.unknown_error'));
             $context = [
                 'action'             => $action,
@@ -132,14 +145,16 @@ final class SkyroomService extends AbstractIntegrationService implements Skyroom
                 'raw_body_snippet'   => ProvisioningErrorContext::sanitizeBody($response->body()),
             ];
 
-            // Skyroom error codes 1–10 are authentication/parameter errors — unrecoverable.
-            // Codes outside that range may be transient server-side issues — recoverable.
-            // Consult https://skyroom.online/doc for the full list.
-            if ($code >= 1 && $code <= 10) {
-                throw new UnrecoverableProvisioningException(__('messages.integration.skyroom.action_error', ['action' => $action, 'code' => $code, 'message' => $message]), 0, null, $context);
+            $failure = __('messages.integration.skyroom.action_error', ['action' => $action, 'code' => $code, 'message' => $message]);
+            if ($action === 'getUser' && $code === self::NOT_FOUND) {
+                throw UnrecoverableProvisioningException::unknownLearner($failure, metadata: $context);
             }
 
-            throw new RecoverableProvisioningException(__('messages.integration.skyroom.action_error', ['action' => $action, 'code' => $code, 'message' => $message]), 0, null, $context);
+            if ($code >= 1 && $code <= 10) {
+                throw new UnrecoverableProvisioningException($failure, 0, null, $context);
+            }
+
+            throw new RecoverableProvisioningException($failure, 0, null, $context);
         }
 
         return $json['result'] ?? null;

@@ -156,6 +156,25 @@ it('throws when moodle user creation response missing id', function (): void {
         ->toThrow(UnrecoverableProvisioningException::class, 'Moodle user creation failed.');
 });
 
+it('checks a Moodle learner by ID with the administrative token', function (array $body, ?string $expectedUsername): void {
+    Http::fake(['https://moodle.test/webservice/rest/server.php' => Http::response($body)]);
+
+    expect($this->moodleService->findUsernameById(42))->toBe($expectedUsername);
+    Http::assertSent(fn (Request $request): bool => $request->data()['wsfunction'] === 'core_user_get_users_by_field'
+        && $request->data()['field']                                               === 'id'
+        && $request->data()['values[0]']                                           === 42
+        && $request->data()['wstoken']                                             === 'moodle-token');
+})->with([
+    'existing user' => [[['id' => 42, 'username' => 'current-username']], 'current-username'],
+    'unknown user'  => [[], null],
+]);
+
+it('does not interpret malformed Moodle learner lookups as missing IDs', function (string $body): void {
+    Http::fake(['https://moodle.test/webservice/rest/server.php' => Http::response($body, 200, ['Content-Type' => 'application/json'])]);
+
+    expect(fn () => $this->moodleService->findUsernameById(42))->toThrow(UnrecoverableProvisioningException::class);
+})->with(['empty object' => ['{}'], 'wrong ID' => ['[{"id":99,"username":"different"}]'], 'omitted username' => ['[{"id":42}]']]);
+
 it('enrolls user with optional start and end times', function (): void {
     Http::fake([
         'https://moodle.test/*' => Http::response([], 200),

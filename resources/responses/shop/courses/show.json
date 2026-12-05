@@ -40,9 +40,9 @@
             "type": "lms_moodle",
             "is_ready": false,
             "access": {
-                "starts_at": null,
-                "ends_at": null,
-                "is_unlimited": true
+                "starts_at": "1403-01-02 00:00:00",
+                "ends_at": "1403-12-30 00:00:00",
+                "is_unlimited": false
             },
             "session_label": null,
             "join_url_path": null,

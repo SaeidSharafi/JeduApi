@@ -8,6 +8,7 @@ use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
 use App\Data\Provisioning\ProviderIdentityData;
+use App\Enums\EnrollmentStatusEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
@@ -63,8 +64,10 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
             $reference = $reconciling
                 ? $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window)
                 : $provider->provision($attempt->enrollment, $window, $identity);
-            $attempts->succeed($attempt, $reference, $provider->capabilities()->window ? $window : null);
-            if (! $reconciling) {
+            $grantsAccess = ! $reconciling
+                || data_get($attempt->failure_metadata, 'requested_status') === EnrollmentStatusEnum::ACTIVE->value;
+            $attempts->succeed($attempt, $reference, $grantsAccess && $provider->capabilities()->window ? $window : null);
+            if ($grantsAccess) {
                 $this->recordEstablishedIdentity($identities, $provider, $attempt->enrollment, $reference);
             }
 

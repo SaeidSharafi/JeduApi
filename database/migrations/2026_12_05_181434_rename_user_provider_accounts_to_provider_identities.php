@@ -15,7 +15,7 @@ return new class extends Migration
         Schema::table('provider_identities', function (Blueprint $table): void {
             $table->string('key')->nullable();
             $table->string('external_id')->nullable();
-            $table->string('key_source')->nullable();
+            $table->string('key_source')->nullable()->index();
             $table->timestamp('first_seen_at')->nullable();
             $table->timestamp('last_seen_at')->nullable();
         });

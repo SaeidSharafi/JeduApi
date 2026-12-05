@@ -705,7 +705,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 ### Table: `provider_identities`
 - Purpose: One durable learner-identity record per User/provider, shared by purchasing and the standalone import account flow (renamed from `user_provider_accounts`).
 - Columns: id (BIGINT PK), user_id (BIGINT FK -> users(id) CASCADE), provider (VARCHAR: provisioning `moodle`/`ims`/`skyroom`/`lms_eight` plus import-only `niliroom`; `moodle_quiz` shares the `moodle` row), idempotency_key (VARCHAR), status (VARCHAR: pending/processing/succeeded/ambiguous), key (VARCHAR NULL, the username the shop addresses the learner by), external_id (VARCHAR NULL, the provider's own learner id), key_source (VARCHAR NULL: derived/assigned), first_seen_at/last_seen_at (TIMESTAMPS NULL), created_at/updated_at (TIMESTAMPS).
-- Indexes/constraints: PK(id), UNIQUE(user_id, provider), UNIQUE(idempotency_key), INDEX(status). All enum-like values use strings, not native database enums.
+- Indexes/constraints: PK(id), UNIQUE(user_id, provider), UNIQUE(idempotency_key), INDEX(status), INDEX(key_source). All enum-like values use strings, not native database enums.
 
 ### Table: `reviews`
 - Purpose: User reviews for entities.

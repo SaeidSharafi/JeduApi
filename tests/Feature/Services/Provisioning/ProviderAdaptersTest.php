@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Integrations\ImsClientContract;
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
 use App\Contracts\Integrations\SpotPlayerClientContract;
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Shop\Student\Blocks\LmsMoodleBlockData;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
+use App\Enums\User\CivilIdTypeEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
@@ -16,7 +20,6 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
-use App\Services\Integrations\ImsService;
 use App\Services\Integrations\MoodleService;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\Providers\ImsProvisioningProvider;
@@ -123,7 +126,7 @@ it('rejects a Moodle Quiz provider when its course reference is missing', functi
 
 it('rejects an IMS provider when its course reference is missing', function (): void {
     $enrollment = adapterEnrollment('ims', []);
-    $service    = $this->mock(ImsService::class);
+    $service    = $this->mock(ImsClientContract::class);
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
@@ -133,7 +136,7 @@ it('rejects an IMS provider when its course reference is missing', function (): 
 
 it('rejects IMS provisioning before creating a remote student when IMS is disabled', function (): void {
     $enrollment = adapterEnrollment('ims', ['ims_course_code' => 'IMS-1']);
-    $service    = $this->mock(ImsService::class);
+    $service    = $this->mock(ImsClientContract::class);
     $service->shouldReceive('isEnabled')->once()->andReturnFalse();
     $service->shouldNotReceive('assertConfigured');
     $service->shouldNotReceive('storeStudent');
@@ -176,7 +179,7 @@ it('reports immutable paid value and the complete discount for an IMS enrollment
         'status'      => App\Enums\Payment\PaymentStatusEnum::COMPLETED,
     ]);
 
-    $service = $this->mock(ImsService::class);
+    $service = $this->mock(ImsClientContract::class);
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
     $service->shouldReceive('storeStudent')->andReturn(['data' => ['student_id' => 7]]);
@@ -307,9 +310,12 @@ it('grants Moodle the resolved window as UTC instants and sends no end when it i
 ]);
 
 it('re-grants Moodle course access with the resolved window during active reconciliation', function (): void {
-    $references = ['moodle_user_id' => 42, 'moodle_username' => 'student', 'moodle_course_id' => 99];
+    $references = ['moodle_user_id' => 42, 'moodle_username' => 'nc0012345678', 'moodle_course_id' => 99];
     $enrollment = Enrollment::factory()->create(['provisioning_data' => ['providers' => ['moodle' => ['data' => $references]]]]);
-    $client     = $this->mock(MoodleClientContract::class);
+    $enrollment->customer->update(['civil_id' => '0012345678', 'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE]);
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('findUsernameById')->once()->with(42)->andReturn('nc0012345678');
+    $client->shouldNotReceive('findOrCreateUser');
     $client->shouldReceive('getDefaultRoleId')->andReturn(5);
     $client->shouldReceive('enrollUser')->once()->with(42, 99, 1767299400, 1769891399, 5);
 
@@ -317,6 +323,61 @@ it('re-grants Moodle course access with the resolved window during active reconc
         'requested_status' => 'active', 'access_start_date' => '2026-01-01T00:00:00Z', 'access_end_date' => '2026-12-31T00:00:00Z',
     ], adapterAccessWindow('2026-01-02', '2026-01-31'))->toArray())->toMatchArray($references);
 });
+
+it('verifies recorded Moodle learners before granting and recovers only confirmed missing IDs', function (string $path, string $outcome): void {
+    $provider   = $path === 'quiz' ? 'moodle_quiz' : 'moodle';
+    $enrollment = adapterEnrollment($provider, [$provider.'_course_id' => 99]);
+    $enrollment->customer->update(['civil_id' => '0012345678', 'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE]);
+    $reference = ['moodle_user_id' => 42, 'moodle_username' => 'nc0012345678', 'moodle_course_id' => 99];
+    if ($path === 'active re-grant') {
+        $enrollment->update(['provisioning_data' => ['providers' => ['moodle' => ['data' => $reference]]]]);
+    }
+
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    if ($path === 'course' && $outcome !== 'renamed') {
+        $client->shouldReceive('getCourse')->once()->with(99)
+            ->andReturn(new LmsMoodleBlockData(true, 'Course', 'https://moodle.test/course/99', false));
+    }
+
+    $identity = new ProviderIdentityData('nc0012345678', '42', ProviderKeySourceEnum::DERIVED);
+    $window   = adapterAccessWindow();
+    $grant    = match ($path) {
+        'quiz'            => fn () => (new MoodleQuizAdapter($client))->provision($enrollment, $window, $identity),
+        'active re-grant' => fn () => (new MoodleAdapter($client))->reconcileAccess($enrollment, ['requested_status' => 'active'], $window),
+        default           => fn () => (new MoodleAdapter($client))->provision($enrollment, $window, $identity),
+    };
+
+    if ($outcome === 'renamed') {
+        $client->shouldReceive('findUsernameById')->once()->with(42)->andReturn('renamed-user');
+        $client->shouldNotReceive('findOrCreateUser');
+        $client->shouldNotReceive('enrollUser');
+
+        expect($grant)->toThrow(
+            UnrecoverableProvisioningException::class,
+            __('messages.provisioning.provider_identity_drift', ['provider' => 'moodle']),
+        );
+    } elseif ($outcome === 'missing') {
+        $client->shouldReceive('findUsernameById')->once()->with(42)->andReturnNull();
+        $client->shouldReceive('findOrCreateUser')->once()->andReturn([77, 'nc0012345678']);
+        $client->shouldReceive('getDefaultRoleId')->andReturn(5);
+        $client->shouldReceive('enrollUser')->once()->with(77, 99, null, null, 5);
+        if ($path === 'course') {
+            $client->shouldReceive('getLoginPath')->andReturn('/login');
+        }
+
+        expect($grant()->toArray())->toMatchArray(['moodle_user_id' => 77, 'moodle_username' => 'nc0012345678']);
+    } else {
+        $client->shouldReceive('findUsernameById')->once()->with(42)->andReturn('nc0012345678');
+        $client->shouldNotReceive('findOrCreateUser');
+        $client->shouldReceive('getDefaultRoleId')->andReturn(5);
+        $client->shouldReceive('enrollUser')->once()->with(42, 99, null, null, 5)
+            ->andThrow(new UnrecoverableProvisioningException('Course role cannot be assigned.'));
+
+        expect($grant)->toThrow(UnrecoverableProvisioningException::class, 'Course role cannot be assigned.');
+    }
+})->with(['course', 'quiz', 'active re-grant'])->with(['renamed', 'missing', 'unrelated grant error']);
 
 it('rejects Moodle reconciliation without references or for an unsupported lifecycle', function (array $references, string $status, string $message): void {
     $enrollment = Enrollment::factory()->create(['provisioning_data' => ['providers' => ['moodle' => ['data' => $references]]]]);
@@ -418,13 +479,13 @@ it('derives the Moodle learner identity and reuses the recorded provider id', fu
     $customer   = $enrollment->customer;
     $customer->update([
         'civil_id'      => '0012345678',
-        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
     ]);
     $recorded = App\Models\ProviderIdentity::factory()->for($customer)->create([
         'provider'    => 'moodle',
         'key'         => 'nc0012345678',
         'external_id' => '42',
-        'key_source'  => App\Enums\ProviderKeySourceEnum::DERIVED,
+        'key_source'  => ProviderKeySourceEnum::DERIVED,
     ]);
     $adapter = new MoodleProvisioningProvider($this->mock(MoodleClientContract::class));
 
@@ -433,7 +494,7 @@ it('derives the Moodle learner identity and reuses the recorded provider id', fu
     expect($adapter->identityProvider())->toBe('moodle')
         ->and($identity?->key)->toBe('nc0012345678')
         ->and($identity?->externalId)->toBe('42')
-        ->and($identity?->source)->toBe(App\Enums\ProviderKeySourceEnum::DERIVED);
+        ->and($identity?->source)->toBe(ProviderKeySourceEnum::DERIVED);
 });
 
 it('refuses a recorded Moodle key that differs from what the shop derives today', function (): void {
@@ -441,12 +502,12 @@ it('refuses a recorded Moodle key that differs from what the shop derives today'
     $customer   = $enrollment->customer;
     $customer->update([
         'civil_id'      => '0012345678',
-        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
     ]);
     $recorded = App\Models\ProviderIdentity::factory()->for($customer)->create([
         'provider'   => 'moodle',
         'key'        => 'nc9999999999',
-        'key_source' => App\Enums\ProviderKeySourceEnum::DERIVED,
+        'key_source' => ProviderKeySourceEnum::DERIVED,
     ]);
 
     expect(fn () => (new MoodleProvisioningProvider($this->mock(MoodleClientContract::class)))
@@ -462,7 +523,7 @@ it('records a Moodle quiz grant on the shared Moodle identity', function (): voi
     $customer   = $enrollment->customer;
     $customer->update([
         'civil_id'      => '0012345678',
-        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
     ]);
     $adapter = new MoodleQuizProvisioningProvider($this->mock(MoodleClientContract::class));
 
@@ -481,9 +542,32 @@ it('reuses the recorded Skyroom user id without finding or creating the user aga
     expect((new SkyroomProvisioningProvider($service))->provision(
         $enrollment,
         adapterAccessWindow(),
-        new App\Data\Provisioning\ProviderIdentityData('user-'.$enrollment->customer_id, '42', App\Enums\ProviderKeySourceEnum::DERIVED),
+        new ProviderIdentityData('user-'.$enrollment->customer_id, '42', ProviderKeySourceEnum::DERIVED),
     )->toArray())->toBe(['room_id' => 10, 'skyroom_user_id' => 42]);
 });
+
+it('re-establishes the cached Skyroom user only when that user is confirmed missing', function (bool $learnerMissing): void {
+    $enrollment = adapterEnrollment('skyroom', ['room_id' => 10]);
+    $client     = $this->mock(SkyroomClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+
+    $identity = new ProviderIdentityData('user-'.$enrollment->customer_id, '42', ProviderKeySourceEnum::DERIVED);
+    $grant    = fn () => (new SkyroomProvisioningProvider($client))->provision($enrollment, adapterAccessWindow(), $identity);
+
+    if ($learnerMissing) {
+        $client->shouldReceive('addUserToRoom')->once()->with(10, 42)->andThrow(UnrecoverableProvisioningException::unknownLearner('User not found.'));
+        $client->shouldReceive('findOrCreateUser')->once()->andReturn(['skyroom_user_id' => 77]);
+        $client->shouldReceive('addUserToRoom')->once()->with(10, 77);
+
+        expect($grant()->toArray())->toBe(['room_id' => 10, 'skyroom_user_id' => 77]);
+    } else {
+        $client->shouldReceive('addUserToRoom')->once()->with(10, 42)->andThrow(new UnrecoverableProvisioningException('Room permission denied.'));
+        $client->shouldNotReceive('findOrCreateUser');
+
+        expect($grant)->toThrow(UnrecoverableProvisioningException::class, 'Room permission denied.');
+    }
+})->with(['unknown user' => [true], 'unrelated room failure' => [false]]);
 
 it('reuses the recorded IMS student id without creating the student again', function (): void {
     $customer = App\Models\User::factory()->create();
@@ -505,7 +589,7 @@ it('reuses the recorded IMS student id without creating the student again', func
         'status'      => App\Enums\Payment\PaymentStatusEnum::COMPLETED,
     ]);
 
-    $service = $this->mock(ImsService::class);
+    $service = $this->mock(ImsClientContract::class);
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
     $service->shouldNotReceive('storeStudent');
@@ -514,7 +598,7 @@ it('reuses the recorded IMS student id without creating the student again', func
     expect((new ImsProvisioningProvider($service))->provision(
         $enrollment,
         adapterAccessWindow(),
-        new App\Data\Provisioning\ProviderIdentityData(null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED),
+        new ProviderIdentityData(null, '7', ProviderKeySourceEnum::ASSIGNED),
     )->toArray())->toMatchArray([
         'course_code'       => 'IMS-REUSE-1',
         'ims_student_id'    => 7,
@@ -523,7 +607,7 @@ it('reuses the recorded IMS student id without creating the student again', func
 });
 
 it('re-creates the recorded IMS student only when the enrollment failure names the learner', function (
-    array $errors,
+    UnrecoverableProvisioningException $failure,
     bool $recreates,
 ): void {
     $customer = App\Models\User::factory()->create();
@@ -545,17 +629,17 @@ it('re-creates the recorded IMS student only when the enrollment failure names t
         'status'      => App\Enums\Payment\PaymentStatusEnum::COMPLETED,
     ]);
 
-    $service = $this->mock(ImsService::class);
+    $service = $this->mock(ImsClientContract::class);
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
     if ($recreates) {
         $service->shouldReceive('storeStudent')->once()->andReturn(['data' => ['student_id' => 11]]);
         $calls = 0;
-        $service->shouldReceive('storeEnrollment')->twice()->andReturnUsing(function () use (&$calls, $errors): array {
+        $service->shouldReceive('storeEnrollment')->twice()->andReturnUsing(function () use (&$calls, $failure): array {
             $calls++;
             if ($calls === 1) {
-                throw new UnrecoverableProvisioningException('enrollment rejected', 422, null, $errors);
+                throw $failure;
             }
 
             return ['data' => ['enrollment_id' => 9]];
@@ -564,36 +648,28 @@ it('re-creates the recorded IMS student only when the enrollment failure names t
         expect((new ImsProvisioningProvider($service))->provision(
             $enrollment,
             adapterAccessWindow(),
-            new App\Data\Provisioning\ProviderIdentityData(null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED),
+            new ProviderIdentityData(null, '7', ProviderKeySourceEnum::ASSIGNED),
         )->toArray())->toMatchArray([
             'ims_student_id'    => 11,
             'ims_enrollment_id' => 9,
         ]);
     } else {
         $service->shouldNotReceive('storeStudent');
-        $service->shouldReceive('storeEnrollment')->once()
-            ->andThrow(new UnrecoverableProvisioningException('enrollment rejected', 422, null, $errors));
+        $service->shouldReceive('storeEnrollment')->once()->andThrow($failure);
 
         expect(fn () => (new ImsProvisioningProvider($service))->provision(
             $enrollment,
             adapterAccessWindow(),
-            new App\Data\Provisioning\ProviderIdentityData(null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED),
+            new ProviderIdentityData(null, '7', ProviderKeySourceEnum::ASSIGNED),
         ))->toThrow(UnrecoverableProvisioningException::class, 'enrollment rejected');
     }
 })->with([
-    'unknown student' => [[
+    'confirmed unknown student'  => [UnrecoverableProvisioningException::unknownLearner('enrollment rejected', 404), true],
+    'unrelated missing resource' => [new UnrecoverableProvisioningException('enrollment rejected', 404), false],
+    'invalid civil identity'     => [new UnrecoverableProvisioningException('enrollment rejected', 422, null, [
         'http_status'       => 422,
-        'validation_errors' => ['civil_id' => ['The student was not found.']],
-    ], true],
-    'unknown student 404' => [['http_status' => 404], true],
-    'invalid course'      => [[
-        'http_status'       => 422,
-        'validation_errors' => ['course_code' => ['The course code is invalid.']],
-    ], false],
-    'invalid payment' => [[
-        'http_status'       => 422,
-        'validation_errors' => ['payment.amount' => ['The amount is invalid.']],
-    ], false],
+        'validation_errors' => ['civil_id' => ['The civil ID is invalid.']],
+    ]), false],
 ]);
 
 it('records no learner identity for a provider that issues no learner account', function (): void {

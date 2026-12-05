@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Shop\Student\Enrollment;
 
+use Carbon\CarbonImmutable;
 use Hekmatinasser\Verta\Verta;
 use Spatie\LaravelData\Data;
 
@@ -20,4 +21,13 @@ final class AccessWindowData extends Data
         public ?Verta $ends_at,
         public bool $is_unlimited,
     ) {}
+
+    public static function forBoundaries(?CarbonImmutable $start, ?CarbonImmutable $end): self
+    {
+        return new self(
+            starts_at: $start !== null ? Verta::instance($start->startOfDay()->toDateTime()) : null,
+            ends_at: $end     !== null ? Verta::instance($end->startOfDay()->toDateTime()) : null,
+            is_unlimited: $end === null,
+        );
+    }
 }

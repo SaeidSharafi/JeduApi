@@ -210,6 +210,26 @@ it('storeEnrollment throws with metadata on 422', function (): void {
     }
 });
 
+it('recognizes only the IMS enrollment endpoint’s missing-student response as a missing learner', function (
+    int $status,
+    array $body,
+    bool $learnerMissing,
+): void {
+    Http::fake(['https://ims.test/api/v2/enrollment/' => Http::response($body, $status)]);
+
+    try {
+        $this->imsService->storeEnrollment(User::factory()->make(), ['course_code' => 'IMS-1']);
+        $this->fail('Expected IMS to reject the enrollment.');
+    } catch (UnrecoverableProvisioningException $exception) {
+        expect($exception->isUnknownLearner())->toBe($learnerMissing)
+            ->and($exception->metaData['http_status'])->toBe($status);
+    }
+})->with([
+    'missing student'  => [404, ['code' => 'student_not_found'], true],
+    'other 404'        => [404, ['code' => 'course_not_found'], false],
+    'invalid civil ID' => [422, ['errors' => ['civil_id' => ['Invalid civil ID.']]], false],
+]);
+
 it('storeEnrollment throws with metadata on 500', function (): void {
     $user = User::factory()->create([
         'civil_id'      => '1234567890',

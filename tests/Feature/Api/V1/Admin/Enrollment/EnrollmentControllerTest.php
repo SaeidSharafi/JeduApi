@@ -6,6 +6,7 @@ use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\PermissionEnum;
 use App\Enums\ProvisioningAttemptStatusEnum;
+use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Jobs\Provisioning\RevokeEnrollmentProviderJob;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
@@ -272,6 +273,47 @@ describe('EnrollmentController', function (): void {
         ]);
         expect($response->json('data.notes'))->toContain('Customer requested an extension.')
             ->and($enrollment->fresh()->notes)->toContain('Customer requested an extension.');
+    });
+
+    it('queues Moodle reconciliation when staff extend access and give an audit reason', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_UPDATE->value]);
+        Queue::fake([ProvisionEnrollmentProviderJob::class]);
+        $enrollment = Enrollment::factory()->create([
+            'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+            'access_start_date' => '2025-01-01',
+            'access_end_date'   => '2025-12-31',
+        ]);
+        $enrollment->update([
+            'provisioning_plan' => [
+                'version'     => 1,
+                'providers'   => [['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready']],
+                'status'      => 'ready',
+                'resolved_at' => now()->toISOString(),
+            ],
+            'provisioning_data' => ['providers' => ['moodle' => [
+                'status' => 'success',
+                'data'   => ['moodle_user_id' => 12, 'moodle_username' => 'nc0012345678', 'moodle_course_id' => 34],
+            ]]],
+        ]);
+
+        $response = $this->putJson(route('api.v1.admin.enrollments.update', ['enrollment' => $enrollment->id]), [
+            'access_start_date' => '1403-10-12',
+            'access_end_date'   => '1405-10-10',
+            'notes'             => 'Approved by support',
+            'reason'            => 'Customer requested an extension.',
+        ]);
+
+        $response->assertOk()->assertJsonPath('data.access_end_date', '1405-10-10');
+        $enrollment->refresh();
+        expect($enrollment->access_end_date->toDateString())->toBe('2026-12-31');
+        expect($enrollment->notes)->toContain('Customer requested an extension.');
+        $attempt = $enrollment->provisioningAttempts()->sole();
+        expect($attempt->status)->toBe(ProvisioningAttemptStatusEnum::QUEUED);
+        expect($attempt->failure_metadata)->toMatchArray([
+            'kind'            => 'access_reconciliation',
+            'access_end_date' => '2026-12-31',
+        ]);
+        Queue::assertPushed(ProvisionEnrollmentProviderJob::class, fn (ProvisionEnrollmentProviderJob $job): bool => $job->attemptId === $attempt->id);
     });
 
     it('retries a failed Moodle revocation', function (): void {

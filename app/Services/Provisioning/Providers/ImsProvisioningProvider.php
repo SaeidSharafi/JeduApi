@@ -112,12 +112,11 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         try {
             $result = $this->storeEnrollment($enrollment, $customer, $code, $payment);
         } catch (UnrecoverableProvisioningException $exception) {
-            if (! $usedRecordedStudentId || ! $this->isUnknownStudent($exception)) {
+            if (! $usedRecordedStudentId || ! $exception->isUnknownLearner()) {
                 throw $exception;
             }
-            // The provider no longer knows the student we recorded, so the
-            // account was removed there: re-create it once and retry the
-            // enrollment once with the new id.
+            // IMS enrolls by typed civil ID, not the cached student ID. Re-establish
+            // that learner once, then retry the same enrollment and retain the new ID.
             $recordedStudentId = $this->requiredExternalId(
                 data_get($this->createStudent($customer), 'data.student_id')
             );
@@ -210,38 +209,6 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
             throw new UnrecoverableProvisioningException('IMS outcome is ambiguous; manual verification required.', 0,
                 $exception, array_merge($exception->metaData, ['ambiguous_outcome' => true]));
         }
-    }
-
-    /**
-     * Whether a failed enrollment names the learner rather than the course or the
-     * payment, which is the only case where the recorded student id is stale.
-     */
-    private function isUnknownStudent(UnrecoverableProvisioningException $exception): bool
-    {
-        $status = (int) data_get($exception->metaData, 'http_status');
-        if ($status === 404) {
-            return true;
-        }
-        if ($status !== 422) {
-            return false;
-        }
-
-        $errors = data_get($exception->metaData, 'validation_errors', []);
-        if (! is_array($errors)) {
-            return false;
-        }
-
-        foreach (array_keys($errors) as $field) {
-            $field = (string) $field;
-            if (str_contains($field, 'civil_id')
-                || str_contains($field, 'national_code')
-                || str_contains($field, 'student')
-            ) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**

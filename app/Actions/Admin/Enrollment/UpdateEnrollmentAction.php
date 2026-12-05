@@ -22,6 +22,7 @@ final readonly class UpdateEnrollmentAction
             'access_end_date'   => $data->access_end_date,
             'notes'             => $data->notes,
         ]);
+        $accessDatesChanged = $enrollment->wasChanged(['access_start_date', 'access_end_date']);
 
         if ($data->reason !== null && $data->reason !== '') {
             $timestamp = now()->format('Y-m-d H:i:s');
@@ -30,7 +31,7 @@ final readonly class UpdateEnrollmentAction
             $enrollment->update(['notes' => mb_trim(($enrollment->notes ?? '').PHP_EOL.$auditNote)]);
         }
 
-        if ($enrollment->wasChanged(['access_start_date', 'access_end_date'])) {
+        if ($accessDatesChanged) {
             $this->attempts->recordAccessReconciliation(
                 $enrollment,
                 ['reason'               => $data->reason ?? 'Enrollment access dates changed.',

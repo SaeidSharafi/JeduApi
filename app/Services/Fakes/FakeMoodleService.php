@@ -19,6 +19,8 @@ use App\Services\SettingsService;
  */
 final class FakeMoodleService implements MoodleClientContract
 {
+    private const int USER_ID_OFFSET = 1000;
+
     private string $baseUrl = 'https://moodle.demo.jedushop.ir';
 
     private int $timeout = 30;
@@ -51,7 +53,14 @@ final class FakeMoodleService implements MoodleClientContract
      */
     public function findOrCreateUser(User $user): array
     {
-        return [1000 + $user->id, LearnerKey::for($user)];
+        return [self::USER_ID_OFFSET + $user->id, LearnerKey::for($user)];
+    }
+
+    public function findUsernameById(int $moodleUserId): ?string
+    {
+        $user = User::query()->find($moodleUserId - self::USER_ID_OFFSET);
+
+        return $user === null ? null : LearnerKey::for($user);
     }
 
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool

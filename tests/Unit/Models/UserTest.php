@@ -62,6 +62,16 @@ it('return enrollments relationship', function (): void {
     $user->load('enrollments');
     expect($user->enrollments->first()->toArray())->toEqual($enrollment->toArray());
 });
+it('returns the provider identities belonging to the user', function (): void {
+    $user     = User::factory()->create();
+    $identity = App\Models\ProviderIdentity::factory()->for($user)->create();
+    App\Models\ProviderIdentity::factory()->create();
+
+    expect($user->providerIdentities)->toHaveCount(1)
+        ->and($user->providerIdentities->sole())->toBeInstanceOf(App\Models\ProviderIdentity::class)
+        ->and($user->providerIdentities->sole()->id)->toBe($identity->id);
+});
+
 it('return cart relationship', function (): void {
     $user = User::factory()->create();
     $cart = App\Models\Cart::factory()->create([

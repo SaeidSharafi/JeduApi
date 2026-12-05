@@ -14,6 +14,9 @@ interface MoodleClientContract
     /** @return array{0: int, 1: string} */
     public function findOrCreateUser(User $user): array;
 
+    /** Returns null only when Moodle confirms the ID is unknown. */
+    public function findUsernameById(int $moodleUserId): ?string;
+
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool;
 
     /** @return array<int, array<string, mixed>> */

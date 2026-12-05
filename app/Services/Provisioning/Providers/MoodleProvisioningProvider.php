@@ -18,14 +18,19 @@ use App\Models\ProviderIdentity;
 use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\DerivedProviderIdentity;
-use App\Services\Provisioning\LearnerKey;
+use App\Services\Provisioning\MoodleLearner;
 use App\Services\Provisioning\ProviderCapabilities;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
 final readonly class MoodleProvisioningProvider implements ProvisioningProvider
 {
-    public function __construct(private MoodleClientContract $moodle) {}
+    private MoodleLearner $learner;
+
+    public function __construct(private MoodleClientContract $moodle)
+    {
+        $this->learner = new MoodleLearner($moodle);
+    }
 
     public function provider(): ProvisioningProviderEnum
     {
@@ -87,30 +92,10 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
                 __('messages.provisioning.moodle_course_id_missing')
             );
         }
-        $courseId = (int) $courseId;
-        $customer = $enrollment->customer;
-
-        $recordedKey        = $identity?->key;
-        $recordedExternalId = is_numeric($identity?->externalId) ? (int) $identity->externalId : null;
-        $username           = $recordedKey ?? LearnerKey::for($customer);
-        $userId             = $recordedExternalId;
-        if ($userId === null) {
-            [$userId, $username] = $this->moodle->findOrCreateUser($customer);
-        }
-
-        $courseInfo = $this->moodle->getCourse($courseId);
-
-        try {
-            $this->enroll($userId, $courseId, $window);
-        } catch (UnrecoverableProvisioningException $exception) {
-            if ($recordedExternalId === null) {
-                throw $exception;
-            }
-            // The provider no longer knows the learner id we recorded, so the
-            // account was removed there: re-create it once and use the new id.
-            [$userId, $username] = $this->moodle->findOrCreateUser($customer);
-            $this->enroll($userId, $courseId, $window);
-        }
+        $courseId            = (int) $courseId;
+        [$userId, $username] = $this->learner->resolveForGrant($enrollment->customer, $identity);
+        $courseInfo          = $this->moodle->getCourse($courseId);
+        $this->enroll($userId, $courseId, $window);
 
         return new MoodleProvisioningReference(
             moodle_user_id: $userId,
@@ -128,16 +113,21 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
         $requestedStatus = $context['requested_status'] ?? null;
 
         if ($requestedStatus === EnrollmentStatusEnum::ACTIVE->value) {
-            $reference = $this->storedReference($enrollment);
-            $this->moodle->enrollUser(
-                $reference->moodle_user_id,
-                $reference->moodle_course_id,
-                $window->startTimestamp(),
-                $window->endTimestamp(),
-                $this->moodle->getDefaultRoleId(),
+            $reference           = $this->storedReference($enrollment);
+            [$userId, $username] = $this->learner->resolveForGrant(
+                $enrollment->customer,
+                $this->identityFromReference($enrollment, $reference),
             );
+            $this->enroll($userId, $reference->moodle_course_id, $window);
 
-            return $reference;
+            return new MoodleProvisioningReference(
+                moodle_user_id: $userId,
+                moodle_username: $username,
+                moodle_course_id: $reference->moodle_course_id,
+                course_url: $reference->course_url,
+                login_path: $reference->login_path,
+                provisioned_at: $reference->provisioned_at,
+            );
         }
 
         if (! in_array($requestedStatus, [

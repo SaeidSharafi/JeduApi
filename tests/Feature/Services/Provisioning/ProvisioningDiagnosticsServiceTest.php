@@ -31,6 +31,27 @@ it('exposes the provider failure message verbatim', function (string $lastError)
     'upstream message with learner PII' => ['Moodle rejected test@example.com for 09123456789'],
 ]);
 
+it('excludes access material and unexpected keys from diagnostic references', function (bool $advanced): void {
+    $enrollment = Enrollment::factory()->create();
+    $enrollment->update([
+        'provisioning_plan' => ['providers' => [['provider' => 'spotplayer', 'applicable' => true, 'readiness' => 'ready']]],
+        'provisioning_data' => ['providers' => ['spotplayer' => [
+            'status' => 'success',
+            'data'   => [
+                'spot_id'       => 'asset-1',
+                'license_key'   => 'private-license',
+                'player_url'    => 'https://player.example.test/access/private-token',
+                'unknown_field' => 'unexpected-value',
+            ],
+        ]]],
+    ]);
+
+    $diagnostics = app(ProvisioningDiagnosticsService::class)->diagnostics($enrollment, $advanced);
+    $summary     = $advanced ? $diagnostics->summary : $diagnostics;
+
+    expect($summary->providers[0]->references)->toBe(['spot_id' => 'asset-1']);
+})->with([false, true]);
+
 it('falls back to the failure message when validation metadata is empty', function (): void {
     $enrollment = Enrollment::factory()->create([
         'provisioning_data' => ['providers' => ['ims' => ['status' => 'manual_action_required', 'last_error' => 'اعتبارسنجی اطلاعات در درگاه /api/v2/student ناموفق بود.']]],
