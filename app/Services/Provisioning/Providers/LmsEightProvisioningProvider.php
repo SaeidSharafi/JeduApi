@@ -7,6 +7,7 @@ namespace App\Services\Provisioning\Providers;
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
+use App\Contracts\Provisioning\ReportsGrantedAccess;
 use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Provisioning\References\LmsEightProvisioningReference;
 use App\Enums\EnrollmentStatusEnum;
@@ -19,8 +20,10 @@ use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\DerivedProviderIdentity;
 use App\Services\Provisioning\ProviderCapabilities;
+use App\Services\Provisioning\ProviderGrantSnapshot;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * LMS Eight provisioning adapter.
@@ -31,7 +34,7 @@ use InvalidArgumentException;
  * learner's progress, which is what lets reconciliation re-grant and revocation
  * leave progress intact.
  */
-final readonly class LmsEightProvisioningProvider implements ProvisioningProvider
+final readonly class LmsEightProvisioningProvider implements ProvisioningProvider, ReportsGrantedAccess
 {
     public function __construct(private LmsEightClientContract $lmsEight) {}
 
@@ -75,6 +78,51 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
             key: $reference->lms_username,
             externalId: null,
             source: ProviderKeySourceEnum::DERIVED,
+        );
+    }
+
+    /**
+     * Read-only membership probe for the reconciliation report.
+     *
+     * The provider's active-course list carries no grant window, so the
+     * snapshot can answer "still listed as a student" but never a provider-side
+     * window. A `teacher` listing is not student access and is ignored.
+     */
+    public function inspectGrant(Enrollment $enrollment): ProviderGrantSnapshot
+    {
+        try {
+            $reference = $this->storedReference($enrollment);
+            $courses   = $this->lmsEight->listActiveCourses(
+                $reference->lms_username,
+                $this->requestId($enrollment, 'inspect'),
+            );
+        } catch (Throwable) {
+            return ProviderGrantSnapshot::unreachable();
+        }
+
+        $allowsAccess = false;
+
+        foreach ($courses as $course) {
+            if (! is_array($course)
+                || (string) ($course['id'] ?? '') !== (string) $reference->lms_course_id
+            ) {
+                continue;
+            }
+
+            if (mb_strtolower((string) ($course['role'] ?? '')) === 'teacher') {
+                continue;
+            }
+
+            $allowsAccess = true;
+
+            break;
+        }
+
+        return new ProviderGrantSnapshot(
+            reachable: true,
+            allowsAccess: $allowsAccess,
+            window: null,
+            windowKnown: false,
         );
     }
 

@@ -100,6 +100,24 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
         }
     }
 
+    public function isUserEnrolledInCourse(int $moodleUserId, int $moodleCourseId): bool
+    {
+        $courses = $this->call('core_enrol_get_users_courses', ['userid' => $moodleUserId]);
+        if (! is_array($courses)) {
+            return false;
+        }
+
+        foreach ($courses as $course) {
+            if (! is_array($course) || (int) ($course['id'] ?? 0) !== $moodleCourseId) {
+                continue;
+            }
+
+            return ! array_key_exists('visible', $course) || (bool) $course['visible'];
+        }
+
+        return false;
+    }
+
     /**
      * @return array<string, mixed>
      */

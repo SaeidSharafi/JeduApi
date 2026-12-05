@@ -68,6 +68,12 @@ final class FakeMoodleService implements MoodleClientContract
         return false;
     }
 
+    public function isUserEnrolledInCourse(int $moodleUserId, int $moodleCourseId): bool
+    {
+        // No-op in demo: enrollment is assumed to succeed.
+        return true;
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */

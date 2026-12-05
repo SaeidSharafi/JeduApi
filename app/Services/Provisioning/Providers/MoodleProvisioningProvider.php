@@ -7,6 +7,7 @@ namespace App\Services\Provisioning\Providers;
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
+use App\Contracts\Provisioning\ReportsGrantedAccess;
 use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Provisioning\References\MoodleProvisioningReference;
 use App\Enums\EnrollmentStatusEnum;
@@ -20,10 +21,12 @@ use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\DerivedProviderIdentity;
 use App\Services\Provisioning\MoodleLearner;
 use App\Services\Provisioning\ProviderCapabilities;
+use App\Services\Provisioning\ProviderGrantSnapshot;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
+use Throwable;
 
-final readonly class MoodleProvisioningProvider implements ProvisioningProvider
+final readonly class MoodleProvisioningProvider implements ProvisioningProvider, ReportsGrantedAccess
 {
     private MoodleLearner $learner;
 
@@ -72,6 +75,33 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
             key: $reference->moodle_username,
             externalId: (string) $reference->moodle_user_id,
             source: ProviderKeySourceEnum::DERIVED,
+        );
+    }
+
+    /**
+     * Read-only membership probe for the reconciliation report.
+     *
+     * Moodle returns the learner's courses without enrolment dates, so the
+     * snapshot can answer "still a member" but never a provider-side window:
+     * `windowKnown` stays false until Moodle exposes bounds.
+     */
+    public function inspectGrant(Enrollment $enrollment): ProviderGrantSnapshot
+    {
+        try {
+            $reference = $this->storedReference($enrollment);
+            $allows    = $this->moodle->isUserEnrolledInCourse(
+                $reference->moodle_user_id,
+                $reference->moodle_course_id,
+            );
+        } catch (Throwable) {
+            return ProviderGrantSnapshot::unreachable();
+        }
+
+        return new ProviderGrantSnapshot(
+            reachable: true,
+            allowsAccess: $allows,
+            window: null,
+            windowKnown: false,
         );
     }
 
