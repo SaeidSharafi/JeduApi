@@ -327,9 +327,8 @@ describe('User with permissions', function (): void {
             'fulfillment_type'        => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE->value,
             'delivery_method'         => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE->value,
             'details'                 => [
-                'moodle_course_id'      => 123354458744,
-                'enrollment_start_date' => null,
-                'ims_course_code'       => '122222',
+                'moodle_course_id' => 123354458744,
+                'ims_course_code'  => '122222',
             ],
         ])
             ->assertOk()
@@ -341,9 +340,8 @@ describe('User with permissions', function (): void {
         expect($deliveryOption->delivery_method)->toBe(App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE)
             ->and($deliveryOption->fulfillment_type)->toBe(App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE)
             ->and($deliveryOption->details_json)->toEqual([
-                'moodle_course_id'      => 123354458744,
-                'enrollment_start_date' => null,
-                'ims_course_code'       => '122222',
+                'moodle_course_id' => 123354458744,
+                'ims_course_code'  => '122222',
             ]);
     });
 
@@ -975,17 +973,13 @@ describe('User with permissions', function (): void {
             'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
             'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
         ]);
-        $data             = $deliveryOption->toArray();
-        $jalaliDate       = '1405-05-19';
-        $jalaliEndDate    = '1405-05-20';
-        $gregorianDate    = Hekmatinasser\Verta\Facades\Verta::parseFormat('Y-m-d', $jalaliDate)->toCarbon()->format('Y-m-d');
-        $gregorianEndDate = Hekmatinasser\Verta\Facades\Verta::parseFormat('Y-m-d', $jalaliEndDate)->toCarbon()->format('Y-m-d');
-        $data['details']  = [
-            'moodle_course_id'      => 120,
-            'activity_id'           => null,
-            'start_date'            => $jalaliDate,
-            'enrollment_start_date' => $jalaliDate,
-            'enrollment_end_date'   => $jalaliEndDate,
+        $data            = $deliveryOption->toArray();
+        $jalaliDate      = '1405-05-19';
+        $gregorianDate   = Hekmatinasser\Verta\Facades\Verta::parseFormat('Y-m-d', $jalaliDate)->toCarbon()->format('Y-m-d');
+        $data['details'] = [
+            'moodle_course_id' => 120,
+            'activity_id'      => null,
+            'start_date'       => $jalaliDate,
         ];
         $data['teachers'] = Teacher::factory()->count(2)->create()->pluck('id')->all();
 
@@ -998,15 +992,11 @@ describe('User with permissions', function (): void {
         );
 
         $response->assertOk()
-            ->assertJsonPath('data.details.start_date', $jalaliDate)
-            ->assertJsonPath('data.details.enrollment_start_date', $jalaliDate)
-            ->assertJsonPath('data.details.enrollment_end_date', $jalaliEndDate);
+            ->assertJsonPath('data.details.start_date', $jalaliDate);
 
         $details = $deliveryOption->fresh()->details_json;
 
-        expect($details['start_date'])->toBe($gregorianDate)
-            ->and($details['enrollment_start_date'])->toBe($gregorianDate)
-            ->and($details['enrollment_end_date'])->toBe($gregorianEndDate);
+        expect($details['start_date'])->toBe($gregorianDate);
     });
     it('should delete the specified delivery option', function (): void {
         $this->authorized_user([
@@ -1230,6 +1220,58 @@ describe('validation', function (): void {
                     'details.address',
                 ]);
     });
+
+    it('rejects absolute enrollment dates in details on create', function (string $field): void {
+        $this->authorized_user([
+            App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE,
+        ]);
+        $product = App\Models\Product::factory()->create();
+        $data    = ProductDeliveryOption::factory()
+            ->make([
+                'product_id'       => $product->id,
+                'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+                'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+            ])->toArray();
+        $data['teachers'] = [Teacher::factory()->create()->id];
+        $data['details']  = [
+            'moodle_course_id' => 120,
+            $field             => '1405-05-19',
+        ];
+
+        $this->postJson(route('api.v1.admin.delivery-options.store', ['product' => $product->id]), $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['details']);
+
+        expect(ProductDeliveryOption::query()->where('product_id', $product->id)->exists())->toBeFalse();
+    })->with(['enrollment_start_date', 'enrollment_end_date']);
+
+    it('rejects absolute enrollment dates in details on update', function (string $field): void {
+        $this->authorized_user([
+            App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_UPDATE,
+        ]);
+        $product        = App\Models\Product::factory()->create();
+        $deliveryOption = ProductDeliveryOption::factory()->create([
+            'product_id'       => $product->id,
+            'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+            'delivery_method'  => App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE,
+            'details_json'     => ['moodle_course_id' => 120],
+        ]);
+        $data             = $deliveryOption->toArray();
+        $data['teachers'] = Teacher::factory()->count(2)->create()->pluck('id')->all();
+        $data['details']  = [
+            'moodle_course_id' => 120,
+            $field             => '1405-05-19',
+        ];
+
+        $this->putJson(route('api.v1.admin.delivery-options.update', [
+            'product'         => $product->id,
+            'delivery_option' => $deliveryOption->id,
+        ]), $data)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['details']);
+
+        expect($deliveryOption->fresh()->details_json)->toBe(['moodle_course_id' => 120]);
+    })->with(['enrollment_start_date', 'enrollment_end_date']);
 
     it('validates delivery option presentation fields', function (): void {
         $this->authorized_user([App\Enums\PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE]);

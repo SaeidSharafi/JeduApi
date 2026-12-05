@@ -91,11 +91,9 @@ $fulfillmentDeliveryPairsWithDetails = [
         FulfillmentTypeEnum::ONLINE_SERVICE->value,
         DeliveryMethodEnum::LMS_MOODLE->value,
         [
-            'moodle_course_id'      => 120,
-            'ims_course_code'       => 'course123',
-            'activity_id'           => 1,
-            'enrollment_start_date' => '2023-12-01 00:00:00',
-            'enrollment_end_date'   => '2023-12-31 23:59:59',
+            'moodle_course_id' => 120,
+            'ims_course_code'  => 'course123',
+            'activity_id'      => 1,
         ],
     ],
     // OFFLINE_SERVICE - VIDEO_PLATFORM_SPOTPLAYER
@@ -171,11 +169,9 @@ it('creates delivery validation rules for LMS_MOODLE', function (): void {
     $fulfillmentType = FulfillmentTypeEnum::ONLINE_SERVICE->value;
     $deliveryMethod  = DeliveryMethodEnum::LMS_MOODLE->value;
     $detailsData     = [
-        'moodle_course_id'      => 120,
-        'ims_course_code'       => 'course123',
-        'activity_id'           => 1,
-        'enrollment_start_date' => '2023-12-01 00:00:00',
-        'enrollment_end_date'   => '2023-12-31 23:59:59',
+        'moodle_course_id' => 120,
+        'ims_course_code'  => 'course123',
+        'activity_id'      => 1,
     ];
     $expectedRules = App\Data\Admin\ProductDeliveryOption\DetailsData\LmsMoodleDetailsData::getValidationRules($detailsData);
     $action        = new GetDeliveryDetailsValidationRulesAction();

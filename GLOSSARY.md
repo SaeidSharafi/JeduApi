@@ -128,7 +128,7 @@ _Avoid_: Order item, registration, subscription
 
 **Access Window**:
 The period an Enrollment grants access at its provisioning provider. It starts at the Enrollment's `access_start_date` (start of day, Tehran) and ends at the staff-set `access_end_date`, otherwise at the start plus the delivery option's `access_days`, otherwise runs unlimited. A null end means unlimited, not expired. Boundaries are day-granular in `Asia/Tehran` and reach providers as UTC instants; an end before the start is rejected before any provider call. The student panel shows the same window.
-_Avoid_: validity period, expiry date, enrollment_start_date
+_Avoid_: validity period, expiry date, enrollment date
 
 **Enrollment Survey**:
 A feedback survey for the delivery experience of a Course or Seminar's Product Delivery Option, answered in the context of an individual Enrollment.

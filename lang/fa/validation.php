@@ -792,8 +792,6 @@ return [
             'default_presentation_url'           => 'لینک پیش‌فرض ارائه',
             'course_idnumber'                    => 'شناسه دوره',
             'activiy_id'                         => 'شناسه فعالیت',
-            'enrollment_start_date'              => 'تاریخ شروع ثبت‌نام',
-            'enrollment_end_date'                => 'تاریخ پایان ثبت‌نام',
 
             // ── General / Commonly used fields ───────────────────────────────────
             'phone2'                => 'تلفن همراه دوم',
