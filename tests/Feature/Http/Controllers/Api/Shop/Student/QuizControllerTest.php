@@ -8,6 +8,7 @@ use App\Enums\Product\DeliveryMethodEnum;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Services\Integrations\MoodleService;
+use Illuminate\Http\Client\ConnectionException;
 
 uses(Tests\Support\Traits\AuthTestTrait::class);
 
@@ -48,6 +49,23 @@ it('returns quizzes for authenticated user', function (): void {
 
     $response->assertOk();
     $response->assertJsonPath('data', $quizzes);
+});
+
+it('returns no quizzes instead of an error when Moodle is unreachable', function (): void {
+    $this->customer();
+
+    $this->mock(MoodleService::class, function ($mock): void {
+        $mock->shouldReceive('findOrCreateUser')
+            ->once()
+            ->andThrow(new ConnectionException('cURL error 7: connection refused'));
+    });
+
+    $response = $this->getJson(route('api.v1.shop.student.quizzes'));
+
+    // A Moodle outage must not surface as a screenshot-worthy error: the panel
+    // shows its ordinary "no quiz assigned yet" state.
+    $response->assertOk();
+    $response->assertJsonPath('data', []);
 });
 
 it('redacts grades from cached Moodle quizzes when a matching enrollment is survey locked', function (): void {
