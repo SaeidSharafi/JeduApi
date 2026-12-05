@@ -1,0 +1,126 @@
+{
+  "info": {
+    "_postman_id": "5ef8c45c-507e-49b0-947a-805917412964",
+    "name": "Eight Shop API - window.eight.ir",
+    "description": "مجموعه API اتصال فروشگاه به سامانه اصلی window.eight.ir. مقدار پیش فرض shop_api_key عمدا نامعتبر است؛ کلید واقعی را فقط در Environment خصوصی وارد کنید. هیچ یک از این درخواست ها به lms.eight.ir متصل نیست.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{shop_api_key}}", "type": "string" }]
+  },
+  "event": [{
+    "listen": "prerequest",
+    "script": { "type": "text/javascript", "exec": [
+      "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
+      "pm.request.headers.upsert({ key: 'Origin', value: pm.collectionVariables.get('request_origin') });",
+      "pm.request.headers.upsert({ key: 'X-Request-ID', value: 'postman-' + Date.now() });"
+    ] }
+  }],
+  "variable": [
+    { "key": "base_url", "value": "https://apiwindow.eight.ir/api/shop/v1" },
+    { "key": "shop_api_key", "value": "shop_test_SAMPLE_TOKEN_NOT_VALID" },
+    { "key": "request_origin", "value": "http://localhost" },
+    { "key": "username", "value": "shop-user-1001" },
+    { "key": "course_id", "value": "1" },
+    { "key": "redirect_url", "value": "https://window.eight.ir/panel" }
+  ],
+  "item": [
+    {
+      "name": "1 - سلامت سرویس",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET", "header": [],
+        "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] },
+        "description": "بررسی در دسترس بودن API بدون Bearer Token؛ قفل Origin/IP همچنان فعال است."
+      }, "response": []
+    },
+    {
+      "name": "2 - ساخت یا همگام سازی کاربر",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Idempotency-Key", "value": "create-{{username}}-001", "description": "تکرار همین کلید تا 24 ساعت همان پاسخ را برمیگرداند." }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"first_name\": \"علی\",\n  \"last_name\": \"نمونه\",\n  \"email\": \"shop-user-1001@example.com\",\n  \"phone\": \"09120000001\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+        "description": "کاربر را با username ثابت و دقیق میسازد یا اطلاعات اختیاری همان کاربر را همگام میکند."
+      }, "response": []
+    },
+    {
+      "name": "3 - دریافت کاربر",
+      "request": {
+        "method": "GET", "header": [],
+        "url": { "raw": "{{base_url}}/users/{{username}}", "host": ["{{base_url}}"], "path": ["users", "{{username}}"] },
+        "description": "دریافت اطلاعات هویتی کاربر با username دقیق."
+      }, "response": []
+    },
+    {
+      "name": "4 - اعطای دسترسی دوره",
+      "request": {
+        "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"starts_at\": \"2026-12-04T00:00:00Z\",\n  \"ends_at\": \"2027-12-04T23:59:59Z\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{base_url}}/users/{{username}}/courses/{{course_id}}", "host": ["{{base_url}}"], "path": ["users", "{{username}}", "courses", "{{course_id}}"] },
+        "description": "ثبت یا به روزرسانی idempotent دسترسی کاربر به دوره. starts_at و ends_at اختیاری و UTC ISO-8601 هستند."
+      }, "response": []
+    },
+    {
+      "name": "5 - لغو دسترسی دوره",
+      "request": {
+        "method": "DELETE", "header": [],
+        "url": { "raw": "{{base_url}}/users/{{username}}/courses/{{course_id}}", "host": ["{{base_url}}"], "path": ["users", "{{username}}", "courses", "{{course_id}}"] },
+        "description": "دسترسی را بدون حذف سوابق پیشرفت لغو میکند. تکرار درخواست هم 204 برمیگرداند."
+      }, "response": []
+    },
+    {
+      "name": "6 - دوره های فعال کاربر",
+      "request": {
+        "method": "GET", "header": [],
+        "url": { "raw": "{{base_url}}/users/{{username}}/courses", "host": ["{{base_url}}"], "path": ["users", "{{username}}", "courses"] },
+        "description": "دوره های فعال کاربر را با نقش student یا teacher برمیگرداند."
+      }, "response": []
+    },
+    {
+      "name": "7 - ماژول های دوره",
+      "request": {
+        "method": "GET", "header": [],
+        "url": {
+          "raw": "{{base_url}}/courses/{{course_id}}/modules?username={{username}}&type=lesson",
+          "host": ["{{base_url}}"], "path": ["courses", "{{course_id}}", "modules"],
+          "query": [{ "key": "username", "value": "{{username}}" }, { "key": "type", "value": "lesson", "description": "اختیاری: lesson، quiz یا نوع درس" }]
+        },
+        "description": "فصل، درس، آزمون و لینک مرتبط در window.eight.ir را فقط برای کاربر مجاز برمیگرداند."
+      }, "response": []
+    },
+    {
+      "name": "8 - پیشرفت کاربر در دوره",
+      "request": {
+        "method": "GET", "header": [],
+        "url": { "raw": "{{base_url}}/users/{{username}}/courses/{{course_id}}/progress", "host": ["{{base_url}}"], "path": ["users", "{{username}}", "courses", "{{course_id}}", "progress"] },
+        "description": "درصد پیشرفت دوره، وضعیت تکمیل، میانگین آزمون و وضعیت هر ماژول را برمیگرداند."
+      }, "response": []
+    },
+    {
+      "name": "9 - ساخت لینک ورود یک بار مصرف",
+      "request": {
+        "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"{{username}}\",\n  \"first_name\": \"علی\",\n  \"last_name\": \"نمونه\",\n  \"email\": \"shop-user-1001@example.com\",\n  \"phone\": \"09120000001\",\n  \"redirect_url\": \"{{redirect_url}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": { "raw": "{{base_url}}/sso/login-url", "host": ["{{base_url}}"], "path": ["sso", "login-url"] },
+        "description": "اگر کاربر وجود نداشته باشد ابتدا در دیتابیس اصلی window.eight.ir ساخته میشود و سپس URL یک بار مصرف با اعتبار حداکثر 60 ثانیه صادر میشود. redirect_url فقط میتواند روی window.eight.ir باشد."
+      }, "response": []
+    },
+    {
+      "name": "10 - نمونه Preflight مرورگر",
+      "request": {
+        "auth": { "type": "noauth" }, "method": "OPTIONS",
+        "header": [
+          { "key": "Access-Control-Request-Method", "value": "POST" },
+          { "key": "Access-Control-Request-Headers", "value": "authorization,content-type,idempotency-key,x-request-id" }
+        ],
+        "url": { "raw": "{{base_url}}/users", "host": ["{{base_url}}"], "path": ["users"] },
+        "description": "نمونه بررسی CORS و قفل دامنه پیش از درخواست مرورگر."
+      }, "response": []
+    }
+  ]
+}
