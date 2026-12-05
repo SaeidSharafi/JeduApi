@@ -536,7 +536,6 @@ return [
             'meeting_join_url_missing' => 'نیلی‌روم لینک ورود به جلسه را برنگرداند.',
         ],
         'moodle' => [
-            'username_missing'             => 'نام کاربری مورد نیاز مودل ارسال نشده است.',
             'user_creation_failed'         => 'فرآیند ساخت کاربر جدید در مودل با خطا مواجه شد.',
             'course_not_found'             => 'دوره آموزشی مورد نظر در سیستم مودل یافت نشد.',
             'auth_userkey_creation_failed' => 'خطا در ایجاد توکن یکپارچه مودل (auth_userkey).',

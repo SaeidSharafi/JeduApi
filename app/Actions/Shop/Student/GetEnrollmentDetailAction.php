@@ -40,6 +40,7 @@ use App\Models\Enrollment;
 use App\Models\Review;
 use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProvisioningReferenceFactory;
 use Carbon\CarbonImmutable;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Http\Client\ConnectionException;
@@ -77,18 +78,17 @@ final readonly class GetEnrollmentDetailAction
         $certInfo       = $this->buildCertificateInfo($enrollment, $resultsLocked);
         $files          = $this->buildFiles($enrollment);
         $quizzes        = $this->buildQuizzes($enrollment, $resultsLocked);
-        $deliveryAccess = $this->buildDeliveryAccess($enrollment, $resultsLocked);
+        $accessWindow   = $this->buildAccessWindow($enrollment);
+        $deliveryAccess = $this->buildDeliveryAccess($enrollment, $resultsLocked, $accessWindow);
         $gradeInfo      = $this->buildGradeInfo($enrollment, $resultsLocked);
-        $accessWindow   = $this->resolveAccessWindow($enrollment);
-        // The window is day-granular; the panel exposes dates, so drop the time of day.
-        $accessStart = $accessWindow?->start ?? $enrollment->access_start_date?->toImmutable();
-        $accessEnd   = $accessWindow?->end   ?? $enrollment->access_end_date?->toImmutable();
 
         return new EnrollmentDetailData(
             uuid: $enrollment->uuid,
             enrollment_status: $enrollment->enrollment_status,
-            access_start_date: $accessStart !== null ? Verta::instance($accessStart->startOfDay()->toDateTime()) : null,
-            access_end_date: $accessEnd     !== null ? Verta::instance($accessEnd->startOfDay()->toDateTime()) : null,
+            // The root dates are the same window the nested block shows, so the
+            // panel can never present two different access periods.
+            access_start_date: $accessWindow->starts_at,
+            access_end_date: $accessWindow->ends_at,
             notes: $enrollment->notes,
             product: $product,
             teachers: $teachers,
@@ -364,17 +364,19 @@ final readonly class GetEnrollmentDetailAction
         return new DataCollection(EnrollmentQuizData::class, $items);
     }
 
-    private function buildDeliveryAccess(Enrollment $enrollment, bool $resultsLocked): DeliveryAccessData
-    {
+    private function buildDeliveryAccess(
+        Enrollment $enrollment,
+        bool $resultsLocked,
+        AccessWindowData $access
+    ): DeliveryAccessData {
         $deliveryOption = $enrollment->productDeliveryOption;
         $deliveryMethod = $deliveryOption->delivery_method;
         $details        = $deliveryOption->details_json               ?? [];
         $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
-        $access         = $this->buildAccessWindow($enrollment);
 
-        $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE, MoodleProvisioningReference::class);
-        $lmsEight   = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT, LmsEightProvisioningReference::class);
-        $spotPlayer = $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER, SpotPlayerProvisioningReference::class);
+        $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE);
+        $lmsEight   = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
+        $spotPlayer = $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER);
 
         return match ($deliveryMethod) {
             DeliveryMethodEnum::LIVE_SESSION_NILIROOM => new DeliveryAccessData(
@@ -498,17 +500,12 @@ final readonly class GetEnrollmentDetailAction
 
     /**
      * The stored reference rebuilt as its provider type, or null when the
-     * provider has not stored a complete reference yet.
-     *
-     * @template T of ProvisioningReference
-     *
-     * @param  class-string<T>  $referenceClass
-     * @return T|null
+     * provider has not stored a complete reference yet. Callers check the type
+     * before reading provider-specific fields.
      */
     private function storedReference(
         Enrollment $enrollment,
-        ProvisioningProviderEnum $provider,
-        string $referenceClass
+        ProvisioningProviderEnum $provider
     ): ?ProvisioningReference {
         $data = data_get($enrollment->provisioning_data, "providers.{$provider->value}.data");
         if (! is_array($data) || $data === []) {
@@ -516,7 +513,7 @@ final readonly class GetEnrollmentDetailAction
         }
 
         try {
-            return $referenceClass::fromArray($data);
+            return ProvisioningReferenceFactory::fromArray($provider, $data);
         } catch (InvalidArgumentException) {
             // A reference that cannot be rebuilt is not a granted access record;
             // the provider-specific fields stay empty instead of guessing.

@@ -522,6 +522,80 @@ it('reuses the recorded IMS student id without creating the student again', func
     ]);
 });
 
+it('re-creates the recorded IMS student only when the enrollment failure names the learner', function (
+    array $errors,
+    bool $recreates,
+): void {
+    $customer = App\Models\User::factory()->create();
+    $option   = ProductDeliveryOption::factory()->create(['details_json' => ['ims_course_code' => 'IMS-UNKNOWN-1']]);
+    $order    = Order::factory()->create(['customer_id' => $customer->id]);
+    $item     = OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => $option->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'order_id'                   => $order->id,
+        'order_item_id'              => $item->id,
+        'customer_id'                => $customer->id,
+        'product_delivery_option_id' => $option->id,
+    ]);
+    Payment::factory()->create([
+        'order_id'    => $order->id,
+        'customer_id' => $customer->id,
+        'status'      => App\Enums\Payment\PaymentStatusEnum::COMPLETED,
+    ]);
+
+    $service = $this->mock(ImsService::class);
+    $service->shouldReceive('isEnabled')->andReturnTrue();
+    $service->shouldReceive('assertConfigured');
+
+    if ($recreates) {
+        $service->shouldReceive('storeStudent')->once()->andReturn(['data' => ['student_id' => 11]]);
+        $calls = 0;
+        $service->shouldReceive('storeEnrollment')->twice()->andReturnUsing(function () use (&$calls, $errors): array {
+            $calls++;
+            if ($calls === 1) {
+                throw new UnrecoverableProvisioningException('enrollment rejected', 422, null, $errors);
+            }
+
+            return ['data' => ['enrollment_id' => 9]];
+        });
+
+        expect((new ImsProvisioningProvider($service))->provision(
+            $enrollment,
+            adapterAccessWindow(),
+            new App\Data\Provisioning\ProviderIdentityData(null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED),
+        )->toArray())->toMatchArray([
+            'ims_student_id'    => 11,
+            'ims_enrollment_id' => 9,
+        ]);
+    } else {
+        $service->shouldNotReceive('storeStudent');
+        $service->shouldReceive('storeEnrollment')->once()
+            ->andThrow(new UnrecoverableProvisioningException('enrollment rejected', 422, null, $errors));
+
+        expect(fn () => (new ImsProvisioningProvider($service))->provision(
+            $enrollment,
+            adapterAccessWindow(),
+            new App\Data\Provisioning\ProviderIdentityData(null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED),
+        ))->toThrow(UnrecoverableProvisioningException::class, 'enrollment rejected');
+    }
+})->with([
+    'unknown student' => [[
+        'http_status'       => 422,
+        'validation_errors' => ['civil_id' => ['The student was not found.']],
+    ], true],
+    'unknown student 404' => [['http_status' => 404], true],
+    'invalid course'      => [[
+        'http_status'       => 422,
+        'validation_errors' => ['course_code' => ['The course code is invalid.']],
+    ], false],
+    'invalid payment' => [[
+        'http_status'       => 422,
+        'validation_errors' => ['payment.amount' => ['The amount is invalid.']],
+    ], false],
+]);
+
 it('records no learner identity for a provider that issues no learner account', function (): void {
     $adapter = new SpotPlayerProvisioningProvider($this->mock(SpotPlayerClientContract::class));
 

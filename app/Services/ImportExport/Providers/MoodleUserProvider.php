@@ -10,6 +10,7 @@ use App\Data\Provisioning\ProviderIdentityData;
 use App\Enums\ProviderKeySourceEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\User;
+use App\Services\Provisioning\LearnerKey;
 
 final readonly class MoodleUserProvider implements UserProvisioningProvider
 {
@@ -28,6 +29,11 @@ final readonly class MoodleUserProvider implements UserProvisioningProvider
             externalId: (string) $userId,
             source: ProviderKeySourceEnum::DERIVED,
         );
+    }
+
+    public function expectedKey(User $user): string
+    {
+        return LearnerKey::for($user);
     }
 
     public function canReplay(): bool

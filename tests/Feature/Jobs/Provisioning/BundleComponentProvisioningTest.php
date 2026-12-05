@@ -24,6 +24,7 @@ use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Models\User;
 use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Provisioning\ProviderCapabilities;
 use App\Services\Provisioning\ProviderIdentityService;
 use App\Services\Provisioning\Providers\ImsProvisioningProvider;
 use App\Services\Provisioning\Providers\MoodleProvisioningProvider;
@@ -103,6 +104,7 @@ it('provisions every Bundle component independently and reports the purchase act
 
     $moodle = $this->mock(MoodleProvisioningProvider::class);
     $moodle->shouldReceive('profileRequirements')->andReturn([]);
+    $moodle->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(true, true, true, true));
     $moodle->shouldReceive('identityProvider')->andReturn('moodle');
     $moodle->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('nc1', null, ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('nc1', '1', ProviderKeySourceEnum::DERIVED));
@@ -111,6 +113,7 @@ it('provisions every Bundle component independently and reports the purchase act
     );
     $ims = $this->mock(ImsProvisioningProvider::class);
     $ims->shouldReceive('profileRequirements')->andReturn([]);
+    $ims->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(false, false, false, false));
     $ims->shouldReceive('identityProvider')->andReturn('ims');
     $ims->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData(null, null, ProviderKeySourceEnum::ASSIGNED));
     $ims->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData(null, '2', ProviderKeySourceEnum::ASSIGNED));
@@ -134,6 +137,7 @@ it('keeps a successful component active while another fails, and retrying the fa
 
     $moodle = $this->mock(MoodleProvisioningProvider::class);
     $moodle->shouldReceive('profileRequirements')->andReturn([]);
+    $moodle->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(true, true, true, true));
     $moodle->shouldReceive('identityProvider')->andReturn('moodle');
     $moodle->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('nc1', null, ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('nc1', '1', ProviderKeySourceEnum::DERIVED));
@@ -142,6 +146,7 @@ it('keeps a successful component active while another fails, and retrying the fa
     );
     $ims = $this->mock(ImsProvisioningProvider::class);
     $ims->shouldReceive('profileRequirements')->andReturn([]);
+    $ims->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(false, false, false, false));
     $ims->shouldReceive('identityProvider')->andReturn('ims');
     $ims->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData(null, null, ProviderKeySourceEnum::ASSIGNED));
     $ims->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData(null, '2', ProviderKeySourceEnum::ASSIGNED));
@@ -186,12 +191,14 @@ it('reports the purchase failed when every component provisioning fails', functi
 
     $moodle = $this->mock(MoodleProvisioningProvider::class);
     $moodle->shouldReceive('profileRequirements')->andReturn([]);
+    $moodle->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(true, true, true, true));
     $moodle->shouldReceive('identityProvider')->andReturn('moodle');
     $moodle->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('nc1', null, ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('nc1', '1', ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('provision')->andThrow(new UnrecoverableProvisioningException('moodle down'));
     $ims = $this->mock(ImsProvisioningProvider::class);
     $ims->shouldReceive('profileRequirements')->andReturn([]);
+    $ims->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(false, false, false, false));
     $ims->shouldReceive('identityProvider')->andReturn('ims');
     $ims->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData(null, null, ProviderKeySourceEnum::ASSIGNED));
     $ims->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData(null, '2', ProviderKeySourceEnum::ASSIGNED));

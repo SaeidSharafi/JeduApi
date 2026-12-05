@@ -20,7 +20,7 @@ use App\Enums\ProvisioningProviderEnum;
  * which type carries it; the field list lives in that type's `fromArray()` and
  * is never repeated here.
  */
-final readonly class ProvisioningReferenceFactory
+final class ProvisioningReferenceFactory
 {
     /** @param array<string, mixed> $data */
     public static function fromArray(ProvisioningProviderEnum $provider, array $data): ProvisioningReference

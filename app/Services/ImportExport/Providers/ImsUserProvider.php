@@ -45,6 +45,12 @@ final readonly class ImsUserProvider implements UserProvisioningProvider
         );
     }
 
+    public function expectedKey(User $user): ?string
+    {
+        // IMS assigns the student id; the shop derives no key to compare.
+        return null;
+    }
+
     public function canReplay(): bool
     {
         return false;

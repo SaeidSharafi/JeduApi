@@ -489,7 +489,6 @@ return [
             'meeting_join_url_missing' => 'Niliroom did not return a meeting join URL.',
         ],
         'moodle' => [
-            'username_missing'             => 'Moodle username source missing.',
             'user_creation_failed'         => 'Moodle user creation failed.',
             'course_not_found'             => 'Moodle course not found.',
             'auth_userkey_creation_failed' => 'Moodle auth_userkey creation failed.',

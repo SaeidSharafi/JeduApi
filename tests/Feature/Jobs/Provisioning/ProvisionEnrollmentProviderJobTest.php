@@ -39,6 +39,7 @@ use App\Services\Fakes\FakeNiliroomService;
 use App\Services\Fakes\FakeSkyroomService;
 use App\Services\Fakes\FakeSpotPlayerService;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProviderCapabilities;
 use App\Services\Provisioning\ProviderIdentityService;
 use App\Services\Provisioning\Providers\MoodleProvisioningProvider;
 use App\Services\Provisioning\Providers\MoodleQuizProvisioningProvider;
@@ -90,6 +91,7 @@ it('runs Moodle through the provider boundary and activates the enrollment', fun
 
     $provider = $this->mock(MoodleProvisioningProvider::class);
     $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(true, true, true, true));
     $provider->shouldReceive('identityProvider')->andReturn('moodle');
     $provider->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('student', null, ProviderKeySourceEnum::DERIVED));
     $provider->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('student', '42', ProviderKeySourceEnum::DERIVED));
@@ -290,6 +292,47 @@ it('records a missing required profile field as manual action before calling the
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED);
 });
 
+it('calls IMS without the profile fields IMS never required', function (): void {
+    $option = ProductDeliveryOption::factory()->create([
+        'delivery_method' => DeliveryMethodEnum::IN_PERSON,
+        'details_json'    => ['ims_course_code' => 'IMS-PROFILE-1'],
+    ]);
+    $orderItem = OrderItem::factory()->create(['product_delivery_option_id' => $option->id]);
+    Payment::factory()->create([
+        'order_id'    => $orderItem->order_id,
+        'customer_id' => $orderItem->order->customer_id,
+        'amount'      => 1000,
+        'status'      => PaymentStatusEnum::COMPLETED,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'order_item_id'              => $orderItem->id,
+        'order_id'                   => $orderItem->order_id,
+        'customer_id'                => $orderItem->order->customer_id,
+        'product_delivery_option_id' => $option->id,
+        'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+        'provisioning_plan'          => [
+            'version'   => 1,
+            'providers' => [['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready']],
+            'status'    => ProvisioningStatusEnum::READY->value,
+        ],
+    ]);
+    $enrollment->customer->forceFill(['civil_id_type' => null])->save();
+
+    $client = $this->mock(ImsClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('storeStudent')->once()->andReturn(['data' => ['student_id' => 7]]);
+    $client->shouldReceive('storeEnrollment')->once()->andReturn(['data' => ['enrollment_id' => 9]]);
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::IMS);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class), app(ProviderIdentityService::class));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.ims.data.ims_student_id'))->toBe(7)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.ims.status'))->toBe('success');
+});
+
 it('re-grants Moodle access with the resolved window during active reconciliation', function (): void {
     $enrollment = moodleWindowEnrollment(null, '2026-01-01', null);
     $enrollment->update([
@@ -356,7 +399,9 @@ it('provisions IMS with stable simulated references through the queued lifecycle
         ->and($enrollment->provisioning_status)->toBe(ProvisioningStatusEnum::HEALTHY)
         ->and($firstData['course_code'])->toBe('IMS-E2E-76')
         ->and($firstData['ims_student_id'])->toBeInt()
-        ->and($firstData['ims_enrollment_id'])->toBeInt();
+        ->and($firstData['ims_enrollment_id'])->toBeInt()
+        // IMS has no window capability, so no granted window is stored.
+        ->and(data_get($enrollment->provisioning_data, 'providers.ims'))->not->toHaveKey('window');
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::IMS);
@@ -367,6 +412,61 @@ it('provisions IMS with stable simulated references through the queued lifecycle
         ->toBe($firstData['ims_student_id'])
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.ims.data.ims_enrollment_id'))
         ->toBe($firstData['ims_enrollment_id']);
+});
+
+it('re-creates an IMS student the provider no longer knows and retries the enrollment once', function (): void {
+    $option = ProductDeliveryOption::factory()->create([
+        'delivery_method' => DeliveryMethodEnum::IN_PERSON,
+        'details_json'    => ['ims_course_code' => 'IMS-RETRY-1'],
+    ]);
+    $orderItem = OrderItem::factory()->create(['product_delivery_option_id' => $option->id]);
+    Payment::factory()->create([
+        'order_id'    => $orderItem->order_id,
+        'customer_id' => $orderItem->order->customer_id,
+        'amount'      => 1000,
+        'status'      => PaymentStatusEnum::COMPLETED,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'order_item_id'              => $orderItem->id,
+        'order_id'                   => $orderItem->order_id,
+        'customer_id'                => $orderItem->order->customer_id,
+        'product_delivery_option_id' => $option->id,
+        'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+        'provisioning_plan'          => [
+            'version'   => 1,
+            'providers' => [['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready']],
+            'status'    => ProvisioningStatusEnum::READY->value,
+        ],
+    ]);
+    App\Models\ProviderIdentity::factory()->for($enrollment->customer)->create([
+        'provider'    => 'ims',
+        'key'         => null,
+        'external_id' => '7',
+        'key_source'  => ProviderKeySourceEnum::ASSIGNED,
+    ]);
+
+    $client = $this->mock(ImsClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('storeStudent')->once()->andReturn(['data' => ['student_id' => 11]]);
+    $calls = 0;
+    $client->shouldReceive('storeEnrollment')->twice()->andReturnUsing(function () use (&$calls): array {
+        $calls++;
+        if ($calls === 1) {
+            throw new UnrecoverableProvisioningException('student not found', 404, null, ['http_status' => 404]);
+        }
+
+        return ['data' => ['enrollment_id' => 9]];
+    });
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::IMS);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class), app(ProviderIdentityService::class));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.ims.data.ims_student_id'))->toBe(11)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.ims.data.ims_enrollment_id'))->toBe(9)
+        ->and(App\Models\ProviderIdentity::query()->where('user_id', $enrollment->customer_id)->value('external_id'))->toBe('11');
 });
 
 it('provisions Moodle Quiz with stable simulated references through the queued lifecycle', function (): void {
@@ -406,7 +506,9 @@ it('provisions Moodle Quiz with stable simulated references through the queued l
         ->and($enrollment->provisioning_status)->toBe(ProvisioningStatusEnum::HEALTHY)
         ->and($firstData['moodle_user_id'])->toBe(1000 + $enrollment->customer_id)
         ->and($firstData['moodle_course_id'])->toBe(654)
-        ->and($firstData)->not->toHaveKey('raw_payload');
+        ->and($firstData)->not->toHaveKey('raw_payload')
+        // A quiz grant ignores the window, so none is stored for it.
+        ->and(data_get($enrollment->provisioning_data, 'providers.moodle_quiz'))->not->toHaveKey('window');
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::MOODLE_QUIZ);
@@ -452,7 +554,9 @@ it('provisions SpotPlayer with stable simulated references through the queued li
         ->and($firstData['spot_id'])->toBe('SPOT-E2E-79')
         ->and($firstData['license_key'])->toBeString()
         ->and($firstData['player_url'])->toBe('https://app.spotplayer.ir/player/SPOT-E2E-79/')
-        ->and($firstData)->not->toHaveKey('raw');
+        ->and($firstData)->not->toHaveKey('raw')
+        // SpotPlayer issues a licence, not a windowed grant.
+        ->and(data_get($enrollment->provisioning_data, 'providers.spotplayer'))->not->toHaveKey('window');
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::SPOTPLAYER);
@@ -524,6 +628,8 @@ it('provisions Skyroom with stable simulated room and customer data through the 
         ->and($firstData)->toHaveKeys(['room_id', 'skyroom_user_id'])
         ->and($firstData['room_id'])->toBe(8101)
         ->and($firstData['skyroom_user_id'])->toBeInt()
+        // Skyroom has no window capability, so no granted window is stored.
+        ->and(data_get($enrollment->provisioning_data, 'providers.skyroom'))->not->toHaveKey('window')
         ->and($joinUrl)->toContain('room_id=8101')
         ->and($joinUrl)->toContain('user_id=user-'.$enrollment->customer_id);
 
@@ -549,6 +655,7 @@ it('runs SpotPlayer through the provider boundary and stores only safe reference
 
     $provider = $this->mock(SpotPlayerProvisioningProvider::class);
     $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(false, false, false, false));
     $provider->shouldReceive('identityProvider')->andReturn(null);
     $provider->shouldReceive('provision')->once()->andReturn(new SpotPlayerProvisioningReference(
         spot_id: 'SPOT-1',
@@ -580,6 +687,7 @@ it('runs Moodle Quiz through the provider boundary', function (): void {
 
     $provider = $this->mock(MoodleQuizProvisioningProvider::class);
     $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(false, true, false, true));
     $provider->shouldReceive('identityProvider')->andReturn('moodle');
     $provider->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('quiz-user', null, ProviderKeySourceEnum::DERIVED));
     $provider->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('quiz-user', '42', ProviderKeySourceEnum::DERIVED));
@@ -701,6 +809,7 @@ it('drops the customer quiz list after a successful provision without touching t
 
     $provider = $this->mock(MoodleProvisioningProvider::class);
     $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('capabilities')->andReturn(new ProviderCapabilities(true, true, true, true));
     $provider->shouldReceive('identityProvider')->andReturn('moodle');
     $provider->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('student', null, ProviderKeySourceEnum::DERIVED));
     $provider->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('student', '42', ProviderKeySourceEnum::DERIVED));

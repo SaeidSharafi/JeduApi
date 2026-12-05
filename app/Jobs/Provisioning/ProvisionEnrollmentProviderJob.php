@@ -63,7 +63,7 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
             $reference = $reconciling
                 ? $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window)
                 : $provider->provision($attempt->enrollment, $window, $identity);
-            $attempts->succeed($attempt, $reference, $window);
+            $attempts->succeed($attempt, $reference, $provider->capabilities()->window ? $window : null);
             if (! $reconciling) {
                 $this->recordEstablishedIdentity($identities, $provider, $attempt->enrollment, $reference);
             }

@@ -16,6 +16,7 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Models\Payment;
 use App\Models\ProviderIdentity;
 use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
@@ -52,7 +53,9 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
 
     public function profileRequirements(): array
     {
-        return ['civil_id', 'civil_id_type'];
+        // IMS has always provisioned without a local profile precondition; adding
+        // one would turn a previously working enrollment into a manual action.
+        return [];
     }
 
     public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ProviderIdentityData
@@ -98,31 +101,78 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         if (! $payment) {
             throw new UnrecoverableProvisioningException(__('messages.provisioning.completed_payment_required'));
         }
-        $customer          = $enrollment->customer;
-        $recordedStudentId = is_numeric($identity?->externalId) ? (int) $identity->externalId : null;
+        $customer              = $enrollment->customer;
+        $usedRecordedStudentId = is_numeric($identity?->externalId);
+        $recordedStudentId     = $usedRecordedStudentId ? (int) $identity->externalId : null;
         if ($recordedStudentId === null) {
-            try {
-                $student = $this->ims->storeStudent([
-                    'first_name'       => $customer->first_name,
-                    'last_name'        => $customer->last_name,
-                    'phone'            => $customer->phone,
-                    'email'            => $customer->email,
-                    'civil_id'         => $customer->civil_id,
-                    'civil_id_type'    => $customer->civil_id_type,
-                    'father_name'      => $customer->father_name,
-                    'gender'           => $customer->gender?->toImsValue(),
-                    'field_of_study'   => $customer->field_of_study,
-                    'education_level'  => $customer->education_level?->value,
-                    'education_status' => $customer->education_status?->value,
-                    'date_of_birth'    => $customer->date_of_birth?->format('Y-m-d'),
-                    'update_student'   => false,
-                ]);
-            } catch (RecoverableProvisioningException $exception) {
-                throw new UnrecoverableProvisioningException('IMS student outcome is ambiguous; manual verification required.',
-                    0, $exception, array_merge($exception->metaData, ['ambiguous_outcome' => true]));
-            }
-            $recordedStudentId = $this->requiredExternalId(data_get($student, 'data.student_id'));
+            $recordedStudentId = $this->requiredExternalId(
+                data_get($this->createStudent($customer), 'data.student_id')
+            );
         }
+        try {
+            $result = $this->storeEnrollment($enrollment, $customer, $code, $payment);
+        } catch (UnrecoverableProvisioningException $exception) {
+            if (! $usedRecordedStudentId || ! $this->isUnknownStudent($exception)) {
+                throw $exception;
+            }
+            // The provider no longer knows the student we recorded, so the
+            // account was removed there: re-create it once and retry the
+            // enrollment once with the new id.
+            $recordedStudentId = $this->requiredExternalId(
+                data_get($this->createStudent($customer), 'data.student_id')
+            );
+            $result = $this->storeEnrollment($enrollment, $customer, $code, $payment);
+        }
+
+        return new ImsProvisioningReference(
+            course_code: $code,
+            ims_student_id: $recordedStudentId,
+            ims_enrollment_id: $this->requiredExternalId(data_get($result, 'data.enrollment_id')),
+            provisioned_at: Carbon::now()->toISOString(),
+        );
+    }
+
+    /** @param  array<string, mixed>  $context */
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    {
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.reconciliation_not_supported')
+        );
+    }
+
+    public function revoke(Enrollment $enrollment): array
+    {
+        throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
+    }
+
+    /** @return array<string, mixed> */
+    private function createStudent(User $customer): array
+    {
+        try {
+            return $this->ims->storeStudent([
+                'first_name'       => $customer->first_name,
+                'last_name'        => $customer->last_name,
+                'phone'            => $customer->phone,
+                'email'            => $customer->email,
+                'civil_id'         => $customer->civil_id,
+                'civil_id_type'    => $customer->civil_id_type,
+                'father_name'      => $customer->father_name,
+                'gender'           => $customer->gender?->toImsValue(),
+                'field_of_study'   => $customer->field_of_study,
+                'education_level'  => $customer->education_level?->value,
+                'education_status' => $customer->education_status?->value,
+                'date_of_birth'    => $customer->date_of_birth?->format('Y-m-d'),
+                'update_student'   => false,
+            ]);
+        } catch (RecoverableProvisioningException $exception) {
+            throw new UnrecoverableProvisioningException('IMS student outcome is ambiguous; manual verification required.',
+                0, $exception, array_merge($exception->metaData, ['ambiguous_outcome' => true]));
+        }
+    }
+
+    /** @return array<string, mixed> */
+    private function storeEnrollment(Enrollment $enrollment, User $customer, string $code, Payment $payment): array
+    {
         try {
             $orderItem = $enrollment->orderItem;
             $bundle    = $orderItem?->bundlePurchase;
@@ -137,7 +187,7 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
                 ]).PHP_EOL : '')
                 .$enrollment->notes;
 
-            $result = $this->ims->storeEnrollment($customer, [
+            return $this->ims->storeEnrollment($customer, [
                 'civil_id' => $customer->civil_id, 'civil_id_type' => $customer->civil_id_type, 'course_code' => $code,
                 'payment'  => [
                     'amount'          => $orderItem?->paid_amount ?? 0,
@@ -160,26 +210,38 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
             throw new UnrecoverableProvisioningException('IMS outcome is ambiguous; manual verification required.', 0,
                 $exception, array_merge($exception->metaData, ['ambiguous_outcome' => true]));
         }
-
-        return new ImsProvisioningReference(
-            course_code: $code,
-            ims_student_id: $recordedStudentId,
-            ims_enrollment_id: $this->requiredExternalId(data_get($result, 'data.enrollment_id')),
-            provisioned_at: Carbon::now()->toISOString(),
-        );
     }
 
-    /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    /**
+     * Whether a failed enrollment names the learner rather than the course or the
+     * payment, which is the only case where the recorded student id is stale.
+     */
+    private function isUnknownStudent(UnrecoverableProvisioningException $exception): bool
     {
-        throw new UnrecoverableProvisioningException(
-            __('messages.provisioning.reconciliation_not_supported')
-        );
-    }
+        $status = (int) data_get($exception->metaData, 'http_status');
+        if ($status === 404) {
+            return true;
+        }
+        if ($status !== 422) {
+            return false;
+        }
 
-    public function revoke(Enrollment $enrollment): array
-    {
-        throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
+        $errors = data_get($exception->metaData, 'validation_errors', []);
+        if (! is_array($errors)) {
+            return false;
+        }
+
+        foreach (array_keys($errors) as $field) {
+            $field = (string) $field;
+            if (str_contains($field, 'civil_id')
+                || str_contains($field, 'national_code')
+                || str_contains($field, 'student')
+            ) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

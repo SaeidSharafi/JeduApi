@@ -92,8 +92,11 @@ final class ProvisioningAttemptService
         });
     }
 
-    public function succeed(ProvisioningAttempt $attempt, ProvisioningReference $reference, AccessWindow $window): void
-    {
+    public function succeed(
+        ProvisioningAttempt $attempt,
+        ProvisioningReference $reference,
+        ?AccessWindow $window = null
+    ): void {
         DB::transaction(function () use ($attempt, $reference, $window): void {
             $lockedAttempt = ProvisioningAttempt::query()->lockForUpdate()->find($attempt->id);
             if (! $lockedAttempt || $lockedAttempt->status !== ProvisioningAttemptStatusEnum::RUNNING) {
@@ -118,15 +121,20 @@ final class ProvisioningAttemptService
                 return;
             }
 
-            data_set($data, "providers.{$provider}", [
+            $outcome = [
                 'status'           => ProvisioningOutcomeStatusEnum::SUCCESS->value,
                 'attempt_sequence' => $lockedAttempt->sequence,
                 'data'             => $reference->toArray(),
-                'window'           => [
+            ];
+            // Only a window-capable provider is granted the Enrollment's window;
+            // storing one for the rest would invent a grant that never happened.
+            if ($window !== null) {
+                $outcome['window'] = [
                     'start' => $window->start?->toISOString(),
                     'end'   => $window->end?->toISOString(),
-                ],
-            ]);
+                ];
+            }
+            data_set($data, "providers.{$provider}", $outcome);
             $isAccessReconciliation = $this->isAccessReconciliation($lockedAttempt);
             if ($isAccessReconciliation) {
                 data_set($data, 'reconciliation.status', $this->reconciliationStatus($lockedAttempt->enrollment_id));

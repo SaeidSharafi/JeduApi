@@ -16,6 +16,15 @@ interface UserProvisioningProvider
      */
     public function ensureUser(User $user): ?ProviderIdentityData;
 
+    /**
+     * The key today's User data derives for this provider, or null when the
+     * provider assigns the id itself and the shop derives no key.
+     *
+     * An import compares it with the recorded key before calling the provider, so
+     * a renamed learner is never silently given a second account.
+     */
+    public function expectedKey(User $user): ?string;
+
     /** Whether replay after a crash or an ambiguous response is safe. */
     public function canReplay(): bool;
 }

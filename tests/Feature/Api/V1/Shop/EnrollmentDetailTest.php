@@ -109,9 +109,43 @@ it('shows the window the provider was granted instead of re-deriving it', functi
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
+        // The root dates and the nested block are one window: the stored grant wins
+        // over the local enrollment dates, so they can never disagree.
+        ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00')
         ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
         ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00')
         ->assertJsonPath('data.delivery_access.access.is_unlimited', false);
+});
+
+it('falls back to the resolver when the provider stored no window', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => 30,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['moodle' => [
+            'status' => 'success',
+            'data'   => [
+                'moodle_user_id'   => 42,
+                'moodle_username'  => 'nc0012345678',
+                'moodle_course_id' => 99,
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00');
 });
 
 it('keeps the panel readable when the access window is impossible', function (): void {

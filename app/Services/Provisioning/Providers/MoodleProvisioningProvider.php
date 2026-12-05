@@ -149,8 +149,8 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
             throw new UnrecoverableProvisioningException('Moodle access reconciliation requires manual action.');
         }
 
-        [$userId, $courseId] = $this->storedIds($enrollment);
-        $this->moodle->unenrollUser($userId, $courseId);
+        $ids = $this->storedIds($enrollment);
+        $this->moodle->unenrollUser($ids['user_id'], $ids['course_id']);
 
         return $this->storedReference($enrollment);
     }
@@ -162,12 +162,12 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
         }
 
         $this->moodle->assertConfigured();
-        [$userId, $courseId] = $this->storedIds($enrollment);
-        $this->moodle->unenrollUser($userId, $courseId);
+        $ids = $this->storedIds($enrollment);
+        $this->moodle->unenrollUser($ids['user_id'], $ids['course_id']);
 
         return [
-            'moodle_user_id'   => $userId,
-            'moodle_course_id' => $courseId,
+            'moodle_user_id'   => $ids['user_id'],
+            'moodle_course_id' => $ids['course_id'],
             'revoked_at'       => Carbon::now()->toISOString(),
         ];
     }
@@ -198,7 +198,7 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
      * Revocation only needs the two remote identifiers, and its result is a
      * revocation reference array rather than a provisioning reference.
      *
-     * @return array{int, int}
+     * @return array{user_id: int, course_id: int}
      */
     private function storedIds(Enrollment $enrollment): array
     {
@@ -209,6 +209,6 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider
             throw new UnrecoverableProvisioningException('Moodle enrollment references are missing.');
         }
 
-        return [(int) $userId, (int) $courseId];
+        return ['user_id' => (int) $userId, 'course_id' => (int) $courseId];
     }
 }

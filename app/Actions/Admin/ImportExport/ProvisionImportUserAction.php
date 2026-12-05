@@ -52,6 +52,18 @@ final readonly class ProvisionImportUserAction
 
                 return;
             }
+            if ($account->status !== 'succeeded' && $account->key !== null) {
+                $expectedKey = $adapter->expectedKey($user);
+                if ($expectedKey !== null && $account->key !== $expectedKey) {
+                    // The recorded key and today's derivation disagree, so the
+                    // provider would address a second account. Stop and let staff
+                    // reconcile it instead of overwriting the recorded identity.
+                    $this->identities->record($user, $provider->value, null, 'failed');
+                    $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
+
+                    return;
+                }
+            }
             $this->record($row, $provider, 'processing', null, true);
             if ($account->status !== 'succeeded') {
                 $this->identities->record($user, $provider->value, null, 'processing');

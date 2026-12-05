@@ -137,6 +137,36 @@ it('creates standalone accounts on the other supported providers', function (Use
     'Skyroom user account' => [UserProvisioningProviderEnum::SKYROOM, App\Contracts\Integrations\SkyroomClientContract::class, 'findOrCreateUser', ['skyroom_user_id' => 7]],
 ]);
 
+it('stops an import whose recorded derived key no longer matches the user', function (): void {
+    $user = User::factory()->create([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+    $recorded = App\Models\ProviderIdentity::factory()->for($user)->create([
+        'provider'    => 'moodle',
+        'key'         => 'nc9999999999',
+        'external_id' => '42',
+        'key_source'  => App\Enums\ProviderKeySourceEnum::DERIVED,
+        'status'      => 'pending',
+    ]);
+    $run = ImportRun::factory()->create(['approved_at' => now()]);
+    $row = ImportRunRow::factory()->for($run)->create([
+        'local_resource_id' => (string) $user->id,
+        'providers'         => ['moodle' => ['status' => 'queued', 'message' => null]],
+    ]);
+    $this->mock(MoodleClientContract::class)->shouldNotReceive('findOrCreateUser');
+
+    $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
+
+    expect($row->fresh()->providers['moodle'])->toMatchArray([
+        'status' => 'failed', 'message' => __('imports.provider_results.manual_verification'),
+    ])
+        ->and(App\Models\ProviderIdentity::query()->where('user_id', $user->id)->count())->toBe(1)
+        ->and($recorded->fresh()->key)->toBe('nc9999999999')
+        ->and($recorded->fresh()->external_id)->toBe('42')
+        ->and($recorded->fresh()->status)->toBe('failed');
+});
+
 it('does not repeat a successful account creation in another import run', function (): void {
     $user = User::factory()->create();
     $run  = ImportRun::factory()->create(['approved_at' => now()]);
@@ -201,7 +231,10 @@ it('finishes the run when the worker terminates a queued job', function (): void
 });
 
 it('writes its provider outcome on the identity row a purchase already recorded', function (): void {
-    $user     = User::factory()->create();
+    $user = User::factory()->create([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
     $recorded = App\Models\ProviderIdentity::factory()->for($user)->create([
         'provider'    => 'moodle',
         'key'         => 'nc0012345678',

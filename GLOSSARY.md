@@ -127,7 +127,7 @@ A customer's purchased access to a specific product delivery option, bounded by 
 _Avoid_: Order item, registration, subscription
 
 **Access Window**:
-The period an Enrollment grants access at its provisioning provider. It starts at the Enrollment's `access_start_date` (start of day, Tehran) and ends at the staff-set `access_end_date`, otherwise at the start plus the delivery option's `access_days`, otherwise runs unlimited. A null end means unlimited, not expired. Boundaries are day-granular in `Asia/Tehran` and reach providers as UTC instants; an end before the start is rejected before any provider call. The student panel shows the same window.
+The period an Enrollment grants access at its provisioning provider. It starts at the Enrollment's `access_start_date` (start of day, Tehran) and ends at the staff-set `access_end_date`, otherwise at the start plus the delivery option's `access_days`, otherwise runs unlimited. A null end means unlimited, not expired. Boundaries are day-granular in `Asia/Tehran` and reach providers as UTC instants; an end before the start is rejected before any provider call. The student panel shows the same window, preferring the stored granted window when the provider recorded one.
 _Avoid_: validity period, expiry date, enrollment date
 
 **Enrollment Survey**:

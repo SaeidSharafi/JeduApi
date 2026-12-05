@@ -29,6 +29,11 @@ final readonly class NiliroomUserProvider implements UserProvisioningProvider
         );
     }
 
+    public function expectedKey(User $user): string
+    {
+        return 'eshop/user-'.$user->id;
+    }
+
     public function canReplay(): bool
     {
         return true;
