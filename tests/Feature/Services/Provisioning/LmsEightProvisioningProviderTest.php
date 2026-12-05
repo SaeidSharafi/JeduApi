@@ -65,6 +65,9 @@ it('fails as unrecoverable when the delivery option has no course id', function 
     /** @var LmsEightClientContract&MockInterface $client */
     $client = $this->mock(LmsEightClientContract::class);
     $client->shouldReceive('isEnabled')->andReturnTrue();
+    // The Enrollment's creating observer resolves the plan, which asks the
+    // bound contract for readiness before this test reaches the adapter.
+    $client->shouldReceive('isReady')->andReturnTrue();
     $client->shouldReceive('assertConfigured');
     $client->shouldNotReceive('createOrSyncUser');
 

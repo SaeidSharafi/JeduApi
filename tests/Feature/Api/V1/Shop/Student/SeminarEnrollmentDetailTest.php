@@ -29,6 +29,12 @@ it('show returns niliroom delivery_access for live_session_niliroom enrollment',
         DeliveryMethodEnum::LIVE_SESSION_NILIROOM,
         deliveryOption: $deliveryOption,
     );
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => today()->subDay(),
+        'access_end_date'   => null,
+        'revocation_status' => null,
+    ])->saveQuietly();
 
     $response = $this->getJson(route('api.v1.shop.student.seminars.show', ['enrollment' => $enrollment->uuid]));
 
