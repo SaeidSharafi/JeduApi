@@ -47,7 +47,7 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
         }
 
         try {
-            $response = $this->request('GET', '/health', null, 'health', authenticated: false);
+            $response = $this->request('GET', '/health', null, 'lms-eight-health', authenticated: false);
 
             return data_get($response->json(), 'data.status') === 'ok';
         } catch (Throwable) {
@@ -77,10 +77,13 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
         AccessWindow $window,
         string $requestId,
     ): void {
+        $payload = $this->windowPayload($window);
+
         $this->request(
             'PUT',
             $this->coursePath($username, $courseId),
-            $this->windowPayload($window),
+            // An unlimited window is the JSON object `{}`, not an empty array.
+            $payload === [] ? (object) [] : $payload,
             $requestId,
         );
     }
@@ -165,13 +168,13 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     }
 
     /**
-     * @param  array<string, mixed>|null  $payload
+     * @param  array<string, mixed>|object|null  $payload
      * @param  array<string, string>  $extraHeaders
      */
     private function request(
         string $method,
         string $endpoint,
-        ?array $payload,
+        array|object|null $payload,
         string $requestId,
         bool $authenticated = true,
         array $extraHeaders = [],

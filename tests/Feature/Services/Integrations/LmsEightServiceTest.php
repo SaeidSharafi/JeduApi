@@ -194,3 +194,12 @@ it('unwraps the provider data envelope for the read endpoints', function (): voi
         ->and($client->listCourseModules('88', 'nc1', null, 'req'))->toHaveCount(1)
         ->and($client->getCourseProgress('nc1', '88', 'req')['progress_percent'])->toBe(42.5);
 });
+
+it('sends an empty json object rather than an array for an unlimited window', function (): void {
+    Http::fake(['*' => Http::response(['data' => []], 200)]);
+
+    lmsEightService()->grantCourseAccess('nc1', '88', new AccessWindow(null, null), 'req');
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
+        && mb_trim($request->body())                                   === '{}');
+});
