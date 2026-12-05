@@ -60,7 +60,9 @@ return [
         'webhook_secret' => 'کلید محرمانه امضای بازگشت پرداخت',
         'gateway'        => 'درگاه جایگزین (خالی = پیش‌فرض مرکز)',
         'errors'         => [
-            'invalid_callback' => 'داده‌های بازگشتی از درگاه ACECR نامعتبر است',
+            'creation_failed'     => 'ایجاد پرداخت در درگاه جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
+            'post_payment_review' => 'درگاه جهاد دانشگاهی وضعیت پس از پرداخت (:status) را برگرداند؛ پرداخت نیاز به بررسی دستی دارد',
+            'invalid_callback'    => 'داده‌های بازگشتی از درگاه ACECR نامعتبر است',
         ],
     ],
 
@@ -69,7 +71,7 @@ return [
         'merchant_id'     => 'شناسه یکپارچه پذیرنده (بدون پیشوند Integrated:)',
         'errors'          => [
             'initiation_failed'   => 'ایجاد پرداخت در درگاه قدیمی جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
-            'initiation_invalid'  => 'داده‌های ایجاد پرداخت در درگاه قدیمی جهاد دانشگاهی نامعتبر است',
+            'initiation_invalid'  => 'داده‌های ایجاد پرداخت در درگاه قدیمی جهاد دانشگاهی نامعتبر است:detail',
             'order_id_failed'     => 'ساخت شناسه سفارش در درگاه قدیمی جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
             'confirmation_failed' => 'تأیید تراکنش درگاه قدیمی جهاد دانشگاهی ناموفق بود (HTTP :status):detail',
             'invalid_callback'    => 'داده‌های بازگشتی از درگاه ACECR نامعتبر است',

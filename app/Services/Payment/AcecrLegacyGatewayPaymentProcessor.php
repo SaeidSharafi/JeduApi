@@ -82,7 +82,10 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
 
             $refId = $this->extractRefId($response->body());
             if ($refId === null) {
-                throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.initiation_invalid'));
+                // The provider answers 200 with a plain-text reason (e.g. "IP نامعتبر است.")
+                throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.initiation_invalid', [
+                    'detail' => $this->failureDetail($response),
+                ]));
             }
         } catch (Throwable $exception) {
             $transaction?->update([

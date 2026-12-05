@@ -148,6 +148,23 @@ it('surfaces the provider rejection body when initiation fails', function (): vo
         ->toContain($rejection);
 });
 
+it('keeps the provider reason when a 200 answer carries no RefId', function (): void {
+    $payment = acecrLegacyPayment();
+    Http::fake([
+        'https://acecr.test/Mellat/GenerateOrderID' => Http::response('1234567890123456789'),
+        'https://acecr.test/Mellat/ProceedPayment'  => Http::response('IP نامعتبر است.', 200, ['Content-Type' => 'text/plain']),
+    ]);
+
+    $expected = __('payment_gateways.acecr_legacy.errors.initiation_invalid', [
+        'detail' => ': IP نامعتبر است.',
+    ]);
+
+    expect(fn () => app(AcecrLegacyGatewayPaymentProcessor::class)->process($payment))
+        ->toThrow(RuntimeException::class, $expected);
+    expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED)
+        ->and($payment->transactions()->sole()->error_message)->toContain('IP نامعتبر است.');
+});
+
 it('verifies and settles successful callbacks through the provider confirmation endpoints', function (): void {
     $payment = acecrLegacyPayment();
     app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789')

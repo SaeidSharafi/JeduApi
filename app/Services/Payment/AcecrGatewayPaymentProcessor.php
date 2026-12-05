@@ -14,6 +14,7 @@ use App\Exceptions\Payment\DuplicatePaymentException;
 use App\Models\Payment;
 use App\Services\PaymentTransactionReferenceService;
 use App\Services\SettingsService;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -23,6 +24,9 @@ use RuntimeException;
 final readonly class AcecrGatewayPaymentProcessor implements PaymentProcessorContract
 {
     private const CALLBACK_TOLERANCE_SECONDS = 300;
+
+    /** Statuses that mean the money moved and was later returned. */
+    private const POST_PAYMENT_STATUSES = ['refunded', 'partially_refunded', 'reversed'];
 
     public function __construct(
         private PaymentTransactionReferenceService $referenceService,
@@ -58,19 +62,24 @@ final readonly class AcecrGatewayPaymentProcessor implements PaymentProcessorCon
         $payment->update(['last_gateway_reference' => $reference]);
 
         $body     = json_encode($payload, JSON_THROW_ON_ERROR);
-        $response = $this->send('POST', '/payments', $body, $reference);
+        $response = $this->sendWithRetry('POST', '/payments', $body, $reference);
         if (! $response->successful()) {
+            $detail = $this->providerError($response);
+
             // A timeout, conflict, or upstream failure is ambiguous; do not create a second charge.
             if (in_array($response->status(), [400, 401, 403, 422], true)) {
                 $transaction->update([
                     'status'        => PaymentTransactionStatusEnum::FAILED,
                     'completed_at'  => now(),
-                    'error_message' => 'ACECR rejected payment creation.',
+                    'error_message' => $detail !== '' ? $detail : 'ACECR rejected payment creation.',
                 ]);
                 $payment->update(['status' => PaymentStatusEnum::FAILED]);
             }
 
-            throw new RuntimeException('ACECR payment creation returned HTTP '.$response->status().'.');
+            throw new RuntimeException(__('payment_gateways.acecr.errors.creation_failed', [
+                'status' => $response->status(),
+                'detail' => $detail === '' ? '' : ': '.$detail,
+            ]));
         }
 
         $paymentId   = $response->json('paymentId');
@@ -126,7 +135,19 @@ final readonly class AcecrGatewayPaymentProcessor implements PaymentProcessorCon
         }
 
         $paid = $status === 'paid';
-        if (! $paid && ! in_array($status, ['failed', 'canceled', 'expired', 'refunded', 'partially_refunded', 'reversed', 'imported'], true)) {
+
+        // These describe a capture that was returned afterwards: completing the
+        // payment would grant access, failing it would hide that money moved.
+        if (! $paid && in_array($status, self::POST_PAYMENT_STATUSES, true)) {
+            $transaction->update([
+                'gateway_response' => ['paymentId' => $paymentId, 'status' => $status, 'referenceId' => $response->json('referenceId')],
+                'error_code'       => $status,
+            ]);
+
+            throw new RuntimeException(__('payment_gateways.acecr.errors.post_payment_review', ['status' => $status]));
+        }
+
+        if (! $paid && ! in_array($status, ['failed', 'canceled', 'expired', 'imported'], true)) {
             throw new RuntimeException('ACECR returned an unrecognized payment status.');
         }
 
@@ -190,6 +211,48 @@ final readonly class AcecrGatewayPaymentProcessor implements PaymentProcessorCon
                                                                && ($hosted['port'] ?? 443)                                                          === ($api['port'] ?? 443)
                                                                && ! isset($hosted['user']) && ! isset($hosted['pass']) && ! isset($hosted['fragment'])
                                                                && preg_match('#\A/pay/[A-Za-z0-9._~-]+\z#', $hosted['path'] ?? '') === 1;
+    }
+
+    /**
+     * The provider explains every refusal in `{error: {code, message}}`; dropping it
+     * collapses DUPLICATE_ORDER, INVALID_CALLBACK_URL, GATEWAY_NOT_AVAILABLE and the
+     * limit errors into a bare status code.
+     */
+    private function providerError(Response $response): string
+    {
+        $code    = $response->json('error.code');
+        $message = $response->json('error.message');
+
+        if (is_string($code) || is_string($message)) {
+            $code    = is_string($code) ? mb_trim($code) : '';
+            $message = is_string($message) ? mb_trim($message) : '';
+
+            return mb_trim($code.': '.$message, ' :');
+        }
+
+        $collapsed = preg_replace('/\s+/u', ' ', $response->body());
+        $excerpt   = is_string($collapsed) ? mb_trim($collapsed) : '';
+
+        return mb_substr($excerpt, 0, 200);
+    }
+
+    /**
+     * A dropped connection is the one case the guide says to retry, and only with
+     * the same Idempotency-Key so a payment that did land is reused, not duplicated.
+     */
+    private function sendWithRetry(string $method, string $path, string $body = '', ?string $idempotencyKey = null): Response
+    {
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                return $this->send($method, $path, $body, $idempotencyKey);
+            } catch (ConnectionException $exception) {
+                if ($attempt >= 3) {
+                    throw $exception;
+                }
+
+                usleep(200_000 * $attempt);
+            }
+        }
     }
 
     private function send(string $method, string $path, string $body = '', ?string $idempotencyKey = null): Response
