@@ -221,6 +221,9 @@ return [
     ],
     'enrollments' => [
         'not_found'                       => 'Enrollment not found.',
+        'access_expired'                  => 'Your access to this enrollment has expired.',
+        'access_not_started'              => 'Your access to this enrollment has not started yet.',
+        'access_window_missing'           => 'This enrollment has no access window and cannot be entered.',
         'survey_awaiting'                 => 'Your results will be available after the enrollment survey is prepared and completed.',
         'survey_token_invalid'            => 'The survey enrollment token is invalid.',
         'not_moodle'                      => 'This enrollment is not a Moodle LMS enrollment.',
