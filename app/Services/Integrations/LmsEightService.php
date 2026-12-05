@@ -39,17 +39,6 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
 
     public const int RATE_LIMIT_PER_MINUTE = 60;
 
-    /**
-     * Hosts an issued link may point at. The retired `lms.eight.ir` host is
-     * deliberately absent: no endpoint of this API connects to it.
-     *
-     * @var list<string>
-     */
-    private const array ALLOWED_LINK_HOSTS = [
-        'apiwindow.eight.ir',
-        'window.eight.ir',
-    ];
-
     public function health(): bool
     {
         if (! $this->isReady()) {
@@ -350,15 +339,15 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
 
     private function assertAllowedLink(string $url): void
     {
-        $host = parse_url($url, PHP_URL_HOST);
-
-        if (! is_string($host) || ! in_array(mb_strtolower($host), self::ALLOWED_LINK_HOSTS, true)) {
-            throw new UnrecoverableProvisioningException(
-                __('messages.provisioning.lms_eight_link_host_invalid'),
-                0,
-                null,
-                ['errorcode' => 'link_host_invalid'],
-            );
+        if (LmsEightHostPolicy::allowsIssuedLink($url)) {
+            return;
         }
+
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.lms_eight_link_host_invalid'),
+            0,
+            null,
+            ['errorcode' => 'link_host_invalid'],
+        );
     }
 }

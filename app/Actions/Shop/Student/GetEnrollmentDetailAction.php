@@ -36,6 +36,7 @@ use App\Enums\User\GenderEnum;
 use App\Exceptions\BundleStructuralInvariantException;
 use App\Exceptions\Integrations\ExternalProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Helpers\NumberHelper;
 use App\Models\DigitalAsset;
 use App\Models\Enrollment;
 use App\Models\Review;
@@ -478,7 +479,7 @@ final readonly class GetEnrollmentDetailAction
             course_grade: $this->formatLmsEightGrade($sync),
             modules: $this->buildLmsEightModules($sync),
             progress_percent: $sync !== null
-                ? $this->nullableFloat($sync['progress_percent'] ?? null)
+                ? NumberHelper::nullableFloat($sync['progress_percent'] ?? null)
                 : null,
             is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
                 && $hasEffectiveAccess,
@@ -492,7 +493,7 @@ final readonly class GetEnrollmentDetailAction
      */
     private function formatLmsEightGrade(?array $sync): ?string
     {
-        $grade = $sync !== null ? $this->nullableFloat($sync['course_grade'] ?? null) : null;
+        $grade = $sync !== null ? NumberHelper::nullableFloat($sync['course_grade'] ?? null) : null;
         if ($grade === null) {
             return null;
         }
@@ -519,17 +520,12 @@ final readonly class GetEnrollmentDetailAction
                 type: (string) ($module['type'] ?? ''),
                 title: (string) ($module['title'] ?? ''),
                 status: (string) ($module['status'] ?? ''),
-                progress_percent: $this->nullableFloat($module['progress_percent'] ?? null),
+                progress_percent: NumberHelper::nullableFloat($module['progress_percent'] ?? null),
                 url: is_string($module['url'] ?? null) && $module['url'] !== '' ? $module['url'] : null,
             ))
             ->values()->all();
 
         return new DataCollection(EnrollmentModuleProgressData::class, $items);
-    }
-
-    private function nullableFloat(mixed $value): ?float
-    {
-        return is_numeric($value) ? (float) $value : null;
     }
 
     /**

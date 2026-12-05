@@ -6,6 +6,8 @@ namespace App\Data\Provisioning\References;
 
 use App\Contracts\Provisioning\ProvisioningReference;
 use App\Data\Provisioning\References\Concerns\ReadsReferenceFields;
+use App\Models\Enrollment;
+use InvalidArgumentException;
 
 /**
  * The canonical reference for an LMS Eight grant.
@@ -34,6 +36,29 @@ final readonly class LmsEightProvisioningReference implements ProvisioningRefere
             course_url: self::optionalString($data, 'course_url'),
             provisioned_at: self::optionalString($data, 'provisioned_at'),
         );
+    }
+
+    /**
+     * The reference stored at the last successful grant, or null when the
+     * enrollment has none (or it cannot be rebuilt).
+     *
+     * This is the one read of `provisioning_data.providers.lms_eight.data`:
+     * callers decide whether a missing reference is "not provisioned yet" or a
+     * hard failure.
+     */
+    public static function fromEnrollment(Enrollment $enrollment): ?self
+    {
+        $data = data_get($enrollment->provisioning_data, 'providers.lms_eight.data');
+
+        if (! is_array($data) || $data === []) {
+            return null;
+        }
+
+        try {
+            return self::fromArray($data);
+        } catch (InvalidArgumentException) {
+            return null;
+        }
     }
 
     public function toArray(): array

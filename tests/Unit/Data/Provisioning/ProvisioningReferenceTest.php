@@ -9,6 +9,7 @@ use App\Data\Provisioning\References\MoodleQuizProvisioningReference;
 use App\Data\Provisioning\References\SkyroomProvisioningReference;
 use App\Data\Provisioning\References\SpotPlayerProvisioningReference;
 use App\Enums\ProvisioningProviderEnum;
+use App\Models\Enrollment;
 use App\Services\Provisioning\ProvisioningReferenceFactory;
 
 it('stores every reference field it was built with', function (string $referenceClass, array $data): void {
@@ -153,4 +154,31 @@ it('builds the reference type that belongs to the provider', function (Provision
         ['lms_username' => 'nc1', 'lms_course_id' => 99],
         LmsEightProvisioningReference::class,
     ],
+]);
+
+it('reads the stored lms eight reference from an enrollment', function (): void {
+    $enrollment = Enrollment::factory()->make([
+        'provisioning_data' => ['providers' => ['lms_eight' => ['data' => [
+            'lms_username'   => 'nc1',
+            'lms_course_id'  => 99,
+            'course_url'     => 'https://window.eight.ir/learn/99',
+            'provisioned_at' => '2026-01-01T00:00:00+00:00',
+        ]]]],
+    ]);
+
+    $reference = LmsEightProvisioningReference::fromEnrollment($enrollment);
+
+    expect($reference)->toBeInstanceOf(LmsEightProvisioningReference::class)
+        ->and($reference?->lms_username)->toBe('nc1')
+        ->and($reference?->lms_course_id)->toBe(99);
+});
+
+it('returns null when the enrollment has no usable lms eight reference', function (array $provisioningData): void {
+    $enrollment = Enrollment::factory()->make(['provisioning_data' => $provisioningData]);
+
+    expect(LmsEightProvisioningReference::fromEnrollment($enrollment))->toBeNull();
+})->with([
+    'no provider data' => [[]],
+    'no stored data'   => [['providers' => ['lms_eight' => ['status' => 'success']]]],
+    'incomplete data'  => [['providers' => ['lms_eight' => ['data' => ['lms_username' => 'nc1']]]]],
 ]);

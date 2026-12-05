@@ -8,11 +8,11 @@ use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Data\Provisioning\References\LmsEightProvisioningReference;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
+use App\Helpers\NumberHelper;
 use App\Models\Enrollment;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use InvalidArgumentException;
 use Throwable;
 
 /**
@@ -31,6 +31,15 @@ final class SyncLmsEightProgressJob implements ShouldQueue
 
     public function __construct(private readonly int $enrollmentId) {}
 
+    /**
+     * The single throttle key shared by the panel dispatcher and the failure
+     * cleanup. Keeping it here makes the coupling code instead of a comment.
+     */
+    public static function throttleKey(int $enrollmentId): string
+    {
+        return "throttle:lms-eight-sync:{$enrollmentId}";
+    }
+
     public function handle(LmsEightClientContract $client): void
     {
         $enrollment = Enrollment::find($this->enrollmentId);
@@ -42,7 +51,7 @@ final class SyncLmsEightProgressJob implements ShouldQueue
             return;
         }
 
-        $reference = $this->storedReference($enrollment);
+        $reference = LmsEightProvisioningReference::fromEnrollment($enrollment);
         if ($reference === null) {
             return;
         }
@@ -69,7 +78,7 @@ final class SyncLmsEightProgressJob implements ShouldQueue
             'synced_at'        => now()->toIso8601String(),
             'progress_percent' => (float) ($progress['progress_percent'] ?? 0),
             'completed'        => (bool) ($progress['completed'] ?? false),
-            'course_grade'     => $this->nullableFloat($progress['grade_percent'] ?? null),
+            'course_grade'     => NumberHelper::nullableFloat($progress['grade_percent'] ?? null),
             'modules'          => $this->buildModules($progress, $modules),
         ];
 
@@ -97,22 +106,7 @@ final class SyncLmsEightProgressJob implements ShouldQueue
             'error'         => $exception->getMessage(),
         ]);
 
-        // Must match the key CourseController uses when it dispatches this job.
-        RateLimiter::clear("throttle:lms-eight-sync:{$this->enrollmentId}");
-    }
-
-    private function storedReference(Enrollment $enrollment): ?LmsEightProvisioningReference
-    {
-        $data = data_get($enrollment->provisioning_data, 'providers.lms_eight.data');
-        if (! is_array($data) || $data === []) {
-            return null;
-        }
-
-        try {
-            return LmsEightProvisioningReference::fromArray($data);
-        } catch (InvalidArgumentException) {
-            return null;
-        }
+        RateLimiter::clear(self::throttleKey($this->enrollmentId));
     }
 
     /**
@@ -177,14 +171,9 @@ final class SyncLmsEightProgressJob implements ShouldQueue
             'type'             => (string) ($module['type'] ?? $state['type'] ?? ''),
             'title'            => (string) ($module['title'] ?? ''),
             'status'           => (string) ($state['status'] ?? 'not_started'),
-            'progress_percent' => $this->nullableFloat($state['progress_percent'] ?? null),
-            'grade_percent'    => $this->nullableFloat($state['grade_percent'] ?? null),
+            'progress_percent' => NumberHelper::nullableFloat($state['progress_percent'] ?? null),
+            'grade_percent'    => NumberHelper::nullableFloat($state['grade_percent'] ?? null),
             'url'              => is_string($url) && $url !== '' ? $url : null,
         ];
-    }
-
-    private function nullableFloat(mixed $value): ?float
-    {
-        return is_numeric($value) ? (float) $value : null;
     }
 }

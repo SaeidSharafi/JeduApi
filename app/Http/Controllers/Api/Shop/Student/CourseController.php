@@ -105,7 +105,7 @@ final class CourseController extends Controller
             return;
         }
 
-        $throttleKey = "throttle:lms-eight-sync:{$enrollment->id}";
+        $throttleKey = SyncLmsEightProgressJob::throttleKey($enrollment->id);
 
         RateLimiter::attempt(
             $throttleKey,

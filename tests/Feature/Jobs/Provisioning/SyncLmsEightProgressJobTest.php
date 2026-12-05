@@ -211,7 +211,7 @@ it('returns the configured backoff values', function (): void {
 });
 
 it('clears the same throttle key used at dispatch when it finally fails', function (): void {
-    RateLimiter::shouldReceive('clear')->once()->with('throttle:lms-eight-sync:42');
+    RateLimiter::shouldReceive('clear')->once()->with(SyncLmsEightProgressJob::throttleKey(42));
 
     (new SyncLmsEightProgressJob(42))->failed(new RuntimeException('sync failed'));
 });

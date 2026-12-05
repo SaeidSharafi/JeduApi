@@ -1,10 +1,14 @@
 # LMS Eight (window.eight.ir) shop API — vendored reference
 
-Vendored on **2026-12-05** from the provider hand-off that was kept in the
-session workspace (`.scratch/eightlms/`). The guide filename carries the provider
-export timestamp `1689204788` (2023-07-12 23:33 UTC); the examples inside use
-2026 dates. The provider has not published a newer guide, so these files remain
-the contract this integration was written against.
+Vendored on **2026-12-05**. The provider does not publish a documentation site:
+the integration guide and its Postman collection in this directory were the
+provider's own hand-off and are the only authoritative source for this API.
+Spec #217 story 21 requires the source domain to be recorded, so the files are
+vendored here rather than linked: a fresh clone must be able to follow the
+contract without access to the original hand-off. The guide filename carries the
+provider export timestamp `1689204788` (2023-07-12 23:33 UTC); the examples
+inside use 2026 dates. The provider has not published a newer guide, so these
+files remain the contract this integration was written against.
 
 | File | What it is |
 | --- | --- |
@@ -22,8 +26,10 @@ the contract this integration was written against.
 
 No endpoint of this API connects to `lms.eight.ir`. It is not a legacy base URL
 and must never be configured, stored, emitted in a link, or put in a fixture.
+The host policy lives in one class, `App\Services\Integrations\LmsEightHostPolicy`:
 `LmsEightService::createLoginUrl()` rejects any issued URL whose host is not
-`apiwindow.eight.ir` or `window.eight.ir`.
+`apiwindow.eight.ir` or `window.eight.ir`, and the entry action only forwards a
+stored course URL whose host is `window.eight.ir`.
 
 ## Request rules
 
@@ -53,9 +59,12 @@ learner to that account.
 ## Rate limit
 
 **60 requests / minute / API key.** A `429` carries `Retry-After`; the shop
-releases the attempt for exactly that delay. `provisioning:backfill lms_eight`
-therefore shares one budget with single purchases through the
-`ProviderRateLimit` job middleware.
+releases the attempt for exactly that delay. The budget is spent per outgoing
+call inside `LmsEightService::request()` (key `lms-eight-api`), because one
+provisioning flow makes up to three calls (user sync, grant, active-course read).
+Exhausting it raises a recoverable failure with `retry_after` instead of
+sleeping; single purchases, reconciliation, revocation and
+`provisioning:backfill lms_eight` therefore share one budget.
 
 ## SSO tickets
 

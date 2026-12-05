@@ -11,8 +11,8 @@ use App\Enums\Product\DeliveryMethodEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Integrations\LmsEightHostPolicy;
 use Carbon\CarbonImmutable;
-use InvalidArgumentException;
 
 /**
  * Mints the one-time LMS Eight entry URL for a provisioned enrollment.
@@ -23,12 +23,6 @@ use InvalidArgumentException;
  */
 final readonly class GetLmsEightEntryUrlAction
 {
-    /**
-     * The provider's learning application; the only host allowed to receive a
-     * redirect, and the only host its issued URL may point at.
-     */
-    private const string LEARNING_HOST = 'window.eight.ir';
-
     public function __construct(
         private LmsEightClientContract $lmsEight,
         private EnrollmentAccessState $accessState,
@@ -70,13 +64,8 @@ final readonly class GetLmsEightEntryUrlAction
      */
     private function storedReference(Enrollment $enrollment): LmsEightProvisioningReference
     {
-        $reference = data_get($enrollment->provisioning_data, 'providers.lms_eight.data', []);
-
-        try {
-            return LmsEightProvisioningReference::fromArray(is_array($reference) ? $reference : []);
-        } catch (InvalidArgumentException) {
-            throw new UnrecoverableProvisioningException(__('messages.enrollments.provisioning_incomplete'));
-        }
+        return LmsEightProvisioningReference::fromEnrollment($enrollment)
+            ?? throw new UnrecoverableProvisioningException(__('messages.enrollments.provisioning_incomplete'));
     }
 
     /**
@@ -91,7 +80,7 @@ final readonly class GetLmsEightEntryUrlAction
         }
 
         $host = parse_url($courseUrl, PHP_URL_HOST);
-        if (! is_string($host) || mb_strtolower($host) !== self::LEARNING_HOST) {
+        if (! LmsEightHostPolicy::isLearningHost(is_string($host) ? $host : null)) {
             return null;
         }
 

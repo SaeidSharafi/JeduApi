@@ -275,15 +275,10 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
 
     private function storedReference(Enrollment $enrollment): LmsEightProvisioningReference
     {
-        $references = data_get($enrollment->provisioning_data, 'providers.lms_eight.data', []);
-
-        try {
-            return LmsEightProvisioningReference::fromArray(is_array($references) ? $references : []);
-        } catch (InvalidArgumentException) {
-            throw new UnrecoverableProvisioningException(
+        return LmsEightProvisioningReference::fromEnrollment($enrollment)
+            ?? throw new UnrecoverableProvisioningException(
                 __('messages.provisioning.provider_reference_missing', ['provider' => $this->provider()->value])
             );
-        }
     }
 
     private function requestId(Enrollment $enrollment, string $operation): string
