@@ -30,7 +30,7 @@ Re-evaluating one customer's eligibility for active campaigns from source data (
 _Avoid_: Trigger, manual allocation
 
 **Profile Completion**:
-When a customer has filled `first_name`, `last_name`, `email`, `civil_id`, `date_of_birth`, and `father_name`. The moment that triggers `registration_bonus` campaigns.
+When a customer has filled `first_name`, `last_name`, `email`, `civil_id`, `civil_id_type`, `date_of_birth`, and `father_name`. The moment that triggers `registration_bonus` campaigns, and the checkout gate that guarantees the type-prefixed learner username can be derived.
 _Avoid_: Registration (registration is the OTP login; completion is the reward point)
 
 **Threshold Scope**:

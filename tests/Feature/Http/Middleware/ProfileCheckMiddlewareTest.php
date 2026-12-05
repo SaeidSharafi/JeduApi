@@ -56,4 +56,22 @@ describe('ProfileCheckMiddleware', function (): void {
         expect($response->getStatusCode())->toBe(200)
             ->and($response->getContent())->toBe('Success');
     });
+
+    test('user with a civil id but no civil id type cannot proceed to checkout', function (): void {
+        $user = User::factory()->create([
+            'phone'         => '09120000000',
+            'civil_id'      => '1234567890',
+            'civil_id_type' => null,
+        ]);
+        $this->customer($user);
+        $request = Request::create('/checkout', 'POST', ['payment_method' => PaymentMethodEnum::BANK_TRANSFER->value]);
+        $route   = new Route('POST', '/checkout', ['as' => 'checkout']);
+        $route->bind($request);
+        $request->setRouteResolver(fn (): Route => $route);
+
+        $response = $this->middleware->handle($request, $this->next);
+
+        expect($response->getStatusCode())->toBe(403)
+            ->and(json_decode($response->getContent(), true)['error_code'])->toBe('PROFILE_INCOMPLETE');
+    });
 });

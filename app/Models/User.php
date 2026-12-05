@@ -129,6 +129,7 @@ final class User extends Authenticatable implements MustVerifyEmail
             && $this->last_name     !== null
             && $this->email         !== null
             && $this->civil_id      !== null
+            && $this->civil_id_type !== null
             && $this->date_of_birth !== null
             && $this->father_name   !== null;
     }

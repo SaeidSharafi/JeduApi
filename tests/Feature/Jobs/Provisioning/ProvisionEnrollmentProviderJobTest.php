@@ -17,6 +17,7 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Enums\System\CacheKey;
+use App\Enums\User\CivilIdTypeEnum;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
 use App\Models\OrderItem;
@@ -113,6 +114,10 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
     $orderItem = OrderItem::factory()->create([
         'product_delivery_option_id' => $option->id,
     ]);
+    $orderItem->order->customer->update([
+        'civil_id'      => ' ۰۰۱-۲۳۴-۵۶۷۸ ',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
     $enrollment = Enrollment::factory()->create([
         'order_item_id'              => $orderItem->id,
         'order_id'                   => $orderItem->order_id,
@@ -135,6 +140,7 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and($enrollment->provisioning_status)->toBe(ProvisioningStatusEnum::HEALTHY)
         ->and($firstData['moodle_user_id'])->toBe(1000 + $enrollment->customer_id)
+        ->and($firstData['moodle_user_name'])->toBe('nc0012345678')
         ->and($firstData['moodle_course_id'])->toBe(321)
         ->and($firstData)->not->toHaveKey('raw_payload');
 
@@ -143,7 +149,9 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
 
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_user_id'))
-        ->toBe($firstData['moodle_user_id']);
+        ->toBe($firstData['moodle_user_id'])
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_user_name'))
+        ->toBe('nc0012345678');
 });
 
 it('provisions IMS with stable simulated references through the queued lifecycle', function (): void {

@@ -15,6 +15,7 @@ use App\Helpers\EmailHelper;
 use App\Helpers\ProvisioningErrorContext;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Provisioning\LearnerKey;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -31,11 +32,8 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
      */
     public function findOrCreateUser(User $user): array
     {
+        $username = LearnerKey::for($user);
         $email    = $user->email ?? EmailHelper::fakeForPhone((string) $user->phone);
-        $username = $user->civil_id;
-        if (! is_string($username) || $username === '') {
-            throw new UnrecoverableProvisioningException(__('messages.integration.moodle.username_missing'));
-        }
 
         $lookup = $this->call('core_user_get_users_by_field', [
             'field'     => 'username',
@@ -53,7 +51,7 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
             'users[0][email]'     => $email,
             'users[0][password]'  => Str::password(16),
             'users[0][phone1]'    => $user->phone,
-            'users[0][idnumber]'  => $user->civil_id,
+            'users[0][idnumber]'  => $username,
         ]);
 
         if (! is_array($created) || ! isset($created[0]['id'])) {

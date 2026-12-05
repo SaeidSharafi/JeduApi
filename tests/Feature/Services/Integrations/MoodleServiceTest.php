@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Contracts\Cache\CacheStore;
 use App\Enums\MoodleActivityStateEnum;
 use App\Enums\System\SettingKeyEnum;
+use App\Enums\User\CivilIdTypeEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\User;
@@ -31,9 +32,11 @@ beforeEach(function (): void {
 
 mutates(MoodleService::class);
 
-it('returns existing moodle user id when found by email', function (): void {
+it('reuses the existing moodle user found under the derived learner key', function (): void {
     $user = User::factory()->create([
-        'email' => 'student@example.test',
+        'email'         => 'student@example.test',
+        'civil_id'      => '0012345678',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
     ]);
 
     Http::fake([
@@ -42,11 +45,42 @@ it('returns existing moodle user id when found by email', function (): void {
         ], 200),
     ]);
 
-    [$id] = $this->moodleService->findOrCreateUser($user);
+    [$id, $username] = $this->moodleService->findOrCreateUser($user);
 
-    expect($id)->toBe(11);
+    expect($id)->toBe(11)
+        ->and($username)->toBe('nc0012345678');
 
     Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->data()['wsfunction'] === 'core_user_get_users_by_field'
+        && $request->data()['field']                                               === 'username'
+        && $request->data()['values[0]']                                           === 'nc0012345678');
+});
+
+it('creates the moodle user under the derived learner key as username and idnumber', function (): void {
+    $user = User::factory()->create([
+        'email'         => 'student3@example.test',
+        'civil_id'      => ' ۰۰۱-۲۳۴-۵۶۷۸ ',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+
+    Http::fake([
+        'https://moodle.test/*' => Http::sequence()
+            ->push([], 200)
+            ->push([
+                ['id' => 33, 'username' => 'nc0012345678'],
+            ], 200),
+    ]);
+
+    [$id, $username] = $this->moodleService->findOrCreateUser($user);
+
+    expect($id)->toBe(33)
+        ->and($username)->toBe('nc0012345678');
+
+    Http::assertSent(fn (Request $request): bool => $request->data()['wsfunction'] === 'core_user_get_users_by_field'
+        && $request->data()['values[0]']                                           === 'nc0012345678');
+    Http::assertSent(fn (Request $request): bool => $request->data()['wsfunction'] === 'core_user_create_users'
+        && $request->data()['users[0][username]']                                  === 'nc0012345678'
+        && $request->data()['users[0][idnumber]']                                  === 'nc0012345678');
 });
 
 it('creates moodle user when lookup is empty', function (): void {
@@ -72,7 +106,12 @@ it('creates moodle user when lookup is empty', function (): void {
 it('falls back to the phone-based fake email when the user has no email', function (): void {
     config()->set('services.email.fake_email_domain', 'jedu.test');
 
-    $user = User::factory()->create(['email' => null, 'phone' => '09121234567']);
+    $user = User::factory()->create([
+        'email'         => null,
+        'phone'         => '09121234567',
+        'civil_id'      => '0012345678',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
 
     Http::fake([
         'https://moodle.test/*' => Http::sequence()
@@ -92,13 +131,16 @@ it('falls back to the phone-based fake email when the user has no email', functi
     });
 });
 
-it('throws when username does not exist on user model', function (): void {
+it('throws when the profile cannot produce a learner key', function (): void {
     $user = User::factory()->create([
         'civil_id' => null,
     ]);
 
     expect(fn () => $this->moodleService->findOrCreateUser($user))
-        ->toThrow(UnrecoverableProvisioningException::class, 'Moodle username source missing.');
+        ->toThrow(
+            UnrecoverableProvisioningException::class,
+            __('messages.provisioning.learner_key_missing'),
+        );
 });
 
 it('throws when moodle user creation response missing id', function (): void {

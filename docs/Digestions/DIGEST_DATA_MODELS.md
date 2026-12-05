@@ -13,7 +13,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
   - `hasOne(Cart::class)` - cart
   - `hasMany(Order::class, 'customer_id')` - orders
   - `hasMany(UserDevice::class)` - devices
-- **Helper Methods:** `hasSetPassword(): bool`, `profileCompleted(): bool` (requires `is_profile_completed` flag AND `civil_id` present), `routeNotificationForSms($notification): string` (returns phone)
+- **Helper Methods:** `hasSetPassword(): bool`, `profileCompleted(): bool` (requires `is_profile_completed` flag AND `civil_id` AND `civil_id_type` present), `routeNotificationForSms($notification): string` (returns phone)
 - **Casts:** `civil_id_type` cast to `CivilIdTypeEnum`
 - **Guard:** `user` (Sanctum authentication)
 

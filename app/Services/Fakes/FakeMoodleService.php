@@ -11,6 +11,7 @@ use App\Data\Shop\Student\MoodleSsoUrlData;
 use App\Enums\MoodleActivityStateEnum;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Provisioning\LearnerKey;
 use App\Services\SettingsService;
 
 /**
@@ -50,9 +51,7 @@ final class FakeMoodleService implements MoodleClientContract
      */
     public function findOrCreateUser(User $user): array
     {
-        $username = $user->civil_id ?? 'demo-user-'.$user->id;
-
-        return [1000 + $user->id, (string) $username];
+        return [1000 + $user->id, LearnerKey::for($user)];
     }
 
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool
