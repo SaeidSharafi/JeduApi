@@ -7,6 +7,7 @@ namespace App\Services\Provisioning;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ReportsGrantedAccess;
 use App\Enums\AccessDriftDirectionEnum;
+use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProvisioningOutcomeStatusEnum;
 use App\Enums\ProvisioningProviderEnum;
@@ -25,9 +26,17 @@ use Throwable;
  * Neither provider can report its own window bounds today (B1): Moodle exposes
  * membership without enrolment dates, and LMS Eight's active-course list has no
  * window fields. Live membership therefore answers only "does the provider still
- * allow this learner", while `provider_ends_earlier` and `unlimited_mismatch`
- * measure drift between the local intent and the locally recorded grant. A
- * provider-side window edit is not detectable and must not be claimed.
+ * allow this learner", while
+ * `provider_still_allows_after_expiry` / `provider_ends_earlier` /
+ * `unlimited_mismatch` are measured between the local intent and the locally
+ * recorded grant. A provider-side window edit is not detectable and must not be
+ * claimed.
+ *
+ * A window that grants more than intended (a later end or an earlier start) is
+ * reported as `provider_still_allows_after_expiry`: it is the same
+ * security-relevant direction as a provider that keeps access after the window
+ * ended. A window that grants less is `provider_ends_earlier`. Reaching
+ * `--limit` sets the result's `truncated` flag; rows are never silently lost.
  *
  * Report-only runs read the database and the provider; they never create an
  * attempt, write `reconciliation.status`, revoke access, or create an account.
@@ -53,7 +62,11 @@ final readonly class AccessReconciliationReport
     ): AccessReconciliationResult {
         $this->assertProviderSupportsWindows($provider);
 
-        $enrollments = Enrollment::query()
+        $limit = max(1, $limit);
+
+        // Read one extra row so reaching the cap is reported instead of
+        // silently dropping the rest of the candidate set.
+        $rows = Enrollment::query()
             ->whereIn('enrollment_status', [
                 EnrollmentStatusEnum::ACTIVE->value,
                 EnrollmentStatusEnum::SUSPENDED->value,
@@ -61,8 +74,11 @@ final readonly class AccessReconciliationReport
             ])
             ->with(['productDeliveryOption', 'customer'])
             ->orderBy('id')
-            ->limit(max(1, $limit))
+            ->limit($limit + 1)
             ->get();
+
+        $truncated   = $rows->count() > $limit;
+        $enrollments = $rows->take($limit);
 
         $entries = [];
 
@@ -77,6 +93,7 @@ final readonly class AccessReconciliationReport
             enrollmentsScanned: $enrollments->count(),
             provider: $provider?->value,
             repair: $repair,
+            truncated: $truncated,
         );
     }
 
@@ -173,18 +190,18 @@ final readonly class AccessReconciliationReport
         if (! $snapshot->reachable || $snapshot->allowsAccess === null) {
             $unknown = true;
             $note    = $snapshot->reachable ? 'provider_access_unknown' : 'provider_unreachable';
-        } elseif ($intended->end !== null && $intended->end->isPast()) {
-            // The provider still lists the learner after the intended expiry;
-            // the local revocation block is irrelevant here because access
-            // should already be gone.
+        } elseif (! $this->intendedAllowsAccessNow($enrollment, $intended)) {
+            // Intent is "no access now" — the window ended, or the enrollment is
+            // suspended. A provider that still lists the learner is the
+            // security-relevant drift, whatever the local revocation says.
             if ($snapshot->allowsAccess) {
                 $direction = AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY;
             } else {
                 $note = 'provider_access_absent_as_expected';
             }
         } elseif (! $snapshot->allowsAccess) {
-            if ($this->revocationRecorded($enrollment, $provider)) {
-                // A refund/revocation explains the absence; it is not drift.
+            if ($this->revocationExplainsAbsence($enrollment, $provider)) {
+                // A refund/suspension revocation explains the absence; it is not drift.
                 $note = 'revocation_recorded';
             } else {
                 $direction = AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER;
@@ -195,10 +212,8 @@ final readonly class AccessReconciliationReport
         } elseif ($granted === null) {
             $unknown = true;
             $note    = 'granted_window_missing';
-        } elseif ($granted->isUnlimited() !== $intended->isUnlimited()) {
-            $direction = AccessDriftDirectionEnum::UNLIMITED_MISMATCH;
-        } elseif ($this->endsMoreThanOneDayEarlier($granted, $intended)) {
-            $direction = AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER;
+        } else {
+            $direction = $this->windowDirection($granted, $intended);
         }
 
         $repairable = $this->isRepairable($enrollment, $adapter, $direction);
@@ -230,30 +245,91 @@ final readonly class AccessReconciliationReport
         );
     }
 
-    private function endsMoreThanOneDayEarlier(AccessWindow $granted, AccessWindow $intended): bool
+    /**
+     * Whether the shop intends the learner to have access right now.
+     *
+     * A stored expired row whose window was extended in the future derives back
+     * to active, so enterability is decided from the window plus the states
+     * that are not time-based (suspended/cancelled/awaiting payment).
+     */
+    private function intendedAllowsAccessNow(Enrollment $enrollment, AccessWindow $intended): bool
     {
-        if ($granted->end === null || $intended->end === null) {
+        if (in_array($enrollment->enrollment_status, [
+            EnrollmentStatusEnum::AWAITING_PAYMENT,
+            EnrollmentStatusEnum::SUSPENDED,
+            EnrollmentStatusEnum::CANCELLED,
+        ], true)) {
             return false;
         }
 
-        if (! $granted->end->lessThan($intended->end)) {
-            return false;
-        }
-
-        return $intended->end->getTimestamp() - $granted->end->getTimestamp() > self::DRIFT_THRESHOLD_SECONDS;
+        return $intended->start !== null
+            && ! $intended->start->isFuture()
+            && ($intended->end === null || ! $intended->end->isPast());
     }
 
     /**
-     * A locally recorded revocation explains why the provider no longer lists
-     * the learner, so an absence in that state is not drift.
+     * The direction of a moved window. More access than promised is the
+     * security-relevant case and wins when both boundaries move.
      */
-    private function revocationRecorded(Enrollment $enrollment, ProvisioningProviderEnum $provider): bool
+    private function windowDirection(
+        AccessWindow $granted,
+        AccessWindow $intended,
+    ): ?AccessDriftDirectionEnum {
+        if ($granted->isUnlimited() !== $intended->isUnlimited()) {
+            return AccessDriftDirectionEnum::UNLIMITED_MISMATCH;
+        }
+
+        if ($this->boundaryLater($granted->end, $intended->end)
+            || $this->boundaryEarlier($granted->start, $intended->start)
+        ) {
+            return AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY;
+        }
+
+        if ($this->boundaryEarlier($granted->end, $intended->end)
+            || $this->boundaryLater($granted->start, $intended->start)
+        ) {
+            return AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER;
+        }
+
+        return null;
+    }
+
+    private function boundaryLater(?CarbonImmutable $granted, ?CarbonImmutable $intended): bool
     {
-        if ($enrollment->revocation_status !== null) {
+        return $granted !== null && $intended !== null
+                                 && $granted->getTimestamp() - $intended->getTimestamp() > self::DRIFT_THRESHOLD_SECONDS;
+    }
+
+    private function boundaryEarlier(?CarbonImmutable $granted, ?CarbonImmutable $intended): bool
+    {
+        return $granted !== null && $intended !== null
+                                 && $intended->getTimestamp() - $granted->getTimestamp() > self::DRIFT_THRESHOLD_SECONDS;
+    }
+
+    /**
+     * A refund or suspension revocation explains why the provider no longer
+     * lists the learner, so an absence in that state is not drift.
+     */
+    private function revocationExplainsAbsence(
+        Enrollment $enrollment,
+        ProvisioningProviderEnum $provider,
+    ): bool {
+        $providerStatus = data_get(
+            $enrollment->provisioning_data,
+            "revocation.providers.{$provider->value}.status",
+        );
+
+        if (in_array($providerStatus, [
+            EnrollmentRevocationStatusEnum::REVOKED->value,
+            EnrollmentRevocationStatusEnum::PENDING->value,
+        ], true)) {
             return true;
         }
 
-        return is_array(data_get($enrollment->provisioning_data, "revocation.providers.{$provider->value}"));
+        return in_array($enrollment->revocation_status, [
+            EnrollmentRevocationStatusEnum::REVOKED,
+            EnrollmentRevocationStatusEnum::PENDING,
+        ], true);
     }
 
     private function isRepairable(
@@ -345,7 +421,6 @@ final readonly class AccessReconciliationReport
             direction: $direction,
             unknown: $unknown,
             reachable: $snapshot->reachable,
-            windowKnown: $snapshot->windowKnown,
             repairable: $repairable,
             repaired: $repaired,
             note: $note,

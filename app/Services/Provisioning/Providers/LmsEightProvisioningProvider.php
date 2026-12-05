@@ -121,8 +121,6 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         return new ProviderGrantSnapshot(
             reachable: true,
             allowsAccess: $allowsAccess,
-            window: null,
-            windowKnown: false,
         );
     }
 

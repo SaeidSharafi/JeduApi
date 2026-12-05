@@ -60,10 +60,42 @@ it('prints one stable json document and changes nothing when run twice', functio
     expect($second)->toBe($first)
         ->and($document['summary']['drift'])->toBe(1)
         ->and($document['entries'][0]['direction'])->toBe('provider_ends_earlier')
-        ->and($document['entries'][0]['window_known'])->toBeFalse()
+        ->and($document['truncated'])->toBeFalse()
         ->and($enrollment->provisioningAttempts()->count())->toBe(0);
 });
 
+it('filters with the --provider option instead of a positional argument', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    $fake = new FakeLmsEightService();
+    $fake->grantCourseAccess('reconcile_user', '55', new AccessWindow(null, null), 'seed');
+    app()->instance(App\Contracts\Integrations\LmsEightClientContract::class, $fake);
+    reconcileAccessCommandEnrollment();
+
+    Artisan::call('provisioning:reconcile-access', ['--provider' => 'lms_eight', '--json' => true]);
+    $document = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($document['provider'])->toBe('lms_eight')
+        ->and($document['summary']['providers_compared'])->toBe(1);
+});
+
+it('marks the report truncated when the limit is reached and warns on the table', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    $fake = new FakeLmsEightService();
+    $fake->grantCourseAccess('reconcile_user', '55', new AccessWindow(null, null), 'seed');
+    app()->instance(App\Contracts\Integrations\LmsEightClientContract::class, $fake);
+    reconcileAccessCommandEnrollment();
+    reconcileAccessCommandEnrollment();
+
+    Artisan::call('provisioning:reconcile-access', ['--json' => true, '--limit' => 1]);
+    $document = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+
+    expect($document['truncated'])->toBeTrue()
+        ->and($document['summary']['enrollments_scanned'])->toBe(1);
+
+    Artisan::call('provisioning:reconcile-access', ['--limit' => 1]);
+    expect(Artisan::output())->toContain('Only the first 1 enrollment(s) were inspected');
+});
+
 it('fails for an unknown provider', function (): void {
-    $this->artisan('provisioning:reconcile-access', ['provider' => 'nope'])->assertFailed();
+    $this->artisan('provisioning:reconcile-access', ['--provider' => 'nope'])->assertFailed();
 });

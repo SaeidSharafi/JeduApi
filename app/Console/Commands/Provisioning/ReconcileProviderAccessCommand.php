@@ -25,7 +25,7 @@ use InvalidArgumentException;
 final class ReconcileProviderAccessCommand extends Command
 {
     protected $signature = 'provisioning:reconcile-access
-        {provider? : Provider key to inspect (moodle, lms_eight)}
+        {--provider= : Provider key to inspect (moodle, lms_eight)}
         {--repair : Queue an idempotent re-grant for window drift}
         {--json : Print one stable JSON document instead of a table}
         {--limit=500 : Maximum number of enrollments to inspect}';
@@ -34,7 +34,7 @@ final class ReconcileProviderAccessCommand extends Command
 
     public function handle(AccessReconciliationReport $report): int
     {
-        $providerName = $this->argument('provider');
+        $providerName = $this->option('provider');
         $provider     = null;
 
         if (is_string($providerName) && $providerName !== '') {
@@ -66,6 +66,13 @@ final class ReconcileProviderAccessCommand extends Command
             ));
 
             return self::SUCCESS;
+        }
+
+        if ($result->truncated) {
+            $this->warn(sprintf(
+                'Only the first %d enrollment(s) were inspected; rerun with a higher --limit to cover the rest.',
+                $result->enrollmentsScanned,
+            ));
         }
 
         $this->renderTable($result);

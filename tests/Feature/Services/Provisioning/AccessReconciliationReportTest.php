@@ -31,6 +31,7 @@ function reconcileAccessEnrollment(
     ?CarbonImmutable $grantedEnd,
     ?EnrollmentRevocationStatusEnum $revocation = null,
     bool $storeWindow = true,
+    ?EnrollmentRevocationStatusEnum $providerRevocation = null,
 ): Enrollment {
     $customer = User::factory()->create();
     $method   = match ($provider) {
@@ -62,6 +63,13 @@ function reconcileAccessEnrollment(
         ];
     }
 
+    $provisioningData = ['providers' => [$provider->value => $outcome]];
+    if ($providerRevocation !== null) {
+        $provisioningData['revocation']['providers'][$provider->value] = [
+            'status' => $providerRevocation->value,
+        ];
+    }
+
     $enrollment->forceFill([
         'enrollment_status' => $status,
         'access_start_date' => $intendedStart,
@@ -76,7 +84,7 @@ function reconcileAccessEnrollment(
             ]],
             'status' => 'healthy',
         ],
-        'provisioning_data' => ['providers' => [$provider->value => $outcome]],
+        'provisioning_data' => $provisioningData,
     ])->saveQuietly();
 
     return $enrollment->fresh();
@@ -112,7 +120,6 @@ it('reads Moodle membership through the new read-only seam', function (): void {
 
     expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY)
         ->and($entry->provider)->toBe('moodle')
-        ->and($entry->windowKnown)->toBeFalse()
         ->and($entry->enrollmentUuid)->toBe($enrollment->uuid);
 });
 
@@ -183,6 +190,43 @@ it('reports a granted window that ends earlier than the intended window', functi
     expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER)
         ->and($entry->unknown)->toBeFalse()
         ->and($entry->repairable)->toBeTrue();
+});
+
+it('reports a granted window that ends later than intended as the provider allowing more', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::ACTIVE,
+        '2026-01-01',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-04-15 23:59:59', 'Asia/Tehran'),
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run()->entries[0];
+
+    expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY)
+        ->and($entry->unknown)->toBeFalse()
+        ->and($entry->repairable)->toBeFalse();
+});
+
+it('reports a granted window that starts earlier than intended as the provider allowing more', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::ACTIVE,
+        '2026-01-15',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-03-01 23:59:59', 'Asia/Tehran'),
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run()->entries[0];
+
+    expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY)
+        ->and($entry->unknown)->toBeFalse();
 });
 
 it('reports an unlimited mismatch', function (): void {
@@ -288,6 +332,70 @@ it('does not report a missing provider grant as drift when a revocation was reco
         CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
         CarbonImmutable::parse('2026-03-01 23:59:59', 'Asia/Tehran'),
         EnrollmentRevocationStatusEnum::REVOKED,
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run()->entries[0];
+
+    expect($entry->direction)->toBeNull()
+        ->and($entry->unknown)->toBeFalse();
+});
+
+it('treats a correctly revoked suspended enrollment as in sync', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    app(LmsEightClientContract::class)->revokeCourseAccess('reconcile_user', '55', 'seed');
+    reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::SUSPENDED,
+        '2026-01-01',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-03-01 23:59:59', 'Asia/Tehran'),
+        EnrollmentRevocationStatusEnum::REVOKED,
+        providerRevocation: EnrollmentRevocationStatusEnum::REVOKED,
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run()->entries[0];
+
+    expect($entry->direction)->toBeNull()
+        ->and($entry->unknown)->toBeFalse()
+        ->and($entry->allowsAccess)->toBeFalse();
+});
+
+it('reports a suspension whose revocation failed while the provider still allows access', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::SUSPENDED,
+        '2026-01-01',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-03-01 23:59:59', 'Asia/Tehran'),
+        EnrollmentRevocationStatusEnum::FAILED,
+        providerRevocation: EnrollmentRevocationStatusEnum::FAILED,
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run()->entries[0];
+
+    expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY)
+        ->and($entry->unknown)->toBeFalse()
+        ->and($entry->repairable)->toBeFalse();
+});
+
+it('treats a correctly revoked expired enrollment as in sync', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    app(LmsEightClientContract::class)->revokeCourseAccess('reconcile_user', '55', 'seed');
+    reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::EXPIRED,
+        '2026-01-01',
+        '2026-01-10',
+        CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-01-10 23:59:59', 'Asia/Tehran'),
+        EnrollmentRevocationStatusEnum::REVOKED,
+        providerRevocation: EnrollmentRevocationStatusEnum::REVOKED,
     );
 
     $entry = app(AccessReconciliationReport::class)->run()->entries[0];

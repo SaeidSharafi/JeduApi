@@ -82,8 +82,7 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider,
      * Read-only membership probe for the reconciliation report.
      *
      * Moodle returns the learner's courses without enrolment dates, so the
-     * snapshot can answer "still a member" but never a provider-side window:
-     * `windowKnown` stays false until Moodle exposes bounds.
+     * snapshot can answer "still a member" but never a provider-side window.
      */
     public function inspectGrant(Enrollment $enrollment): ProviderGrantSnapshot
     {
@@ -100,8 +99,6 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider,
         return new ProviderGrantSnapshot(
             reachable: true,
             allowsAccess: $allows,
-            window: null,
-            windowKnown: false,
         );
     }
 

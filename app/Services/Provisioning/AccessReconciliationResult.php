@@ -20,6 +20,7 @@ final readonly class AccessReconciliationResult
         public int $enrollmentsScanned,
         public ?string $provider,
         public bool $repair,
+        public bool $truncated,
     ) {}
 
     /**
@@ -68,6 +69,7 @@ final readonly class AccessReconciliationResult
      * @return array{
      *     provider: string|null,
      *     repair: bool,
+     *     truncated: bool,
      *     summary: array{
      *         enrollments_scanned: int,
      *         providers_compared: int,
@@ -85,9 +87,10 @@ final readonly class AccessReconciliationResult
         $counts = $this->counts();
 
         return [
-            'provider' => $this->provider,
-            'repair'   => $this->repair,
-            'summary'  => [
+            'provider'  => $this->provider,
+            'repair'    => $this->repair,
+            'truncated' => $this->truncated,
+            'summary'   => [
                 'enrollments_scanned' => $this->enrollmentsScanned,
                 'providers_compared'  => count($this->entries),
                 'in_sync'             => $counts['in_sync'],
