@@ -64,8 +64,8 @@ describe('ChangeEnrollmentStatusController', function (): void {
         ]);
 
         $response = $this->postJson(route('api.v1.admin.enrollments.change-status', ['enrollment' => $enrollment->id]), [
-            'new_status' => EnrollmentStatusEnum::ACTIVE->value,
-            'reason'     => null,
+            'new_status' => EnrollmentStatusEnum::SUSPENDED->value,
+            'reason'     => 'Suspended for review.',
         ]);
 
         $response->assertStatus(422)

@@ -5,12 +5,17 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Enrollment;
 
 use App\Data\Admin\Enrollment\EnrollmentUpdateData;
+use App\Enums\EnrollmentStatusEnum;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentAccessState;
 use App\Services\Provisioning\ProvisioningAttemptService;
 
 final readonly class UpdateEnrollmentAction
 {
-    public function __construct(private ProvisioningAttemptService $attempts) {}
+    public function __construct(
+        private ProvisioningAttemptService $attempts,
+        private EnrollmentAccessState $accessState,
+    ) {}
 
     /**
      * Execute the action.
@@ -32,10 +37,22 @@ final readonly class UpdateEnrollmentAction
         }
 
         if ($accessDatesChanged) {
+            $requestedStatus = $enrollment->enrollment_status;
+
+            // An extension that grants access now re-opens an expired row; the
+            // reconciliation must then re-grant as ACTIVE so the job records the
+            // new window instead of skipping it.
+            if ($requestedStatus === EnrollmentStatusEnum::EXPIRED
+                && $this->accessState->hasEffectiveAccess($enrollment)
+            ) {
+                $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+                $requestedStatus = EnrollmentStatusEnum::ACTIVE;
+            }
+
             $this->attempts->recordAccessReconciliation(
                 $enrollment,
                 ['reason'               => $data->reason ?? 'Enrollment access dates changed.',
-                    'status'            => $enrollment->enrollment_status->value,
+                    'status'            => $requestedStatus->value,
                     'access_start_date' => $data->access_start_date, 'access_end_date' => $data->access_end_date,
                 ],
                 auth('staff')->id(),
