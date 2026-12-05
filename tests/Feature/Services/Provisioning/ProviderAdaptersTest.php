@@ -74,7 +74,7 @@ it('provisions SpotPlayer and returns canonical references', function (): void {
         'license_key' => 'LIC-1', 'player_url' => 'https://player.test/1',
     ]);
 
-    expect((new SpotPlayerProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))->toBe([
+    expect((new SpotPlayerProvisioningProvider($service))->provision($enrollment, adapterAccessWindow())->toArray())->toBe([
         'spot_id' => 'SPOT-1', 'license_key' => 'LIC-1', 'player_url' => 'https://player.test/1',
     ]);
 });
@@ -186,7 +186,7 @@ it('reports immutable paid value and the complete discount for an IMS enrollment
             && $payload['payment']['discount_amount'] === 40000;
     })->andReturn(['data' => ['enrollment_id' => 9]]);
 
-    expect((new ImsProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
+    expect((new ImsProvisioningProvider($service))->provision($enrollment, adapterAccessWindow())->toArray())
         ->toMatchArray(['course_code' => 'IMS-PRICE-1', 'ims_enrollment_id' => 9]);
 });
 
@@ -206,7 +206,7 @@ it('provisions Skyroom into a staff-created room', function (): void {
     $service->shouldReceive('findOrCreateUser')->once()->andReturn(['skyroom_user_id' => 42]);
     $service->shouldReceive('addUserToRoom')->once()->with(10, 42);
 
-    expect((new SkyroomProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
+    expect((new SkyroomProvisioningProvider($service))->provision($enrollment, adapterAccessWindow())->toArray())
         ->toBe(['room_id' => 10, 'skyroom_user_id' => 42]);
 });
 
@@ -261,7 +261,7 @@ it('revokes Moodle access for suspended lifecycle changes', function (): void {
             'providers' => [
                 'moodle' => [
                     'status' => 'success', 'data' => [
-                        'moodle_user_id' => 42, 'moodle_course_id' => 99,
+                        'moodle_user_id' => 42, 'moodle_username' => 'student', 'moodle_course_id' => 99,
                     ],
                 ],
             ],
@@ -274,7 +274,7 @@ it('revokes Moodle access for suspended lifecycle changes', function (): void {
         $enrollment,
         ['requested_status' => EnrollmentStatusEnum::SUSPENDED->value],
         adapterAccessWindow(),
-    ))->toBe(['moodle_user_id' => 42, 'moodle_course_id' => 99]);
+    )->toArray())->toMatchArray(['moodle_user_id' => 42, 'moodle_course_id' => 99]);
 });
 
 it('grants Moodle the resolved window as UTC instants and sends no end when it is unlimited', function (AccessWindow $window, ?int $startTime, ?int $endTime): void {
@@ -290,8 +290,8 @@ it('grants Moodle the resolved window as UTC instants and sends no end when it i
     $client->shouldReceive('enrollUser')->once()->with(42, 99, $startTime, $endTime, 5);
     $client->shouldReceive('getLoginPath')->andReturn('/login');
 
-    expect((new MoodleAdapter($client))->provision($enrollment, $window))->toBe([
-        'moodle_user_id' => 42, 'moodle_user_name' => 'student', 'moodle_course_id' => 99,
+    expect((new MoodleAdapter($client))->provision($enrollment, $window)->toArray())->toBe([
+        'moodle_user_id' => 42, 'moodle_username' => 'student', 'moodle_course_id' => 99,
         'course_url'     => 'https://moodle.test/course/99', 'login_path' => '/login', 'provisioned_at' => now()->toISOString(),
     ]);
 })->with([
@@ -307,7 +307,7 @@ it('grants Moodle the resolved window as UTC instants and sends no end when it i
 ]);
 
 it('re-grants Moodle course access with the resolved window during active reconciliation', function (): void {
-    $references = ['moodle_user_id' => 42, 'moodle_course_id' => 99];
+    $references = ['moodle_user_id' => 42, 'moodle_username' => 'student', 'moodle_course_id' => 99];
     $enrollment = Enrollment::factory()->create(['provisioning_data' => ['providers' => ['moodle' => ['data' => $references]]]]);
     $client     = $this->mock(MoodleClientContract::class);
     $client->shouldReceive('getDefaultRoleId')->andReturn(5);
@@ -315,7 +315,7 @@ it('re-grants Moodle course access with the resolved window during active reconc
 
     expect((new MoodleAdapter($client))->reconcileAccess($enrollment, [
         'requested_status' => 'active', 'access_start_date' => '2026-01-01T00:00:00Z', 'access_end_date' => '2026-12-31T00:00:00Z',
-    ], adapterAccessWindow('2026-01-02', '2026-01-31')))->toBe($references);
+    ], adapterAccessWindow('2026-01-02', '2026-01-31'))->toArray())->toMatchArray($references);
 });
 
 it('rejects Moodle reconciliation without references or for an unsupported lifecycle', function (array $references, string $status, string $message): void {
@@ -385,7 +385,7 @@ it('enrolls an applicable Moodle quiz user and returns only canonical references
     $client->shouldReceive('getDefaultRoleId')->once()->andReturn(5);
     $client->shouldReceive('enrollUser')->once()->with(42, 654, null, null, 5);
 
-    expect((new MoodleQuizAdapter($client))->provision($enrollment, adapterAccessWindow()))->toBe([
+    expect((new MoodleQuizAdapter($client))->provision($enrollment, adapterAccessWindow())->toArray())->toBe([
         'moodle_user_id' => 42, 'moodle_username' => 'quiz-student', 'moodle_course_id' => 654,
     ]);
 });

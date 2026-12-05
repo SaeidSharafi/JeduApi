@@ -6,14 +6,16 @@ namespace App\Services\Provisioning\Providers;
 
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
-use App\Contracts\Provisioning\RevocationProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\References\MoodleQuizProvisioningReference;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProviderCapabilities;
 use Illuminate\Support\Carbon;
 
-final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvider, RevocationProvider
+final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvider
 {
     public function __construct(private MoodleClientContract $moodle) {}
 
@@ -22,12 +24,24 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
         return ProvisioningProviderEnum::MOODLE_QUIZ;
     }
 
-    public function supportsAccessReconciliation(): bool
+    public function capabilities(): ProviderCapabilities
     {
-        return false;
+        // Quizzes are granted as a plain Moodle course enrolment with no access
+        // window, and the quiz grant is moved only by re-provisioning.
+        return new ProviderCapabilities(
+            window: false,
+            revocation: true,
+            reconciliation: false,
+            idempotentGrant: true,
+        );
     }
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): array
+    public function profileRequirements(): array
+    {
+        return ['civil_id', 'civil_id_type'];
+    }
+
+    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference
     {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');
@@ -47,11 +61,19 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
         [$moodleUserId, $moodleUsername] = $this->moodle->findOrCreateUser($enrollment->customer);
         $this->moodle->enrollUser($moodleUserId, $courseId, null, null, $this->moodle->getDefaultRoleId());
 
-        return [
-            'moodle_user_id'   => $moodleUserId,
-            'moodle_username'  => $moodleUsername,
-            'moodle_course_id' => $courseId,
-        ];
+        return new MoodleQuizProvisioningReference(
+            moodle_user_id: $moodleUserId,
+            moodle_username: $moodleUsername,
+            moodle_course_id: $courseId,
+        );
+    }
+
+    /** @param  array<string, mixed>  $context */
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    {
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.reconciliation_not_supported')
+        );
     }
 
     public function revoke(Enrollment $enrollment): array

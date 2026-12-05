@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Provisioning;
 
 use App\Contracts\Provisioning\ProvisioningProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\ProvisioningAttemptStatusEnum;
@@ -91,10 +92,9 @@ final class ProvisioningAttemptService
         });
     }
 
-    /** @param  array<string, mixed>  $references */
-    public function succeed(ProvisioningAttempt $attempt, array $references): void
+    public function succeed(ProvisioningAttempt $attempt, ProvisioningReference $reference, AccessWindow $window): void
     {
-        DB::transaction(function () use ($attempt, $references): void {
+        DB::transaction(function () use ($attempt, $reference, $window): void {
             $lockedAttempt = ProvisioningAttempt::query()->lockForUpdate()->find($attempt->id);
             if (! $lockedAttempt || $lockedAttempt->status !== ProvisioningAttemptStatusEnum::RUNNING) {
                 return;
@@ -121,7 +121,11 @@ final class ProvisioningAttemptService
             data_set($data, "providers.{$provider}", [
                 'status'           => ProvisioningOutcomeStatusEnum::SUCCESS->value,
                 'attempt_sequence' => $lockedAttempt->sequence,
-                'data'             => $this->safeReferences($references),
+                'data'             => $reference->toArray(),
+                'window'           => [
+                    'start' => $window->start?->toISOString(),
+                    'end'   => $window->end?->toISOString(),
+                ],
             ]);
             $isAccessReconciliation = $this->isAccessReconciliation($lockedAttempt);
             if ($isAccessReconciliation) {
@@ -151,18 +155,17 @@ final class ProvisioningAttemptService
         });
     }
 
-    /** @param  array<string, mixed>  $references */
     public function manuallyResolve(
         Enrollment $enrollment,
         ProvisioningProviderEnum $provider,
-        array $references,
+        ProvisioningReference $reference,
         string $reason,
         int $staffId
     ): ProvisioningAttempt {
         return DB::transaction(function () use (
             $enrollment,
             $provider,
-            $references,
+            $reference,
             $reason,
             $staffId
         ): ProvisioningAttempt {
@@ -179,7 +182,7 @@ final class ProvisioningAttemptService
                 'failure_metadata' => ['reason' => mb_substr($reason, 0, 500)],
             ]);
             $this->mergeManualProviderOutcome($enrollment, $provider, ProvisioningOutcomeStatusEnum::SUCCESS->value,
-                $references);
+                $reference);
 
             return $attempt;
         });
@@ -207,7 +210,7 @@ final class ProvisioningAttemptService
                 'failed_at'                 => now(),
                 'manual_action_required_at' => now(),
             ]);
-            $this->mergeManualProviderOutcome($enrollment, $provider, ProvisioningOutcomeStatusEnum::WAIVED->value, []);
+            $this->mergeManualProviderOutcome($enrollment, $provider, ProvisioningOutcomeStatusEnum::WAIVED->value, null);
 
             return $attempt;
         });
@@ -234,7 +237,7 @@ final class ProvisioningAttemptService
 
             $adapter       = $this->providers->resolve($providerEnum);
             $references    = data_get($enrollment->provisioning_data, "providers.{$providerEnum->value}.data", []);
-            $supported     = $this->supportsAccessReconciliation($adapter, $context, $references);
+            $supported     = $this->canReconcileAccess($adapter, $context, $references);
             $attemptStatus = $supported
                 ? ProvisioningAttemptStatusEnum::QUEUED
                 : ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED;
@@ -345,19 +348,18 @@ final class ProvisioningAttemptService
         $revocations->dispatchAttempts($revocations->retry($enrollment));
     }
 
-    /** @param  array<string, mixed>  $references */
     private function mergeManualProviderOutcome(
         Enrollment $enrollment,
         ProvisioningProviderEnum $provider,
         string $status,
-        array $references
+        ?ProvisioningReference $reference
     ): void {
         $enrollment->refresh();
         $data = $enrollment->provisioning_data ?? [];
         data_set($data, "providers.{$provider->value}", [
             'status'           => $status,
             'attempt_sequence' => ((int) data_get($data, "providers.{$provider->value}.attempt_sequence", 0)) + 1,
-            'data'             => $this->safeReferences($references),
+            'data'             => $reference?->toArray() ?? [],
         ]);
         $enrollment->provisioning_data = $data;
         $this->resolveEnrollment($enrollment);
@@ -383,8 +385,11 @@ final class ProvisioningAttemptService
         }
     }
 
-    /** @param array<string, mixed> $context @param array<string, mixed> $references */
-    private function supportsAccessReconciliation(
+    /**
+     * @param  array<string, mixed>  $context
+     * @param  array<string, mixed>  $references
+     */
+    private function canReconcileAccess(
         ProvisioningProvider $adapter,
         array $context,
         array $references
@@ -396,7 +401,7 @@ final class ProvisioningAttemptService
             EnrollmentStatusEnum::CANCELLED->value,
         ];
 
-        return $adapter->supportsAccessReconciliation()
+        return $adapter->capabilities()->reconciliation
             && in_array($context['status'] ?? null, $supportedStatuses, true)
             && $references !== [];
     }
@@ -506,15 +511,5 @@ final class ProvisioningAttemptService
         }
 
         return $safe;
-    }
-
-    /** @param  array<string, mixed>  $references  @return array<string, mixed> */
-    private function safeReferences(array $references): array
-    {
-        return collect($references)->only([
-            'moodle_user_id', 'moodle_user_name', 'moodle_username', 'moodle_course_id', 'course_url',
-            'ims_student_id', 'ims_enrollment_id', 'course_code', 'spot_id', 'license_key', 'player_url',
-            'login_path', 'nili_room_id', 'room_id', 'skyroom_user_id', 'provisioned_at',
-        ])->all();
     }
 }

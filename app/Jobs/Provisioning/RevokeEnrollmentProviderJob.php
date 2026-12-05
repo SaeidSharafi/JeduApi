@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Jobs\Provisioning;
 
 use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
-use App\Contracts\Provisioning\RevocationProvider;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Services\Provisioning\EnrollmentRevocationService;
 use App\Services\Provisioning\ProvisioningAttemptService;
@@ -54,7 +53,7 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
         }
 
         $adapter = $providers->resolve($attempt->provider);
-        if (! $adapter instanceof RevocationProvider) {
+        if (! $adapter->capabilities()->revocation) {
             $exception = new UnrecoverableProvisioningException(
                 __('messages.provisioning.revocation_not_supported')
             );

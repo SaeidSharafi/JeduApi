@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Shop\Student;
 
 use App\Contracts\Integrations\ImsClientContract;
+use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\References\LmsEightProvisioningReference;
+use App\Data\Provisioning\References\MoodleProvisioningReference;
+use App\Data\Provisioning\References\SpotPlayerProvisioningReference;
 use App\Data\Shop\Product\ProductDeliveryOptionCardData;
 use App\Data\Shop\Student\Blocks\DigitalAssetFileData;
+use App\Data\Shop\Student\Enrollment\AccessWindowData;
 use App\Data\Shop\Student\Enrollment\DeliveryAccessData;
 use App\Data\Shop\Student\Enrollment\EnrollmentCertificateInfoData;
 use App\Data\Shop\Student\Enrollment\EnrollmentDetailData;
@@ -24,6 +29,7 @@ use App\Enums\EnrollmentSurveyStateEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Enums\ProvisioningOutcomeStatusEnum;
+use App\Enums\ProvisioningProviderEnum;
 use App\Enums\User\CivilIdTypeEnum;
 use App\Enums\User\GenderEnum;
 use App\Exceptions\BundleStructuralInvariantException;
@@ -34,8 +40,10 @@ use App\Models\Enrollment;
 use App\Models\Review;
 use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Provisioning\AccessWindow;
+use Carbon\CarbonImmutable;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Http\Client\ConnectionException;
+use InvalidArgumentException;
 use Spatie\LaravelData\DataCollection;
 
 final readonly class GetEnrollmentDetailAction
@@ -362,23 +370,31 @@ final readonly class GetEnrollmentDetailAction
         $deliveryMethod = $deliveryOption->delivery_method;
         $details        = $deliveryOption->details_json               ?? [];
         $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
+        $access         = $this->buildAccessWindow($enrollment);
+
+        $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE, MoodleProvisioningReference::class);
+        $lmsEight   = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT, LmsEightProvisioningReference::class);
+        $spotPlayer = $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER, SpotPlayerProvisioningReference::class);
 
         return match ($deliveryMethod) {
             DeliveryMethodEnum::LIVE_SESSION_NILIROOM => new DeliveryAccessData(
                 type: $deliveryMethod->value,
+                access: $access,
                 session_label: 'کلاس آنلاین',
                 join_url_path: $this->joinUrlPath($enrollment),
                 is_ready: filled(data_get($details, 'nili_room_id')),
             ),
             DeliveryMethodEnum::LIVE_SESSION_SKYROOM => new DeliveryAccessData(
                 type: $deliveryMethod->value,
+                access: $access,
                 session_label: 'کلاس آنلاین',
                 join_url_path: $this->joinUrlPath($enrollment),
                 is_ready: data_get($provisioning, 'skyroom.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
             ),
             DeliveryMethodEnum::LMS_MOODLE => new DeliveryAccessData(
                 type: $deliveryMethod->value,
-                course_url: data_get($provisioning, 'moodle.data.course_url'),
+                access: $access,
+                course_url: $moodle instanceof MoodleProvisioningReference ? $moodle->course_url : null,
                 completed: (bool) data_get($provisioning, 'moodle.sync.completed', false),
                 course_grade: $resultsLocked ? null : data_get($provisioning, 'moodle.sync.course_grade'),
                 is_ready: data_get($provisioning, 'moodle.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
@@ -388,26 +404,124 @@ final readonly class GetEnrollmentDetailAction
             // pending until the provider adapter provisions the external course.
             DeliveryMethodEnum::LMS_EIGHT => new DeliveryAccessData(
                 type: $deliveryMethod->value,
-                course_url: data_get($provisioning, 'lms_eight.data.course_url'),
+                access: $access,
+                course_url: $lmsEight instanceof LmsEightProvisioningReference ? $lmsEight->course_url : null,
                 is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
             ),
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER => new DeliveryAccessData(
                 type: $deliveryMethod->value,
-                license_key: data_get($provisioning, 'spotplayer.data.license_key'),
-                player_url: data_get($provisioning, 'spotplayer.data.player_url'),
+                access: $access,
+                license_key: $spotPlayer instanceof SpotPlayerProvisioningReference ? $spotPlayer->license_key : null,
+                player_url: $spotPlayer instanceof SpotPlayerProvisioningReference ? $spotPlayer->player_url : null,
                 is_ready: data_get($provisioning, 'spotplayer.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
             ),
             DeliveryMethodEnum::IN_PERSON => new DeliveryAccessData(
                 type: $deliveryMethod->value,
+                access: $access,
                 address: data_get($details, 'address'),
                 map_url: data_get($details, 'map_url'),
                 is_ready: filled(data_get($details, 'address')),
             ),
             DeliveryMethodEnum::DIRECT_DOWNLOAD => new DeliveryAccessData(
                 type: $deliveryMethod->value,
+                access: $access,
                 is_ready: true,
             ),
         };
+    }
+
+    /**
+     * One normalized access block for every delivery method: the window the
+     * provider was actually granted when it is stored, otherwise the window the
+     * resolver would grant now.
+     */
+    private function buildAccessWindow(Enrollment $enrollment): AccessWindowData
+    {
+        $stored = $this->storedWindow($enrollment);
+        if ($stored !== null) {
+            return $stored;
+        }
+
+        $window = $this->resolveAccessWindow($enrollment);
+        if ($window !== null) {
+            return $this->windowData($window->start, $window->end, $window->isUnlimited());
+        }
+
+        // An impossible window must not break the panel: fall back to the
+        // staff-set dates so support can see and correct them.
+        return $this->windowData(
+            $enrollment->access_start_date?->toImmutable(),
+            $enrollment->access_end_date?->toImmutable(),
+            $enrollment->access_end_date === null,
+        );
+    }
+
+    private function storedWindow(Enrollment $enrollment): ?AccessWindowData
+    {
+        foreach ($enrollment->provisioning_plan['providers'] ?? [] as $entry) {
+            $provider = (string) ($entry['provider'] ?? '');
+            if ($provider === '') {
+                continue;
+            }
+
+            $window = data_get($enrollment->provisioning_data, "providers.{$provider}.window");
+            if (! is_array($window)) {
+                continue;
+            }
+
+            $start = $this->storedBoundary($window['start'] ?? null);
+            $end   = $this->storedBoundary($window['end'] ?? null);
+
+            return $this->windowData($start, $end, $end === null);
+        }
+
+        return null;
+    }
+
+    private function storedBoundary(mixed $value): ?CarbonImmutable
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return CarbonImmutable::parse($value)->setTimezone(AccessWindowResolver::TIMEZONE);
+    }
+
+    private function windowData(?CarbonImmutable $start, ?CarbonImmutable $end, bool $isUnlimited): AccessWindowData
+    {
+        return new AccessWindowData(
+            starts_at: $start !== null ? Verta::instance($start->startOfDay()->toDateTime()) : null,
+            ends_at: $end     !== null ? Verta::instance($end->startOfDay()->toDateTime()) : null,
+            is_unlimited: $isUnlimited,
+        );
+    }
+
+    /**
+     * The stored reference rebuilt as its provider type, or null when the
+     * provider has not stored a complete reference yet.
+     *
+     * @template T of ProvisioningReference
+     *
+     * @param  class-string<T>  $referenceClass
+     * @return T|null
+     */
+    private function storedReference(
+        Enrollment $enrollment,
+        ProvisioningProviderEnum $provider,
+        string $referenceClass
+    ): ?ProvisioningReference {
+        $data = data_get($enrollment->provisioning_data, "providers.{$provider->value}.data");
+        if (! is_array($data) || $data === []) {
+            return null;
+        }
+
+        try {
+            return $referenceClass::fromArray($data);
+        } catch (InvalidArgumentException) {
+            // A reference that cannot be rebuilt is not a granted access record;
+            // the provider-specific fields stay empty instead of guessing.
+            return null;
+        }
     }
 
     /**

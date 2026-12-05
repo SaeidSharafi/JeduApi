@@ -6,11 +6,14 @@ namespace App\Services\Provisioning\Providers;
 
 use App\Contracts\Integrations\SpotPlayerClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\References\SpotPlayerProvisioningReference;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProviderCapabilities;
 
 final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvider
 {
@@ -21,12 +24,24 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
         return ProvisioningProviderEnum::SPOTPLAYER;
     }
 
-    public function supportsAccessReconciliation(): bool
+    public function capabilities(): ProviderCapabilities
     {
-        return false;
+        // Each call issues a new licence, so a repeated grant is not known to be
+        // idempotent; no window, revocation, or reconciliation API exists.
+        return new ProviderCapabilities(
+            window: false,
+            revocation: false,
+            reconciliation: false,
+            idempotentGrant: false,
+        );
     }
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): array
+    public function profileRequirements(): array
+    {
+        return [];
+    }
+
+    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference
     {
         if (! $this->spotPlayer->isEnabled()) {
             throw new UnrecoverableProvisioningException('SpotPlayer provider is disabled.');
@@ -53,11 +68,33 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
             );
         }
 
-        return [
-            'spot_id'     => $spotId,
-            'license_key' => data_get($result, 'license_key'),
-            'player_url'  => data_get($result, 'player_url'),
-        ];
+        $licenseKey = data_get($result, 'license_key');
+        if (! is_string($licenseKey) || mb_trim($licenseKey) === '') {
+            throw new UnrecoverableProvisioningException(
+                __('messages.provisioning.provider_reference_missing', ['provider' => $this->provider()->value])
+            );
+        }
+
+        $playerUrl = data_get($result, 'player_url');
+
+        return new SpotPlayerProvisioningReference(
+            spot_id: $spotId,
+            license_key: $licenseKey,
+            player_url: is_string($playerUrl) ? $playerUrl : null,
+        );
+    }
+
+    /** @param  array<string, mixed>  $context */
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    {
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.reconciliation_not_supported')
+        );
+    }
+
+    public function revoke(Enrollment $enrollment): array
+    {
+        throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
     }
 
     private function isApplicable(Enrollment $enrollment): bool

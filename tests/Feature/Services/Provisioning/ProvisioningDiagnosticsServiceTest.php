@@ -16,14 +16,14 @@ it('exposes the provider failure message verbatim', function (string $lastError)
     $enrollment->update([
         'provisioning_plan'   => ['version' => 1, 'providers' => [['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready']], 'status' => 'degraded'],
         'provisioning_status' => 'degraded',
-        'provisioning_data'   => ['providers' => ['moodle' => ['status' => 'failed', 'last_error' => $lastError, 'data' => ['moodle_user_id' => 4, 'token' => 'secret']]]],
+        'provisioning_data'   => ['providers' => ['moodle' => ['status' => 'failed', 'last_error' => $lastError, 'data' => ['moodle_user_id' => 4, 'moodle_course_id' => 9]]]],
     ]);
 
     $diagnostics = app(ProvisioningDiagnosticsService::class)->diagnostics($enrollment);
 
     expect($diagnostics->status)->toBe('degraded')
         ->and($diagnostics->providers[0]->safe_error)->toBe($lastError)
-        ->and($diagnostics->providers[0]->references)->toBe(['moodle_user_id' => 4]);
+        ->and($diagnostics->providers[0]->references)->toBe(['moodle_user_id' => 4, 'moodle_course_id' => 9]);
 })->with([
     'authored message' => ['IMS student outcome is ambiguous; manual verification required.'],
     // The diagnostics audience already sees the learner's email and id on the same

@@ -43,8 +43,7 @@ final class StudentCourseMoodleSsoController extends Controller
         }
 
         // 3. Provisioning check
-        $moodleUsername = data_get($enrollment->provisioning_data, 'providers.moodle.data.moodle_username')
-            ?? data_get($enrollment->provisioning_data, 'providers.moodle.data.moodle_user_name');
+        $moodleUsername = data_get($enrollment->provisioning_data, 'providers.moodle.data.moodle_username');
 
         if (! is_string($moodleUsername) || $moodleUsername === '') {
             return apiResponse()->validationError(__('messages.enrollments.moodle_provisioning_incomplete'));

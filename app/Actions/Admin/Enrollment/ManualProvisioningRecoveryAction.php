@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Enrollment;
 
+use App\Contracts\Provisioning\ProvisioningReference;
 use App\Data\Admin\Enrollment\ManualProvisioningResolutionData;
 use App\Data\Admin\Enrollment\ManualProvisioningWaiverData;
 use App\Data\Admin\Enrollment\ProvisioningPlanPreviewData;
@@ -11,7 +12,9 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Models\Enrollment;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use App\Services\Provisioning\ProvisioningAttemptService;
+use App\Services\Provisioning\ProvisioningReferenceFactory;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 
 final readonly class ManualProvisioningRecoveryAction
 {
@@ -20,8 +23,8 @@ final readonly class ManualProvisioningRecoveryAction
     public function resolve(Enrollment $enrollment, ManualProvisioningResolutionData $data, int $staffId): Enrollment
     {
         $this->assertProvider($enrollment, $data->provider);
-        $this->validateReferences($data->provider, $data->references);
-        $this->attempts->manuallyResolve($enrollment, $data->provider, $data->references, $data->reason, $staffId);
+        $reference = $this->reference($data->provider, $data->references);
+        $this->attempts->manuallyResolve($enrollment, $data->provider, $reference, $data->reason, $staffId);
 
         return $this->freshEnrollment($enrollment);
     }
@@ -94,20 +97,17 @@ final readonly class ManualProvisioningRecoveryAction
         }
     }
 
-    /** @param array<string, mixed> $references */
-    private function validateReferences(ProvisioningProviderEnum $provider, array $references): void
+    /**
+     * The provider's own reference type owns the field list and rejects a
+     * payload that lost a required identifier.
+     *
+     * @param  array<string, mixed>  $references
+     */
+    private function reference(ProvisioningProviderEnum $provider, array $references): ProvisioningReference
     {
-        $valid = match ($provider) {
-            ProvisioningProviderEnum::SKYROOM                                       => filter_var($references['room_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false,
-            ProvisioningProviderEnum::MOODLE, ProvisioningProviderEnum::MOODLE_QUIZ => collect(['moodle_user_id', 'moodle_course_id'])
-                ->every(fn (string $key): bool => filter_var($references[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false),
-            ProvisioningProviderEnum::LMS_EIGHT => collect(['lms_user_id', 'lms_course_id'])
-                ->every(fn (string $key): bool => filter_var($references[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false),
-            ProvisioningProviderEnum::IMS => collect(['ims_student_id', 'ims_enrollment_id'])
-                ->every(fn (string $key): bool => filter_var($references[$key] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) !== false),
-            ProvisioningProviderEnum::SPOTPLAYER => is_string($references['license_key'] ?? null) && filled($references['license_key']),
-        };
-        if (! $valid) {
+        try {
+            return ProvisioningReferenceFactory::fromArray($provider, $references);
+        } catch (InvalidArgumentException) {
             throw ValidationException::withMessages(['references' => 'Provider-specific canonical references are required.']);
         }
     }

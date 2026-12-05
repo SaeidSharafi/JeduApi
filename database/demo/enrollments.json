@@ -100,7 +100,7 @@
                     "status": "success",
                     "data": {
                         "moodle_user_id": 15021,
-                        "moodle_user_name": "0000000002",
+                        "moodle_username": "0000000002",
                         "moodle_course_id": 408,
                         "login_path": "/moodle/login/index.php?username=0000000002&course=408"
                     },
@@ -175,7 +175,7 @@
                     "status": "success",
                     "data": {
                         "moodle_user_id": 15021,
-                        "moodle_user_name": "0000000002",
+                        "moodle_username": "0000000002",
                         "moodle_course_id": 408,
                         "login_path": "/moodle/login/index.php?username=0000000002&course=408"
                     },

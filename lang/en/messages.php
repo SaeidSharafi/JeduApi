@@ -538,6 +538,9 @@ return [
         'lms_eight_adapter_pending'     => 'LMS Eight enrollment is pending: the provider API is not available yet. Re-trigger provisioning once the integration is connected.',
         'learner_key_missing'           => 'A learner username cannot be built because the customer civil ID or its type is missing.',
         'invalid_access_window'         => 'The enrollment access window ends before it starts.',
+        'profile_requirement_missing'   => 'The learner profile is missing required information (:field); manual action is required.',
+        'reconciliation_not_supported'  => 'The provider has no supported access-reconciliation API; reconcile access manually.',
+        'provider_reference_missing'    => 'The provider did not return a usable provisioning reference (:provider).',
     ],
 
     'exceptions' => [

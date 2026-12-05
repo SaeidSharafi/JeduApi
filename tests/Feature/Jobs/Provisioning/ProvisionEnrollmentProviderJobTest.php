@@ -9,6 +9,9 @@ use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Integrations\NiliroomClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
 use App\Contracts\Integrations\SpotPlayerClientContract;
+use App\Data\Provisioning\References\MoodleProvisioningReference;
+use App\Data\Provisioning\References\MoodleQuizProvisioningReference;
+use App\Data\Provisioning\References\SpotPlayerProvisioningReference;
 use App\Data\Shop\Student\Blocks\LmsMoodleBlockData;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Payment\PaymentStatusEnum;
@@ -33,6 +36,7 @@ use App\Services\Fakes\FakeMoodleService;
 use App\Services\Fakes\FakeNiliroomService;
 use App\Services\Fakes\FakeSkyroomService;
 use App\Services\Fakes\FakeSpotPlayerService;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\Providers\MoodleProvisioningProvider;
 use App\Services\Provisioning\Providers\MoodleQuizProvisioningProvider;
 use App\Services\Provisioning\Providers\SpotPlayerProvisioningProvider;
@@ -82,12 +86,14 @@ it('runs Moodle through the provider boundary and activates the enrollment', fun
     ]);
 
     $provider = $this->mock(MoodleProvisioningProvider::class);
+    $provider->shouldReceive('profileRequirements')->andReturn([]);
     $provider->shouldReceive('provision')->once()->withArgs(fn (Enrollment $value): bool => $value->is($enrollment))
-        ->andReturn([
-            'moodle_user_id'   => 42,
-            'moodle_course_id' => 99,
-            'login_path'       => '/my/',
-        ]);
+        ->andReturn(new MoodleProvisioningReference(
+            moodle_user_id: 42,
+            moodle_username: 'student',
+            moodle_course_id: 99,
+            login_path: '/my/',
+        ));
 
     $attempt = app(ProvisioningAttemptService::class)->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
     (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
@@ -144,7 +150,7 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and($enrollment->provisioning_status)->toBe(ProvisioningStatusEnum::HEALTHY)
         ->and($firstData['moodle_user_id'])->toBe(1000 + $enrollment->customer_id)
-        ->and($firstData['moodle_user_name'])->toBe('nc0012345678')
+        ->and($firstData['moodle_username'])->toBe('nc0012345678')
         ->and($firstData['moodle_course_id'])->toBe(321)
         ->and($firstData)->not->toHaveKey('raw_payload');
 
@@ -154,7 +160,7 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_user_id'))
         ->toBe($firstData['moodle_user_id'])
-        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_user_name'))
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_username'))
         ->toBe('nc0012345678');
 });
 
@@ -202,7 +208,18 @@ it('grants Moodle the access window derived from the delivery duration', functio
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
     (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
-    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.window'))->toEqual([
+            'start' => '2025-12-31T20:30:00.000000Z',
+            'end'   => '2026-01-31T20:29:59.999999Z',
+        ])
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data'))->toMatchArray([
+            'moodle_user_id'   => 42,
+            'moodle_username'  => 'student',
+            'moodle_course_id' => 321,
+            'course_url'       => 'https://moodle.test/course/321',
+            'login_path'       => '/login',
+        ]);
 });
 
 it('grants Moodle no end instant when the access window is unlimited', function (): void {
@@ -242,11 +259,34 @@ it('rejects an impossible access window before any provider call', function (): 
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED);
 });
 
+it('records a missing required profile field as manual action before calling the provider', function (): void {
+    $enrollment = moodleWindowEnrollment(30, '2026-01-01', null);
+    $enrollment->customer->forceFill(['civil_id_type' => null])->save();
+
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldNotReceive('findOrCreateUser');
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
+
+    expect(fn () => (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+    ))->toThrow(
+        UnrecoverableProvisioningException::class,
+        __('messages.provisioning.profile_requirement_missing', ['field' => 'civil_id_type']),
+    );
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED);
+});
+
 it('re-grants Moodle access with the resolved window during active reconciliation', function (): void {
     $enrollment = moodleWindowEnrollment(null, '2026-01-01', null);
     $enrollment->update([
         'provisioning_data' => ['providers' => ['moodle' => [
-            'status' => 'success', 'data' => ['moodle_user_id' => 42, 'moodle_course_id' => 99],
+            'status' => 'success',
+            'data'   => ['moodle_user_id' => 42, 'moodle_username' => 'student', 'moodle_course_id' => 99],
         ]]],
     ]);
 
@@ -499,10 +539,12 @@ it('runs SpotPlayer through the provider boundary and stores only safe reference
     ]);
 
     $provider = $this->mock(SpotPlayerProvisioningProvider::class);
-    $provider->shouldReceive('provision')->once()->andReturn([
-        'spot_id' => 'SPOT-1', 'license_key' => 'LIC-1', 'player_url' => 'https://player.test/1',
-        'raw'     => ['secret' => 'x'],
-    ]);
+    $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('provision')->once()->andReturn(new SpotPlayerProvisioningReference(
+        spot_id: 'SPOT-1',
+        license_key: 'LIC-1',
+        player_url: 'https://player.test/1',
+    ));
 
     $attempt = app(ProvisioningAttemptService::class)->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::SPOTPLAYER);
@@ -527,9 +569,12 @@ it('runs Moodle Quiz through the provider boundary', function (): void {
     ]);
 
     $provider = $this->mock(MoodleQuizProvisioningProvider::class);
-    $provider->shouldReceive('provision')->once()->andReturn([
-        'moodle_user_id' => 42, 'moodle_username' => 'quiz-user', 'moodle_course_id' => 99,
-    ]);
+    $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('provision')->once()->andReturn(new MoodleQuizProvisioningReference(
+        moodle_user_id: 42,
+        moodle_username: 'quiz-user',
+        moodle_course_id: 99,
+    ));
 
     $attempt = app(ProvisioningAttemptService::class)->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::MOODLE_QUIZ);
@@ -600,8 +645,11 @@ it('preserves partial reconciliation health when one provider remains manual', f
     ]);
     $moodleAttempt  = $enrollment->provisioningAttempts()->where('provider', 'moodle')->latest('id')->firstOrFail();
     $runningAttempt = app(ProvisioningAttemptService::class)->start($moodleAttempt->id);
-    app(ProvisioningAttemptService::class)->succeed($runningAttempt,
-        ['moodle_user_id' => 42, 'moodle_course_id' => 99]);
+    app(ProvisioningAttemptService::class)->succeed(
+        $runningAttempt,
+        new MoodleProvisioningReference(moodle_user_id: 42, moodle_username: 'student', moodle_course_id: 99),
+        new AccessWindow(null, null),
+    );
 
     expect(data_get($enrollment->fresh()->provisioning_data, 'reconciliation.status'))->toBe('manual_action_required');
 });
@@ -639,10 +687,10 @@ it('drops the customer quiz list after a successful provision without touching t
     ]);
 
     $provider = $this->mock(MoodleProvisioningProvider::class);
-    $provider->shouldReceive('provision')->once()->andReturn([
-        'moodle_user_id'   => 42,
-        'moodle_course_id' => 99,
-    ]);
+    $provider->shouldReceive('profileRequirements')->andReturn([]);
+    $provider->shouldReceive('provision')->once()->andReturn(
+        new MoodleProvisioningReference(moodle_user_id: 42, moodle_username: 'student', moodle_course_id: 99)
+    );
 
     $cache = app(CacheStore::class);
     $cache->put(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id], ['stale']);
@@ -672,7 +720,11 @@ it('reuses active provisioning attempts and starts a new sequence after success'
 
     $runningRetry = $attempts->start($retry->id);
     expect($runningRetry)->not->toBeNull();
-    $attempts->succeed($runningRetry, ['moodle_user_id' => 42, 'moodle_course_id' => 99]);
+    $attempts->succeed(
+        $runningRetry,
+        new MoodleProvisioningReference(moodle_user_id: 42, moodle_username: 'student', moodle_course_id: 99),
+        new AccessWindow(null, null),
+    );
 
     $next = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY);
     expect($next->id)->not->toBe($queued->id)
@@ -690,19 +742,39 @@ it('keeps newer provider references when an older running attempt reports a late
     $newer        = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY);
     $newerRunning = $attempts->start($newer->id);
     expect($newerRunning)->not->toBeNull();
-    $attempts->succeed($newerRunning ?? throw new RuntimeException('New attempt did not start.'), [
-        'moodle_user_id' => 84, 'moodle_course_id' => 99,
-    ]);
+    $attempts->succeed(
+        $newerRunning ?? throw new RuntimeException('New attempt did not start.'),
+        new MoodleProvisioningReference(moodle_user_id: 84, moodle_username: 'student', moodle_course_id: 99),
+        new AccessWindow(null, null),
+    );
 
     $older->forceFill(['status' => ProvisioningAttemptStatusEnum::RUNNING])->save();
     $attempts->fail($older, new RuntimeException('late provider failure'));
     expect(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle'))
-        ->toMatchArray(['attempt_sequence' => 2, 'status' => 'success', 'data' => ['moodle_user_id' => 84, 'moodle_course_id' => 99]]);
+        ->toMatchArray(['attempt_sequence' => 2, 'status' => 'success', 'data' => [
+            'moodle_user_id'   => 84,
+            'moodle_username'  => 'student',
+            'moodle_course_id' => 99,
+            'course_url'       => null,
+            'login_path'       => null,
+            'provisioned_at'   => null,
+        ]]);
 
     $older->forceFill(['status' => ProvisioningAttemptStatusEnum::RUNNING])->save();
-    $attempts->succeed($older, ['moodle_user_id' => 11, 'moodle_course_id' => 12]);
+    $attempts->succeed(
+        $older,
+        new MoodleProvisioningReference(moodle_user_id: 11, moodle_username: 'student', moodle_course_id: 12),
+        new AccessWindow(null, null),
+    );
     expect(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle'))
-        ->toMatchArray(['attempt_sequence' => 2, 'status' => 'success', 'data' => ['moodle_user_id' => 84, 'moodle_course_id' => 99]]);
+        ->toMatchArray(['attempt_sequence' => 2, 'status' => 'success', 'data' => [
+            'moodle_user_id'   => 84,
+            'moodle_username'  => 'student',
+            'moodle_course_id' => 99,
+            'course_url'       => null,
+            'login_path'       => null,
+            'provisioned_at'   => null,
+        ]]);
 });
 
 it('marks aggregate provisioning degraded and redacts secrets in failure metadata', function (): void {

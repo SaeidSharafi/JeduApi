@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Provisioning;
 
-use App\Contracts\Provisioning\RevocationProvider;
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProvisioningAttemptStatusEnum;
@@ -188,7 +187,7 @@ final class EnrollmentRevocationService
             data_set($data, "revocation.providers.{$locked->provider->value}", [
                 'status'           => EnrollmentRevocationStatusEnum::REVOKED->value,
                 'attempt_sequence' => $locked->sequence,
-                'data'             => $this->safeReferences($references),
+                'data'             => $references,
                 'revoked_at'       => now()->toISOString(),
             ]);
             $enrollment->provisioning_data = $data;
@@ -324,7 +323,7 @@ final class EnrollmentRevocationService
         }
 
         try {
-            return $this->providers->resolve($provider) instanceof RevocationProvider;
+            return $this->providers->resolve($provider)->capabilities()->revocation;
         } catch (Throwable) {
             return false;
         }
@@ -449,16 +448,5 @@ final class EnrollmentRevocationService
             ->where('enrollment_id', $enrollment->id)
             ->where('provider', $provider->value)
             ->max('sequence')) + 1;
-    }
-
-    /**
-     * @param  array<string, mixed>  $references
-     * @return array<string, mixed>
-     */
-    private function safeReferences(array $references): array
-    {
-        return collect($references)->only([
-            'moodle_user_id', 'moodle_course_id', 'revoked_at',
-        ])->all();
     }
 }

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\Provisioning\References\MoodleProvisioningReference;
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\OrderItemStatusEnum;
@@ -14,6 +15,7 @@ use App\Models\Enrollment;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProvisioningAttempt;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\EnrollmentRevocationService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use Illuminate\Support\Facades\Queue;
@@ -44,9 +46,12 @@ function revocationEnrollment(array $providers): Enrollment
         $data['providers'][$provider] = [
             'status' => 'success',
             'data'   => match ($provider) {
-                'moodle'      => ['moodle_user_id' => 11, 'moodle_course_id' => 22],
-                'moodle_quiz' => ['moodle_user_id' => 33, 'moodle_course_id' => 44],
-                default       => ['ims_student_id' => 55, 'ims_enrollment_id' => 66],
+                'moodle'      => ['moodle_user_id' => 11, 'moodle_username' => 'nc11', 'moodle_course_id' => 22],
+                'moodle_quiz' => ['moodle_user_id' => 33, 'moodle_username' => 'nc33', 'moodle_course_id' => 44],
+                'skyroom'     => ['room_id' => 10, 'skyroom_user_id' => 42],
+                'spotplayer'  => ['spot_id' => 'SPOT-1', 'license_key' => 'LIC-1'],
+                'lms_eight'   => ['lms_user_id' => 1, 'lms_course_id' => 2],
+                default       => ['course_code' => 'IMS-1', 'ims_student_id' => 55, 'ims_enrollment_id' => 66],
             },
         ];
     }
@@ -101,8 +106,8 @@ it('queues a revocation attempt per supported provider and marks the enrollment 
     Queue::assertPushed(RevokeEnrollmentProviderJob::class, 1);
 });
 
-it('records explicit manual work for a provider without a revocation API', function (): void {
-    $enrollment = revocationEnrollment(['ims']);
+it('records explicit manual work for every provider whose declared capabilities have no revocation API', function (string $provider): void {
+    $enrollment = revocationEnrollment([$provider]);
 
     $attemptIds = $this->service->begin($enrollment);
 
@@ -113,11 +118,11 @@ it('records explicit manual work for a provider without a revocation API', funct
 
     $this->assertDatabaseHas('provisioning_attempts', [
         'enrollment_id' => $enrollment->id,
-        'provider'      => ProvisioningProviderEnum::IMS->value,
+        'provider'      => $provider,
         'status'        => ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED->value,
     ]);
     Queue::assertNothingPushed();
-});
+})->with(['ims', 'skyroom', 'spotplayer', 'lms_eight']);
 
 it('completes immediately when no provider granted external access', function (): void {
     $enrollment = revocationEnrollment([]);
@@ -261,7 +266,8 @@ it('queues the revocation that begin could not create when a provisioning attemp
     // must now actually be queued rather than silently skipped.
     app(ProvisioningAttemptService::class)->succeed(
         $running,
-        ['moodle_user_id' => 11, 'moodle_course_id' => 22],
+        new MoodleProvisioningReference(moodle_user_id: 11, moodle_username: 'nc11', moodle_course_id: 22),
+        new AccessWindow(null, null),
     );
 
     $this->assertDatabaseHas('provisioning_attempts', [
@@ -465,7 +471,7 @@ it('confirms only the providers whose revocation is still outstanding', function
         ->and($enrollment->fresh()->revocation_status)->toBe(EnrollmentRevocationStatusEnum::REVOKED);
 });
 
-it('stores only the canonical safe references when a provider revocation succeeds', function (): void {
+it('stores the provider revocation references verbatim when a revocation succeeds', function (): void {
     $enrollment = revocationEnrollment(['moodle']);
     $this->service->begin($enrollment);
     $attempt = revocationStart($this->service, $enrollment, 'moodle');
@@ -474,8 +480,6 @@ it('stores only the canonical safe references when a provider revocation succeed
         'moodle_user_id'   => 11,
         'moodle_course_id' => 22,
         'revoked_at'       => '2026-09-10T00:00:00+00:00',
-        'api_token'        => 'super-secret',
-        'password'         => 'hunter2',
     ]);
 
     $record = $enrollment->fresh()->provisioning_data['revocation']['providers']['moodle'];

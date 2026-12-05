@@ -39,6 +39,11 @@
         "delivery_access": {
             "type": "lms_moodle",
             "is_ready": false,
+            "access": {
+                "starts_at": null,
+                "ends_at": null,
+                "is_unlimited": true
+            },
             "session_label": null,
             "join_url_path": null,
             "course_url": null,

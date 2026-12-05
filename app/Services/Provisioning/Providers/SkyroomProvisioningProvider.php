@@ -6,10 +6,13 @@ namespace App\Services\Provisioning\Providers;
 
 use App\Contracts\Integrations\SkyroomClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\References\SkyroomProvisioningReference;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProviderCapabilities;
 
 final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
 {
@@ -20,12 +23,25 @@ final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
         return ProvisioningProviderEnum::SKYROOM;
     }
 
-    public function supportsAccessReconciliation(): bool
+    public function capabilities(): ProviderCapabilities
     {
-        return false;
+        // Re-granting finds the same user and re-adds it to the same room, so it
+        // is idempotent; the provider exposes no window, revocation, or
+        // reconciliation API.
+        return new ProviderCapabilities(
+            window: false,
+            revocation: false,
+            reconciliation: false,
+            idempotentGrant: true,
+        );
     }
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): array
+    public function profileRequirements(): array
+    {
+        return [];
+    }
+
+    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference
     {
         if (! $this->isApplicable($enrollment)) {
             throw new UnrecoverableProvisioningException('Skyroom provider is not applicable to this enrollment.');
@@ -56,10 +72,23 @@ final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
         $skyroomUserId = (int) $skyroomUserId;
         $this->skyroom->addUserToRoom($roomId, $skyroomUserId);
 
-        return [
-            'room_id'         => $roomId,
-            'skyroom_user_id' => $skyroomUserId,
-        ];
+        return new SkyroomProvisioningReference(
+            room_id: $roomId,
+            skyroom_user_id: $skyroomUserId,
+        );
+    }
+
+    /** @param  array<string, mixed>  $context */
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    {
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.reconciliation_not_supported')
+        );
+    }
+
+    public function revoke(Enrollment $enrollment): array
+    {
+        throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
     }
 
     private function isApplicable(Enrollment $enrollment): bool

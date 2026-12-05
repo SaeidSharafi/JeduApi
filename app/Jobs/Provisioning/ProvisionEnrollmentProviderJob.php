@@ -6,7 +6,9 @@ namespace App\Jobs\Provisioning;
 
 use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Contracts\Provisioning\ProvisioningProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Provisioning\AccessWindow;
@@ -49,10 +51,11 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         }
 
         try {
-            $window     = $windows->for($attempt->enrollment);
-            $provider   = $providers->resolve($attempt->provider);
-            $references = $this->reconcileOrProvision($attempt, $provider, $window);
-            $attempts->succeed($attempt, $references);
+            $window   = $windows->for($attempt->enrollment);
+            $provider = $providers->resolve($attempt->provider);
+            $this->assertProfileRequirements($attempt->enrollment, $provider);
+            $reference = $this->reconcileOrProvision($attempt, $provider, $window);
+            $attempts->succeed($attempt, $reference, $window);
 
             // A provisioning change flips the user's Moodle enrollments, so their
             // cached quiz list is stale until it is dropped.
@@ -72,12 +75,30 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * A provider can only be called once every User field it needs is present.
+     *
+     * The learner identity is derived from these fields, so a blank field is a
+     * manual fix, not something a retry can resolve.
+     */
+    private function assertProfileRequirements(Enrollment $enrollment, ProvisioningProvider $provider): void
+    {
+        $customer = $enrollment->customer;
+
+        foreach ($provider->profileRequirements() as $field) {
+            if (blank($customer?->{$field})) {
+                throw new UnrecoverableProvisioningException(
+                    __('messages.provisioning.profile_requirement_missing', ['field' => $field])
+                );
+            }
+        }
+    }
+
     private function reconcileOrProvision(
         ProvisioningAttempt $attempt,
         ProvisioningProvider $provider,
         AccessWindow $window,
-    ): array {
+    ): ProvisioningReference {
         if ($this->shouldReconcile($attempt, $provider)) {
             return $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window);
         }
@@ -88,6 +109,6 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
     private function shouldReconcile(ProvisioningAttempt $attempt, ProvisioningProvider $provider): bool
     {
         return data_get($attempt->failure_metadata, 'kind') === 'access_reconciliation'
-            && $provider->supportsAccessReconciliation();
+            && $provider->capabilities()->reconciliation;
     }
 }

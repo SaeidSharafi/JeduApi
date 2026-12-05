@@ -164,8 +164,16 @@ _Avoid_: session, conference
 ### Providers & Integrations
 
 **Provisioning Provider**:
-An external system that a customer's or teacher's access is delivered through: IMS, Moodle, SpotPlayer, and the live-session panels Skyroom and Niliroom. `live_session_niliroom` is a delivery method, not a provider: it is served by Niliroom alone, and the legacy BigBlueButton integration is retired (ADR 0013). Moodle Quiz has no credentials of its own: it runs on the Moodle configuration.
+An external system that a customer's or teacher's access is delivered through: IMS, Moodle, Moodle Quiz, LMS Eight, SpotPlayer, and the live-session panels Skyroom and Niliroom. `live_session_niliroom` is a delivery method, not a provider: it is served by Niliroom alone, and the legacy BigBlueButton integration is retired (ADR 0013). Moodle Quiz has no credentials of its own: it runs on the Moodle configuration.
 _Avoid_: enrollment provider, integration, gateway, BBB as a provider
+
+**Provider Capabilities**:
+What a Provisioning Provider declares it can do, as data on its adapter: whether it accepts an Access Window, whether it can revoke access, whether it can reconcile an existing grant, and whether re-granting is idempotent. Shared code branches on these declarations instead of on the provider's name or adapter type.
+_Avoid_: provider type, supported features
+
+**Provisioning Reference**:
+The typed record of what a Provisioning Provider granted — one class per provider, carrying the provider's identifiers plus its optional display fields. It is stored as its own complete array beside the granted Access Window, so a reference field can never be dropped by a storage allow-list, and it is rebuilt from storage only when its required identifiers are present.
+_Avoid_: safe references, provider payload, provisioning data
 
 **SMS Gateway**:
 The external provider that delivers transactional SMS (IPPanel today). One gateway serves every SMS Notification Option, and switching it off stops all sending.

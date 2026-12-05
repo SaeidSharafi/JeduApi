@@ -18,6 +18,7 @@ use App\Models\Teacher;
 use App\Models\Term;
 use App\Models\User;
 use App\Models\Vendor;
+use Hekmatinasser\Verta\Verta;
 
 use function Pest\Laravel\assertDatabaseCount;
 use function Pest\Laravel\assertDatabaseHas;
@@ -355,6 +356,7 @@ function getDeliveryBlock(
         'live_session_niliroom', 'live_session_skyroom' => [
             'type'          => $deliveryMethod,
             'is_ready'      => false,
+            'access'        => expectedAccessBlock($enrollment),
             'session_label' => 'کلاس آنلاین',
             'join_url_path' => route('api.v1.shop.student.seminars.join', ['enrollment' => $enrollment->uuid], absolute: false),
             'course_url'    => null,
@@ -368,6 +370,7 @@ function getDeliveryBlock(
         'lms_moodle' => [
             'type'          => $deliveryMethod,
             'is_ready'      => filled($data['moodle_course_id'] ?? null),
+            'access'        => expectedAccessBlock($enrollment),
             'session_label' => null,
             'join_url_path' => null,
             'course_url'    => null,
@@ -381,6 +384,7 @@ function getDeliveryBlock(
         'video_platform_spotplayer' => [
             'type'          => $deliveryMethod,
             'is_ready'      => true,
+            'access'        => expectedAccessBlock($enrollment),
             'session_label' => null,
             'join_url_path' => null,
             'course_url'    => null,
@@ -394,6 +398,7 @@ function getDeliveryBlock(
         'in_person' => [
             'type'          => $deliveryMethod,
             'is_ready'      => true,
+            'access'        => expectedAccessBlock($enrollment),
             'session_label' => null,
             'join_url_path' => null,
             'course_url'    => null,
@@ -404,8 +409,38 @@ function getDeliveryBlock(
             'address'       => $data['address'],
             'map_url'       => $data['map_url'] ?? null,
         ],
+        'lms_eight' => [
+            'type'          => $deliveryMethod,
+            'is_ready'      => false,
+            'access'        => expectedAccessBlock($enrollment),
+            'session_label' => null,
+            'join_url_path' => null,
+            'course_url'    => null,
+            'completed'     => null,
+            'course_grade'  => null,
+            'license_key'   => null,
+            'player_url'    => null,
+            'address'       => null,
+            'map_url'       => null,
+        ],
         default => [],
     };
+}
+
+function expectedAccessBlock(Enrollment $enrollment): array
+{
+    $start = $enrollment->access_start_date;
+    $end   = $enrollment->access_end_date;
+
+    return [
+        'starts_at' => $start !== null
+            ? Verta::instance($start->copy()->startOfDay()->toDateTime())->format('Y-m-d H:i:s')
+            : null,
+        'ends_at' => $end !== null
+            ? Verta::instance($end->copy()->startOfDay()->toDateTime())->format('Y-m-d H:i:s')
+            : null,
+        'is_unlimited' => $end === null,
+    ];
 }
 
 function getProvisioningData(

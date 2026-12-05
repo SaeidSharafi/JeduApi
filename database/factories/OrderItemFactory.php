@@ -113,7 +113,7 @@ final class OrderItemFactory extends Factory
                             'attempt_sequence' => 1,
                             'data'             => [
                                 'moodle_user_id'   => 1,
-                                'moodle_user_name' => 'moodle-user',
+                                'moodle_username'  => 'moodle-user',
                                 'moodle_course_id' => 1,
                                 'course_url'       => 'https://lsm.example.com/course/view.php?id=1',
                                 'login_path'       => '/my',

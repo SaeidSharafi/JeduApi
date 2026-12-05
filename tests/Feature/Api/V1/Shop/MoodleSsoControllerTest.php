@@ -77,7 +77,7 @@ describe('Student Moodle SSO', function (): void {
                 'providers' => [
                     'moodle' => [
                         'status' => 'success',
-                        'data'   => ['moodle_user_name' => 'testuser'],
+                        'data'   => ['moodle_username' => 'testuser'],
                     ],
                 ],
             ],
@@ -106,7 +106,7 @@ describe('Student Moodle SSO', function (): void {
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_user_name' => 'testuser'],
+                    'data'   => ['moodle_username' => 'testuser'],
                 ],
             ],
         ];
@@ -132,35 +132,26 @@ describe('Student Moodle SSO', function (): void {
             ->assertJsonPath('data.wantsurl', '/course/view.php?id=101');
     });
 
-    it('uses moodle_username provisioning key fallback', function (): void {
+    it('does not fall back to the legacy moodle_user_name provisioning key', function (): void {
         $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
         $enrollment->productDeliveryOption->update(['details_json' => ['moodle_course_id' => 101]]);
         $enrollment->provisioning_data = [
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_username' => 'fallback_user'],
+                    'data'   => ['moodle_user_name' => 'legacy_user'],
                 ],
             ],
         ];
         $enrollment->save();
 
-        $courseId    = data_get($enrollment->productDeliveryOption->details_json, 'moodle_course_id');
-        $expectedUrl = $courseId ? "/course/view.php?id={$courseId}" : null;
-
-        $ssoUrl  = 'https://moodle.test/auth/userkey/login.php?key=fallback123';
-        $ssoData = new MoodleSsoUrlData(url: $ssoUrl, wantsurl: $expectedUrl);
-
-        $this->mock(MoodleService::class, function ($mock) use ($expectedUrl, $ssoData): void {
-            $mock->shouldReceive('generateSsoUrl')
-                ->once()
-                ->with('fallback_user', $expectedUrl)
-                ->andReturn($ssoData);
+        $this->mock(MoodleService::class, function ($mock): void {
+            $mock->shouldNotReceive('generateSsoUrl');
         });
 
         $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
-            ->assertOk()
-            ->assertJsonPath('data.url', $ssoUrl);
+            ->assertUnprocessable()
+            ->assertJsonFragment(['message' => __('messages.enrollments.moodle_provisioning_incomplete')]);
     });
 
     it('returns 422 when MoodleService fails to generate sso url', function (): void {
@@ -170,7 +161,7 @@ describe('Student Moodle SSO', function (): void {
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_user_name' => 'testuser'],
+                    'data'   => ['moodle_username' => 'testuser'],
                 ],
             ],
         ];

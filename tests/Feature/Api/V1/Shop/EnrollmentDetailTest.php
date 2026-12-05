@@ -59,7 +59,10 @@ it('shows the duration-derived access end when staff set none', function (): voi
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
         ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
-        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00');
+        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', false);
 });
 
 it('shows no access end when the access window is unlimited', function (): void {
@@ -79,7 +82,36 @@ it('shows no access end when the access window is unlimited', function (): void 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
         ->assertJsonPath('data.access_start_date', null)
-        ->assertJsonPath('data.access_end_date', null);
+        ->assertJsonPath('data.access_end_date', null)
+        ->assertJsonPath('data.delivery_access.access.starts_at', null)
+        ->assertJsonPath('data.delivery_access.access.ends_at', null)
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', true);
+});
+
+it('shows the window the provider was granted instead of re-deriving it', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+    $enrollment->forceFill([
+        'access_start_date' => '2025-06-01',
+        'access_end_date'   => '2025-07-01',
+        'provisioning_data' => ['providers' => ['moodle' => [
+            'status' => 'success',
+            'data'   => [
+                'moodle_user_id'   => 42,
+                'moodle_username'  => 'nc0012345678',
+                'moodle_course_id' => 99,
+            ],
+            'window' => [
+                'start' => '2026-01-01T00:00:00+03:30',
+                'end'   => '2026-01-31T23:59:59+03:30',
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', false);
 });
 
 it('keeps the panel readable when the access window is impossible', function (): void {
@@ -113,7 +145,11 @@ it('keeps lms_eight access pending until the provider provisions the enrollment'
 
     $enrollment->forceFill(['provisioning_data' => ['providers' => ['lms_eight' => [
         'status' => 'success',
-        'data'   => ['course_url' => 'https://lmseight.test/course/88'],
+        'data'   => [
+            'lms_user_id'   => 42,
+            'lms_course_id' => 88,
+            'course_url'    => 'https://lmseight.test/course/88',
+        ],
     ]]]])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
@@ -658,6 +694,7 @@ it('show returns moodle delivery_access for lms_moodle enrollment', function ():
     expect($access)
         ->toHaveKey('type')
         ->and($access)->toHaveKey('is_ready')
+        ->and($access)->toHaveKey('access')
         ->and($access)->toHaveKey('course_url')
         ->and($access)->toHaveKey('completed')
         ->and($access)->toHaveKey('course_grade');
@@ -673,6 +710,7 @@ it('show returns spotplayer delivery_access for video_platform_spotplayer enroll
     $access = $response->json('data.delivery_access');
     expect($access)->toHaveKey('type')
         ->and($access)->toHaveKey('is_ready')
+        ->and($access)->toHaveKey('access')
         ->and($access)->toHaveKey('license_key')
         ->and($access)->toHaveKey('player_url');
 });
@@ -687,6 +725,7 @@ it('show returns in_person delivery_access for in_person enrollment', function (
     $access = $response->json('data.delivery_access');
     expect($access)->toHaveKey('type')
         ->and($access)->toHaveKey('is_ready')
+        ->and($access)->toHaveKey('access')
         ->and($access)->toHaveKey('address')
         ->and($access)->toHaveKey('map_url');
 });
@@ -699,8 +738,32 @@ it('show returns direct_download delivery_access for direct_download enrollment'
     $response->assertOk()
         ->assertJsonStructure(['data' => ['delivery_access', 'files', 'quizzes']]);
     $access = $response->json('data.delivery_access');
-    expect($access)->toHaveKey('type');
+    expect($access)->toHaveKey('type')
+        ->and($access)->toHaveKey('access');
 });
+
+it('exposes one normalized access block for every delivery method', function (DeliveryMethodEnum $deliveryMethod): void {
+    $enrollment = createEnrollment($this->user, $deliveryMethod);
+    $enrollment->forceFill([
+        'access_start_date' => null,
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.type', $deliveryMethod->value)
+        ->assertJsonPath('data.delivery_access.access.starts_at', null)
+        ->assertJsonPath('data.delivery_access.access.ends_at', null)
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', true);
+})->with([
+    'direct download' => [DeliveryMethodEnum::DIRECT_DOWNLOAD],
+    'in person'       => [DeliveryMethodEnum::IN_PERSON],
+    'lms moodle'      => [DeliveryMethodEnum::LMS_MOODLE],
+    'lms eight'       => [DeliveryMethodEnum::LMS_EIGHT],
+    'spotplayer'      => [DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER],
+    'niliroom'        => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM],
+    'skyroom'         => [DeliveryMethodEnum::LIVE_SESSION_SKYROOM],
+]);
 
 // ─── certificate_info ────────────────────────────────────────────────────────
 
