@@ -353,7 +353,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### ProductPrice (`app/Models/ProductPrice.php`)
 - **Purpose:** Precomputed pricing index for fast product price lookups across the storefront
-- **Key Fields:** `product_id`, `min_price`, `max_price`, `min_original_price`, `max_original_price`, `has_discount`, `has_featured_price`, `has_prepayment`, `discount_percentage`, `highest_discount_amount`
+- **Key Fields:** `product_id`, `min_price`, `max_price`, `min_original_price`, `max_original_price`, `has_discount`, `has_featured_price`, `has_prepayment`, `discount_percentage`, `highest_discount_amount`. Every money field is BIGINT, not integer: prices are IRR and routinely exceed the 32-bit ceiling (see [DIGEST_SCHEMA](DIGEST_SCHEMA.md#table-product_prices)).
 - **Relationships:**
   - `belongsTo(Product::class)` - product
 - **Special Features:** Index table populated by `UpdateProductPricingJob` and maintained by `prices:index-all` command; provides efficient price range queries via `priceRange()`, discount filtering via `withDiscount()` and `withFeaturedPrice()` scopes; enables fast "products with discounts" queries without joins

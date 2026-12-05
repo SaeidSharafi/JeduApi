@@ -204,7 +204,9 @@ return [
                         ['name' => 'fulfillment_types', 'type' => 'string[]', 'facet' => true, 'optional' => true],
 
                         // --- Sortable Fields ---
-                        ['name' => 'price', 'type' => 'int32', 'sort' => true],
+                        // IRR amounts exceed the int32 ceiling (2,147,483,647);
+                        // an int32 field makes any larger filter_by value fail.
+                        ['name' => 'price', 'type' => 'int64', 'sort' => true],
                         ['name' => 'created_at', 'type' => 'int64', 'sort' => true],
                         ['name' => 'updated_at', 'type' => 'int64', 'sort' => true, 'optional' => true],
 

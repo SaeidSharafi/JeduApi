@@ -169,6 +169,31 @@ describe('ProductPriceService: Updating Data', function (): void {
         ]);
     });
 
+    it('indexes IRR prices above the 32-bit integer range', function (): void {
+        $product = Product::factory()
+            ->has(ProductDeliveryOption::factory(['price' => 100_000_000_000])
+                ->has(ProductDeliveryOptionDiscountPrice::factory(['discounted_price' => 50_000_000_000]))
+            )
+            ->has(ProductDeliveryOption::factory(['price' => 200_000_000_000]))
+            ->create();
+
+        $this->priceService->updatePriceIndex($product);
+
+        $this->assertDatabaseHas('product_prices', [
+            'product_id'              => $product->id,
+            'min_price'               => 50_000_000_000,
+            'min_original_price'      => 100_000_000_000,
+            'max_price'               => 200_000_000_000,
+            'max_original_price'      => 200_000_000_000,
+            'highest_discount_amount' => 50_000_000_000,
+        ]);
+
+        $product->refresh();
+
+        expect($product->price_data_cache['min_price'])->toBe(50_000_000_000)
+            ->and($product->price_data_cache['range'])->toEqual(['min' => 50_000_000_000, 'max' => 200_000_000_000]);
+    });
+
     it('deletes price index record for a product with no delivery options', function (): void {
         $product = Product::factory()->create();
         $product->productPrice()->create([

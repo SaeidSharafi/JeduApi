@@ -287,24 +287,24 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 - Special Features: Supports bulk attach/sync operations; validates product cannot be related to itself
 
 ### Table: `product_prices`
-- Purpose: Pricing index for fast querying with discount/featured price calculations.
+- Purpose: Materialised pricing index (one row per product) for fast price sorting, range filtering and discount/featured-price queries.
 - Columns:
   - id (BIGINT, PK)
-  - product_delivery_option_id (BIGINT, unique) FK -> product_delivery_options(id) CASCADE
-  - base_price (BIGINT not null) [regular price]
-  - final_price (BIGINT not null) [after applying best discount]
-  - discount_id (BIGINT nullable) FK -> discounts(id) SET NULL [best applicable discount]
-  - discount_amount (BIGINT default 0) [discount value applied]
+  - product_id (BIGINT, unique) FK -> products(id) CASCADE
+  - min_price (BIGINT not null, indexed) [lowest current price across published delivery options]
+  - min_original_price (BIGINT not null) [lowest pre-discount price]
+  - max_price (BIGINT not null) [highest current price]
+  - max_original_price (BIGINT not null) [highest pre-discount price]
   - has_discount (BOOLEAN default false, indexed)
-  - featured_price (BIGINT nullable) [promotional price]
-  - featured_price_active (BOOLEAN default false, indexed) [true if within featured date range]
-  - featured_price_start_date (DATETIME nullable)
-  - featured_price_end_date (DATETIME nullable)
-  - is_available (BOOLEAN default true, indexed) [based on registration/availability dates]
+  - has_featured_price (BOOLEAN default false, indexed)
+  - has_prepayment (BOOLEAN default false, indexed)
+  - discount_percentage (DECIMAL(5,2) nullable) [highest active discount percentage]
+  - highest_discount_amount (BIGINT nullable) [largest absolute discount amount]
   - created_at/updated_at (TIMESTAMPS)
-- Purpose: Denormalized pricing data for efficient querying and filtering
-- Updated by: UpdateProductPricingJob (queued), CheckExpiredFeaturedPricesCommand (scheduled)
-- Indexes: UNIQUE(product_delivery_option_id), INDEX(has_discount), INDEX(featured_price_active), INDEX(is_available)
+- **Money columns are BIGINT because prices are IRR**: amounts routinely exceed the 32-bit `integer` ceiling of 2,147,483,647 — e.g. 100,000,000,000. All five were widened from `integer` by `2026_12_05_115508_widen_product_prices_money_columns_to_bigint` (narrowing back fails once such a row exists). Every other money column in the schema (`orders`, `order_items`, `product_delivery_options`, `product_delivery_option_discount_prices`, `wallets`, `wallet_transactions`, `refunds`, `payments`) is already BIGINT; do not introduce `integer`/`unsignedInteger` for any price, amount or balance column.
+- Updated by: `UpdateProductPricingJob` (queued) and `prices:index-all`; a product whose published options disappear loses its row.
+- Indexes: UNIQUE(product_id), INDEX(min_price) `idx_min_price`, INDEX(has_discount) `idx_has_discount`, INDEX(has_featured_price) `idx_has_featured`, INDEX(has_prepayment) `idx_has_prepayment`, composite INDEX(has_discount, min_price) `idx_discount_price`, INDEX(has_featured_price, min_price) `idx_featured_price`, INDEX(min_price, has_discount) `idx_price_discount`
+- FK: `product_prices_product_id_foreign` ON DELETE CASCADE
 
 ---
 ## Order & Payment Management
