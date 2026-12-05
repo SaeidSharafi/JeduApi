@@ -445,12 +445,12 @@ return [
     ],
 
     'enrollment' => [
-        'delivery_no_join_url'             => 'Delivery method [:method] does not support join URLs.',
-        'skyroom_not_provisioned'          => 'Skyroom room not provisioned yet.',
-        'revocation_retried'               => 'Enrollment revocation retried.',
-        'revocation_confirmed'             => 'Enrollment revocation confirmed as completed.',
-        'progress_refresh_dispatched'      => 'Progress refresh dispatched.',
-        'progress_refresh_unsupported'     => 'This delivery method has no progress refresh.',
+        'delivery_no_join_url'         => 'Delivery method [:method] does not support join URLs.',
+        'skyroom_not_provisioned'      => 'Skyroom room not provisioned yet.',
+        'revocation_retried'           => 'Enrollment revocation retried.',
+        'revocation_confirmed'         => 'Enrollment revocation confirmed as completed.',
+        'progress_refresh_dispatched'  => 'Progress refresh dispatched.',
+        'progress_refresh_unsupported' => 'This delivery method has no progress refresh.',
     ],
 
     'validation' => [
