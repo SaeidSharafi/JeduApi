@@ -405,7 +405,7 @@ final class GlobalSearchService
         $products = ! empty($productIds)
             ? Product::whereIn('id', $productIds)
                 ->with([
-                    'vendor:id,name',
+                    'vendor:id,name,logo_url',
                     'categories:id,name,slug',
                     'productDeliveryOptions' => function ($q): void {
                         $q->where('status', PublicationStatusEnum::PUBLISHED)
