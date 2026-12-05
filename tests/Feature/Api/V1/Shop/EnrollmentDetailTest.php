@@ -393,7 +393,7 @@ it('does not check IMS grade availability when enrollment access is ineligible',
         ->assertOk()
         ->assertJsonPath('data.grade_info.state', 'locked');
 })->with([
-    'future access'  => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay()]],
+    'future access'  => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay()]],
     'revoked access' => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today(), 'revocation_status' => App\Enums\EnrollmentRevocationStatusEnum::REVOKED]],
 ]);
 
@@ -532,7 +532,7 @@ it('keeps configured survey state pending when access suppresses the link', func
         ->assertJsonPath('data.survey_block.url', null)
         ->assertJsonPath('data.survey_block.message', null);
 })->with([
-    'future access'    => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay()]],
+    'future access'    => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay()]],
     'awaiting payment' => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::AWAITING_PAYMENT, 'access_start_date' => today()]],
     'suspended'        => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::SUSPENDED, 'access_start_date' => today()]],
     'revoked'          => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::CANCELLED, 'access_start_date' => today(), 'revocation_status' => App\Enums\EnrollmentRevocationStatusEnum::REVOKED]],
@@ -701,7 +701,7 @@ it('does not provide a survey link before access starts or for restricted enroll
         ->assertOk()
         ->assertJsonPath('data.survey_block.url', null);
 })->with([
-    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay()]],
+    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay()]],
     'awaiting payment'   => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::AWAITING_PAYMENT, 'access_start_date' => today()->subDay()]],
     'suspended'          => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::SUSPENDED, 'access_start_date' => today()->subDay()]],
     'cancelled'          => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::CANCELLED, 'access_start_date' => today()->subDay()]],
@@ -885,7 +885,7 @@ it('keeps certificate information unavailable after survey completion when the e
         ->assertJsonPath('data.certificate_info.provides_certificate', true)
         ->assertJsonPath('data.certificate_info.certificate_url', null);
 })->with([
-    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay(), 'revocation_status' => null]],
+    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay(), 'revocation_status' => null]],
     'awaiting payment'   => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::AWAITING_PAYMENT, 'access_start_date' => null, 'revocation_status' => null]],
     'suspended'          => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::SUSPENDED, 'access_start_date' => today()->subDay(), 'revocation_status' => null]],
     'refunded'           => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::CANCELLED, 'access_start_date' => today()->subDay(), 'revocation_status' => null]],
