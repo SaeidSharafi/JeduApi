@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Api\Shop\Student;
 use App\Actions\Shop\GenerateMoodleSsoUrlAction;
 use App\Contracts\ApiResponseInterface;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentAccessState;
 use Illuminate\Http\Request;
 
 /**
@@ -28,11 +30,16 @@ final class StudentCourseMoodleSsoController extends Controller
      * @response 404 {"message": "Enrollment not found."}
      * @response 422 {"message": "This enrollment is not a Moodle LMS enrollment."}
      * @response 422 {"message": "Moodle provisioning is incomplete for this enrollment."}
+     * @response 422 {"message": "The enrollment access window has expired or has not started."}
      * @response 422 {"message": "Moodle is not configured."}
      * @response 422 {"message": "Moodle auth_userkey token is not configured."}
      */
-    public function __invoke(Request $request, Enrollment $enrollment, GenerateMoodleSsoUrlAction $generateSsoUrl): ApiResponseInterface
-    {
+    public function __invoke(
+        Request $request,
+        Enrollment $enrollment,
+        GenerateMoodleSsoUrlAction $generateSsoUrl,
+        EnrollmentAccessState $accessState,
+    ): ApiResponseInterface {
         if ($enrollment->customer_id !== $request->user()?->id) {
             return apiResponse()->notFound(__('messages.enrollments.not_found'));
         }
@@ -42,7 +49,15 @@ final class StudentCourseMoodleSsoController extends Controller
             return apiResponse()->validationError(__('messages.enrollments.not_moodle'));
         }
 
-        // 3. Provisioning check
+        // 3. Access window check: an ended, future or missing window must not
+        // hand out an SSO URL even before the expiry sweep persists the status.
+        try {
+            $accessState->assertCanEnter($enrollment);
+        } catch (UnrecoverableProvisioningException $e) {
+            return apiResponse()->validationError($e->getMessage());
+        }
+
+        // 4. Provisioning check
         $moodleUsername = data_get($enrollment->provisioning_data, 'providers.moodle.data.moodle_username');
 
         if (! is_string($moodleUsername) || $moodleUsername === '') {

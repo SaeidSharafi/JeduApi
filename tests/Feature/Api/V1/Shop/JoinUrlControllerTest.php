@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Shop\Student\GetJoinUrlAction;
 use App\Contracts\Integrations\NiliroomClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
+use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Http\Controllers\Api\Shop\Student\JoinUrlController;
@@ -23,6 +24,25 @@ beforeEach(function (): void {
 });
 
 // ─── Ownership ──────────────────────────────────────────────────────────────
+
+it('refuses the join url after the access window ended', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_NILIROOM, productableType: ProductableEnum::SEMINAR);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2025-01-01',
+        'access_end_date'   => '2025-12-31',
+        'revocation_status' => null,
+    ])->saveQuietly();
+
+    $this->mock(NiliroomClientContract::class, function ($mock): void {
+        $mock->shouldNotReceive('isReady');
+        $mock->shouldNotReceive('issueStudentMeetingJoinGrant');
+    });
+
+    $this->getJson(route('api.v1.shop.student.seminars.join', ['enrollment' => $enrollment->uuid]))
+        ->assertUnprocessable()
+        ->assertJsonFragment(['message' => __('messages.enrollments.access_expired')]);
+});
 
 it('returns 404 when enrollment belongs to another user', function (): void {
     $otherUser  = User::factory()->create();
@@ -92,7 +112,7 @@ it('returns 503 when the niliroom room id is missing or malformed', function (mi
 // ─── Skyroom ─────────────────────────────────────────────────────────────────
 
 it('returns join url for Skyroom live session', function (): void {
-    $enrollment                    = createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_SKYROOM, productableType: ProductableEnum::SEMINAR);
+    $enrollment                    = activateSeminarAccess(createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_SKYROOM, productableType: ProductableEnum::SEMINAR));
     $enrollment->provisioning_data = [
         'providers' => [
             'skyroom' => [
@@ -121,7 +141,7 @@ it('returns join url for Skyroom live session', function (): void {
 });
 
 it('returns 503 when Skyroom room is not provisioned yet', function (): void {
-    $enrollment                    = createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_SKYROOM, productableType: ProductableEnum::SEMINAR);
+    $enrollment                    = activateSeminarAccess(createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_SKYROOM, productableType: ProductableEnum::SEMINAR));
     $enrollment->provisioning_data = [
         'providers' => [
             'skyroom' => [
@@ -140,7 +160,7 @@ it('returns 503 when Skyroom room is not provisioned yet', function (): void {
 // ─── Invalid delivery method ────────────────────────────────────────────────
 
 it('returns 422 when delivery method does not support join URLs', function (): void {
-    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::IN_PERSON);
+    $enrollment = activateSeminarAccess(createEnrollment($this->user, DeliveryMethodEnum::IN_PERSON));
 
     $this->getJson(route('api.v1.shop.student.seminars.join', ['enrollment' => $enrollment->uuid]))
         ->assertUnprocessable()
@@ -187,5 +207,22 @@ function seminarEnrollment(User $customer, array $details): Enrollment
         'product_id'       => $product->id,
     ]);
 
-    return createEnrollment($customer, DeliveryMethodEnum::LIVE_SESSION_NILIROOM, deliveryOption: $deliveryOption);
+    return activateSeminarAccess(
+        createEnrollment($customer, DeliveryMethodEnum::LIVE_SESSION_NILIROOM, deliveryOption: $deliveryOption)
+    );
+}
+
+/**
+ * Give a seminar enrollment a window that is effective right now.
+ */
+function activateSeminarAccess(Enrollment $enrollment): Enrollment
+{
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'revocation_status' => null,
+    ])->saveQuietly();
+
+    return $enrollment;
 }
