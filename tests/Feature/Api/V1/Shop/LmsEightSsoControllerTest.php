@@ -102,6 +102,10 @@ it('refuses entry without a live access window and never asks the client for a t
         ['access_start_date' => null, 'access_end_date' => null],
         'messages.enrollments.access_window_missing',
     ],
+    'suspended enrollment' => [
+        ['enrollment_status' => EnrollmentStatusEnum::SUSPENDED],
+        'messages.enrollments.access_suspended',
+    ],
 ]);
 
 it('mints a fresh ticket on every request', function (): void {

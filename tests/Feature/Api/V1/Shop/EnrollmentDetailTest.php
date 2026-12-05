@@ -279,6 +279,104 @@ it('keeps unlimited provider-window delivery access ready', function (DeliveryMe
     'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'lms_eight'],
 ]);
 
+it('does not offer a live-session entry after expiry', function (
+    DeliveryMethodEnum $method,
+    array $details,
+    array $providers,
+): void {
+    $option = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => $method->value,
+        'fulfillment_type' => fulfillmentTypeFor($method),
+        'product_id'       => Product::factory()->withCourse(),
+        'details_json'     => $details,
+    ]);
+    $enrollment = createEnrollment($this->user, $method, deliveryOption: $option);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+        'provisioning_data' => ['providers' => $providers],
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value);
+})->with([
+    'niliroom' => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM, ['nili_room_id' => 'room-1'], []],
+    'skyroom'  => [DeliveryMethodEnum::LIVE_SESSION_SKYROOM, [], ['skyroom' => ['status' => 'success']]],
+]);
+
+it('hides direct-download files and refuses the download after expiry', function (): void {
+    [$enrollment, $asset] = expiredDirectDownloadEnrollment($this->user);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value)
+        ->assertJsonCount(0, 'data.files');
+
+    $this->getJson(route('api.v1.shop.student.digital-assets.download', [
+        'enrollment'   => $enrollment->uuid,
+        'digitalAsset' => $asset->uuid,
+    ]))
+        ->assertUnprocessable()
+        ->assertJsonFragment(['message' => __('messages.enrollments.access_expired')]);
+});
+
+it('keeps unlimited direct-download files available', function (): void {
+    [$enrollment] = expiredDirectDownloadEnrollment($this->user);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->travelTo('2036-01-01 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::ACTIVE->value)
+        ->assertJsonCount(1, 'data.files');
+});
+
+it('keeps unlimited live-session access working', function (
+    DeliveryMethodEnum $method,
+    array $details,
+): void {
+    $option = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => $method->value,
+        'fulfillment_type' => fulfillmentTypeFor($method),
+        'product_id'       => Product::factory()->withCourse(),
+        'details_json'     => $details,
+    ]);
+    $enrollment = createEnrollment($this->user, $method, deliveryOption: $option);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['skyroom' => ['status' => 'success']]],
+    ])->saveQuietly();
+
+    $this->travelTo('2036-01-01 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::ACTIVE->value);
+})->with([
+    'niliroom' => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM, ['nili_room_id' => 'room-1']],
+    'skyroom'  => [DeliveryMethodEnum::LIVE_SESSION_SKYROOM, []],
+]);
+
 it('reports IMS course grade values only when an eligible grade report is available', function (array $case): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::IN_PERSON,
@@ -933,7 +1031,7 @@ it('formats a non-null lms eight grade and keeps a missing grade null', function
     'fractional grade keeps its decimals' => [78.25, '78.25'],
 ]);
 
-it('redacts the lms eight course grade while the survey locks results but keeps module progress visible', function (): void {
+it('redacts every lms eight course result while the survey locks results', function (): void {
     $course         = Course::factory()->create(['provides_certificate' => true]);
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
         'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
@@ -975,9 +1073,15 @@ it('redacts the lms eight course grade while the survey locks results but keeps 
         ->assertOk()
         ->assertJsonPath('data.survey_block.results_locked', true)
         ->assertJsonPath('data.delivery_access.course_grade', null)
-        ->assertJsonPath('data.delivery_access.progress_percent', 42.5)
-        ->assertJsonPath('data.delivery_access.modules.0.id', 'quiz_1')
-        ->assertJsonPath('data.delivery_access.modules.0.status', 'attempted');
+        ->assertJsonPath('data.delivery_access.completed', null)
+        ->assertJsonPath('data.delivery_access.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.modules', null);
+
+    // Redaction is a read-time concern: the stored sync block is untouched.
+    expect(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync.progress_percent'))
+        ->toBe(42.5)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync.modules.0.id'))
+        ->toBe('quiz_1');
 });
 
 it('show returns spotplayer delivery_access for video_platform_spotplayer enrollment', function (): void {
@@ -1586,3 +1690,33 @@ it('provisions an lms eight purchase and reports the panel ready with its course
         ->assertJsonPath('data.delivery_access.is_ready', true)
         ->assertJsonPath('data.delivery_access.course_url', 'https://window.eight.ir/learn/88');
 });
+
+/**
+ * A direct-download enrollment whose product is a course with one attached asset.
+ *
+ * The student course surface only serves course productables, so a direct
+ * download is modelled as a course carrying the downloadable asset.
+ *
+ * @return array{0: Enrollment, 1: App\Models\DigitalAsset}
+ */
+function expiredDirectDownloadEnrollment(App\Models\User $customer): array
+{
+    $course = Course::factory()->create();
+    $asset  = App\Models\DigitalAsset::factory()->create();
+    $course->digitalAssets()->attach($asset->id);
+
+    $product = Product::factory()->create([
+        'productable_type' => $course->getMorphClass(),
+        'productable_id'   => $course->id,
+    ]);
+    $option = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::DIRECT_DOWNLOAD->value,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::DIRECT_DOWNLOAD),
+        'product_id'       => $product->id,
+    ]);
+
+    $enrollment = createEnrollment($customer, DeliveryMethodEnum::DIRECT_DOWNLOAD, deliveryOption: $option);
+    $enrollment->forceFill(['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE])->saveQuietly();
+
+    return [$enrollment, $asset];
+}

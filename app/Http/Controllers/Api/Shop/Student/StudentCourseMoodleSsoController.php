@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Shop\Student;
 use App\Actions\Shop\GenerateMoodleSsoUrlAction;
 use App\Contracts\ApiResponseInterface;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Exceptions\EnrollmentAccessDeniedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
@@ -53,7 +54,7 @@ final class StudentCourseMoodleSsoController extends Controller
         // hand out an SSO URL even before the expiry sweep persists the status.
         try {
             $accessState->assertCanEnter($enrollment);
-        } catch (UnrecoverableProvisioningException $e) {
+        } catch (EnrollmentAccessDeniedException|UnrecoverableProvisioningException $e) {
             return apiResponse()->validationError($e->getMessage());
         }
 

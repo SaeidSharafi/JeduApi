@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
+use App\Exceptions\EnrollmentAccessDeniedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\ProductDeliveryOption;
@@ -122,7 +123,7 @@ it('refuses entry for an ended window with the existing message key', function (
     ]);
 
     expect(fn (): mixed => enrollmentAccessState()->assertCanEnter($enrollment))
-        ->toThrow(UnrecoverableProvisioningException::class, __('messages.enrollments.access_expired'));
+        ->toThrow(EnrollmentAccessDeniedException::class, __('messages.enrollments.access_expired'));
 });
 
 it('refuses entry before the window starts', function (): void {
@@ -132,7 +133,7 @@ it('refuses entry before the window starts', function (): void {
     ]);
 
     expect(fn (): mixed => enrollmentAccessState()->assertCanEnter($enrollment))
-        ->toThrow(UnrecoverableProvisioningException::class, __('messages.enrollments.access_not_started'));
+        ->toThrow(EnrollmentAccessDeniedException::class, __('messages.enrollments.access_not_started'));
 });
 
 it('refuses entry when the enrollment has no window at all', function (): void {
@@ -142,8 +143,22 @@ it('refuses entry when the enrollment has no window at all', function (): void {
     ]);
 
     expect(fn (): mixed => enrollmentAccessState()->assertCanEnter($enrollment))
-        ->toThrow(UnrecoverableProvisioningException::class, __('messages.enrollments.access_window_missing'));
+        ->toThrow(EnrollmentAccessDeniedException::class, __('messages.enrollments.access_window_missing'));
 });
+
+it('reports the stored state as the reason instead of calling every refusal an expiry', function (
+    EnrollmentStatusEnum $stored,
+    string $messageKey,
+): void {
+    $enrollment = accessStateEnrollment(['enrollment_status' => $stored]);
+
+    expect(fn (): mixed => enrollmentAccessState()->assertCanEnter($enrollment))
+        ->toThrow(EnrollmentAccessDeniedException::class, __($messageKey));
+})->with([
+    'suspended'        => [EnrollmentStatusEnum::SUSPENDED, 'messages.enrollments.access_suspended'],
+    'cancelled'        => [EnrollmentStatusEnum::CANCELLED, 'messages.enrollments.access_cancelled'],
+    'awaiting payment' => [EnrollmentStatusEnum::AWAITING_PAYMENT, 'messages.enrollments.access_payment_pending'],
+]);
 
 it('treats an impossible window as expired without breaking the reader', function (): void {
     $enrollment = accessStateEnrollment([

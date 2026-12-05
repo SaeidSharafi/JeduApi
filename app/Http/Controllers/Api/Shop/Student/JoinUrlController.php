@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Shop\Student;
 
 use App\Actions\Shop\Student\GetJoinUrlAction;
 use App\Contracts\ApiResponseInterface;
+use App\Exceptions\EnrollmentAccessDeniedException;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
@@ -50,7 +51,7 @@ final class JoinUrlController extends Controller
         // window before the delivery method can issue one.
         try {
             $accessState->assertCanEnter($enrollment);
-        } catch (UnrecoverableProvisioningException $e) {
+        } catch (EnrollmentAccessDeniedException|UnrecoverableProvisioningException $e) {
             return apiResponse()->validationError($e->getMessage());
         }
 

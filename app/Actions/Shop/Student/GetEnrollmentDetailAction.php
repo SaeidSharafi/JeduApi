@@ -78,15 +78,24 @@ final readonly class GetEnrollmentDetailAction
         $teachers       = $this->buildTeachers($enrollment);
         $reviewInfo     = $this->buildReviewInfo($enrollment);
         $certInfo       = $this->buildCertificateInfo($enrollment, $resultsLocked);
-        $files          = $this->buildFiles($enrollment);
+        // One derivation for the whole response: the root status, the entry
+        // readiness of every delivery method and the downloadable files all
+        // read the same decision, so they cannot disagree.
+        $accessDecision = $this->accessState->decision($enrollment);
+        $files          = $this->buildFiles($enrollment, $accessDecision->enterable);
         $quizzes        = $this->buildQuizzes($enrollment, $resultsLocked);
         $accessWindow   = $this->buildAccessWindow($enrollment);
-        $deliveryAccess = $this->buildDeliveryAccess($enrollment, $resultsLocked, $accessWindow);
-        $gradeInfo      = $this->buildGradeInfo($enrollment, $resultsLocked);
+        $deliveryAccess = $this->buildDeliveryAccess(
+            $enrollment,
+            $resultsLocked,
+            $accessWindow,
+            $accessDecision->enterable,
+        );
+        $gradeInfo = $this->buildGradeInfo($enrollment, $resultsLocked);
 
         return new EnrollmentDetailData(
             uuid: $enrollment->uuid,
-            enrollment_status: $this->accessState->status($enrollment),
+            enrollment_status: $accessDecision->status,
             // The root dates are the same window the nested block shows, so the
             // panel can never present two different access periods.
             access_start_date: $accessWindow->starts_at,
@@ -306,8 +315,12 @@ final readonly class GetEnrollmentDetailAction
     /**
      * @return DataCollection<int, DigitalAssetFileData>
      */
-    private function buildFiles(Enrollment $enrollment): DataCollection
+    private function buildFiles(Enrollment $enrollment, bool $hasEffectiveAccess): DataCollection
     {
+        if (! $hasEffectiveAccess) {
+            return new DataCollection(DigitalAssetFileData::class, []);
+        }
+
         $productable = $enrollment->productDeliveryOption->product->productable;
 
         if ($productable instanceof DigitalAsset) {
@@ -369,14 +382,13 @@ final readonly class GetEnrollmentDetailAction
     private function buildDeliveryAccess(
         Enrollment $enrollment,
         bool $resultsLocked,
-        AccessWindowData $access
+        AccessWindowData $access,
+        bool $hasEffectiveAccess,
     ): DeliveryAccessData {
         $deliveryOption = $enrollment->productDeliveryOption;
         $deliveryMethod = $deliveryOption->delivery_method;
         $details        = $deliveryOption->details_json               ?? [];
         $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
-
-        $hasEffectiveAccess = $this->accessState->hasEffectiveAccess($enrollment);
 
         $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE);
         $spotPlayer = $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER);
@@ -387,14 +399,15 @@ final readonly class GetEnrollmentDetailAction
                 access: $access,
                 session_label: 'کلاس آنلاین',
                 join_url_path: $this->joinUrlPath($enrollment),
-                is_ready: filled(data_get($details, 'nili_room_id')),
+                is_ready: filled(data_get($details, 'nili_room_id')) && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::LIVE_SESSION_SKYROOM => new DeliveryAccessData(
                 type: $deliveryMethod->value,
                 access: $access,
                 session_label: 'کلاس آنلاین',
                 join_url_path: $this->joinUrlPath($enrollment),
-                is_ready: data_get($provisioning, 'skyroom.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
+                is_ready: data_get($provisioning, 'skyroom.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
+                    && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::LMS_MOODLE => new DeliveryAccessData(
                 type: $deliveryMethod->value,
@@ -420,19 +433,20 @@ final readonly class GetEnrollmentDetailAction
                 access: $access,
                 license_key: $spotPlayer instanceof SpotPlayerProvisioningReference ? $spotPlayer->license_key : null,
                 player_url: $spotPlayer instanceof SpotPlayerProvisioningReference ? $spotPlayer->player_url : null,
-                is_ready: data_get($provisioning, 'spotplayer.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
+                is_ready: data_get($provisioning, 'spotplayer.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
+                    && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::IN_PERSON => new DeliveryAccessData(
                 type: $deliveryMethod->value,
                 access: $access,
                 address: data_get($details, 'address'),
                 map_url: data_get($details, 'map_url'),
-                is_ready: filled(data_get($details, 'address')),
+                is_ready: filled(data_get($details, 'address')) && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::DIRECT_DOWNLOAD => new DeliveryAccessData(
                 type: $deliveryMethod->value,
                 access: $access,
-                is_ready: true,
+                is_ready: $hasEffectiveAccess,
             ),
         };
     }
@@ -449,8 +463,10 @@ final readonly class GetEnrollmentDetailAction
     ): DeliveryAccessData {
         $provisioning = $enrollment->provisioning_data['providers'] ?? [];
         $sync         = data_get($provisioning, 'lms_eight.sync');
-        $sync         = is_array($sync) ? $sync : null;
-        $reference    = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
+        // Course Results redaction applies to the whole results block, not only
+        // the grade: completion, progress and modules are results too.
+        $sync      = $resultsLocked ? null : (is_array($sync) ? $sync : null);
+        $reference = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
 
         return new DeliveryAccessData(
             type: DeliveryMethodEnum::LMS_EIGHT->value,
@@ -459,7 +475,7 @@ final readonly class GetEnrollmentDetailAction
             completed: $sync !== null && array_key_exists('completed', $sync)
                 ? (bool) $sync['completed']
                 : null,
-            course_grade: $resultsLocked ? null : $this->formatLmsEightGrade($sync),
+            course_grade: $this->formatLmsEightGrade($sync),
             modules: $this->buildLmsEightModules($sync),
             progress_percent: $sync !== null
                 ? $this->nullableFloat($sync['progress_percent'] ?? null)

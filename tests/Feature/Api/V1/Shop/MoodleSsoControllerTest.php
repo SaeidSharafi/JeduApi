@@ -62,6 +62,23 @@ describe('Student Moodle SSO', function (): void {
             ->assertJsonFragment(['message' => __('messages.enrollments.access_expired')]);
     });
 
+    it('reports a suspended enrollment as suspended, not as expired', function (): void {
+        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+        $enrollment->forceFill([
+            'enrollment_status' => EnrollmentStatusEnum::SUSPENDED,
+            'access_start_date' => '2025-01-01',
+            'access_end_date'   => null,
+        ])->saveQuietly();
+
+        $this->mock(MoodleClientContract::class, function ($mock): void {
+            $mock->shouldNotReceive('generateSsoUrl');
+        });
+
+        $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
+            ->assertUnprocessable()
+            ->assertJsonFragment(['message' => __('messages.enrollments.access_suspended')]);
+    });
+
     it('returns 422 when moodle provisioning is incomplete', function (): void {
         $enrollment                    = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
         $enrollment->provisioning_data = [];

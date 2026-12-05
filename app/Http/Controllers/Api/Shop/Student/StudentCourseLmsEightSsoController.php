@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\Shop\Student;
 
 use App\Actions\Shop\Student\GetLmsEightEntryUrlAction;
 use App\Contracts\ApiResponseInterface;
+use App\Exceptions\EnrollmentAccessDeniedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
@@ -43,7 +44,7 @@ final class StudentCourseLmsEightSsoController extends Controller
 
         try {
             return apiResponse()->success($action->handle($enrollment));
-        } catch (UnrecoverableProvisioningException $e) {
+        } catch (EnrollmentAccessDeniedException|UnrecoverableProvisioningException $e) {
             return apiResponse()->validationError($e->getMessage());
         }
     }

@@ -44,6 +44,25 @@ it('refuses the join url after the access window ended', function (): void {
         ->assertJsonFragment(['message' => __('messages.enrollments.access_expired')]);
 });
 
+it('reports a suspended seminar as suspended, not as expired', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LIVE_SESSION_NILIROOM, productableType: ProductableEnum::SEMINAR);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::SUSPENDED,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'revocation_status' => null,
+    ])->saveQuietly();
+
+    $this->mock(NiliroomClientContract::class, function ($mock): void {
+        $mock->shouldNotReceive('isReady');
+        $mock->shouldNotReceive('issueStudentMeetingJoinGrant');
+    });
+
+    $this->getJson(route('api.v1.shop.student.seminars.join', ['enrollment' => $enrollment->uuid]))
+        ->assertUnprocessable()
+        ->assertJsonFragment(['message' => __('messages.enrollments.access_suspended')]);
+});
+
 it('returns 404 when enrollment belongs to another user', function (): void {
     $otherUser  = User::factory()->create();
     $enrollment = createEnrollment($otherUser, DeliveryMethodEnum::LIVE_SESSION_NILIROOM, productableType: ProductableEnum::SEMINAR);

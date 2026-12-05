@@ -9,9 +9,12 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Enums\MediaTagEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Exceptions\BundleStructuralInvariantException;
+use App\Exceptions\EnrollmentAccessDeniedException;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\DigitalAsset;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentAccessState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -34,8 +37,11 @@ final class DigitalAssetDownloadController extends Controller
      * @responseFile 403 resources/responses/403.json
      * @responseFile 404 resources/responses/404.json
      */
-    public function __invoke(Enrollment $enrollment, DigitalAsset $digitalAsset): ApiResponseInterface|StreamedResponse|RedirectResponse
-    {
+    public function __invoke(
+        Enrollment $enrollment,
+        DigitalAsset $digitalAsset,
+        EnrollmentAccessState $accessState,
+    ): ApiResponseInterface|StreamedResponse|RedirectResponse {
         $user = auth()->user();
 
         // 1. Verify ownership
@@ -46,6 +52,14 @@ final class DigitalAssetDownloadController extends Controller
         // 2. Verify enrollment is ACTIVE
         if ($enrollment->enrollment_status !== EnrollmentStatusEnum::ACTIVE) {
             return apiResponse()->forbidden(__('messages.digital_asset.enrollment_not_active'));
+        }
+
+        // 2.4 A stored ACTIVE row can still be past its window before the
+        // sweep runs; a download is access, so it obeys the same guard as entry.
+        try {
+            $accessState->assertCanEnter($enrollment);
+        } catch (EnrollmentAccessDeniedException|UnrecoverableProvisioningException $e) {
+            return apiResponse()->validationError($e->getMessage());
         }
 
         // 2.5 Defensive seam: a structural Bundle PDO has no downloadable
