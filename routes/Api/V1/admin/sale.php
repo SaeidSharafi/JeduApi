@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\Admin\Enrollment\ConfirmEnrollmentRevocationControl
 use App\Http\Controllers\Api\Admin\Enrollment\EnrollmentController;
 use App\Http\Controllers\Api\Admin\Enrollment\ProvisioningDiagnosticsController;
 use App\Http\Controllers\Api\Admin\Enrollment\ProvisioningPlanController;
+use App\Http\Controllers\Api\Admin\Enrollment\RefreshEnrollmentProgressController;
 use App\Http\Controllers\Api\Admin\Enrollment\ResolveProvisioningController;
 use App\Http\Controllers\Api\Admin\Enrollment\RetryEnrollmentRevocationController;
 use App\Http\Controllers\Api\Admin\Enrollment\RetryProvisioningController;
@@ -95,6 +96,9 @@ Route::post('enrollments/{enrollment}/retry-provisioning/{provider}', RetryProvi
     ->whereIn('provider', ['ims', 'moodle', 'spotplayer', 'skyroom', 'moodle_quiz']);
 Route::post('enrollments/{enrollment}/retry-revocation', RetryEnrollmentRevocationController::class)
     ->name('enrollments.retry-revocation')
+    ->whereNumber('enrollment');
+Route::post('enrollments/{enrollment}/refresh-progress', RefreshEnrollmentProgressController::class)
+    ->name('enrollments.refresh-progress')
     ->whereNumber('enrollment');
 Route::post('enrollments/{enrollment}/confirm-revocation', ConfirmEnrollmentRevocationController::class)
     ->name('enrollments.confirm-revocation')

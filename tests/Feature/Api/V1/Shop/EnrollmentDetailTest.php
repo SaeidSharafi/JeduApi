@@ -14,6 +14,7 @@ use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Api\Shop\Student\CourseController;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
+use App\Jobs\Provisioning\SyncLmsEightProgressJob;
 use App\Jobs\Provisioning\SyncMoodleProgressJob;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -820,6 +821,165 @@ it('show returns moodle delivery_access for lms_moodle enrollment', function ():
         ->and($access)->toHaveKey('course_grade');
 });
 
+it('shows lms eight progress, completion, grade and modules from the stored sync', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => [
+                'lms_username'  => 'nc0012345678',
+                'lms_course_id' => 88,
+                'course_url'    => 'https://window.eight.ir/learn/88',
+            ],
+            'sync' => [
+                'synced_at'        => now()->toIso8601String(),
+                'progress_percent' => 42.5,
+                'completed'        => false,
+                'course_grade'     => 78.25,
+                'modules'          => [
+                    [
+                        'id'               => 'lesson_1',
+                        'type'             => 'lesson',
+                        'title'            => 'Lesson 1',
+                        'status'           => 'completed',
+                        'progress_percent' => 100.0,
+                        'grade_percent'    => null,
+                        'url'              => 'https://window.eight.ir/learn/88/lesson_1',
+                    ],
+                    [
+                        'id'               => 'quiz_1',
+                        'type'             => 'quiz',
+                        'title'            => 'Quiz 1',
+                        'status'           => 'attempted',
+                        'progress_percent' => null,
+                        'grade_percent'    => 65.0,
+                        'url'              => 'https://window.eight.ir/learn/88/quiz_1',
+                    ],
+                ],
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.progress_percent', 42.5)
+        ->assertJsonPath('data.delivery_access.completed', false)
+        ->assertJsonPath('data.delivery_access.course_grade', '78.25')
+        ->assertJsonPath('data.delivery_access.modules.0.id', 'lesson_1')
+        ->assertJsonPath('data.delivery_access.modules.0.type', 'lesson')
+        ->assertJsonPath('data.delivery_access.modules.0.title', 'Lesson 1')
+        ->assertJsonPath('data.delivery_access.modules.0.status', 'completed')
+        ->assertJsonPath('data.delivery_access.modules.0.progress_percent', 100.0)
+        ->assertJsonPath('data.delivery_access.modules.0.url', 'https://window.eight.ir/learn/88/lesson_1')
+        ->assertJsonPath('data.delivery_access.modules.1.id', 'quiz_1')
+        ->assertJsonPath('data.delivery_access.modules.1.status', 'attempted')
+        ->assertJsonPath('data.delivery_access.modules.1.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.modules.1.url', 'https://window.eight.ir/learn/88/quiz_1');
+});
+
+it('keeps lms eight results unavailable without failing the page when no sync is stored', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => [
+                'lms_username'  => 'nc0012345678',
+                'lms_course_id' => 88,
+                'course_url'    => 'https://window.eight.ir/learn/88',
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.delivery_access.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.completed', null)
+        ->assertJsonPath('data.delivery_access.course_grade', null)
+        ->assertJsonPath('data.delivery_access.modules', null);
+});
+
+it('formats a non-null lms eight grade and keeps a missing grade null', function (?float $storedGrade, ?string $expected): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+            'sync'   => [
+                'synced_at'        => now()->toIso8601String(),
+                'progress_percent' => 10.0,
+                'completed'        => false,
+                'course_grade'     => $storedGrade,
+                'modules'          => [],
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.course_grade', $expected);
+})->with([
+    'missing grade stays null'            => [null, null],
+    'integer grade has no decimals'       => [80.0, '80'],
+    'fractional grade keeps its decimals' => [78.25, '78.25'],
+]);
+
+it('redacts the lms eight course grade while the survey locks results but keeps module progress visible', function (): void {
+    $course         = Course::factory()->create(['provides_certificate' => true]);
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_EIGHT),
+        'product_id'       => Product::factory()->create([
+            'productable_type' => $course->getMorphClass(),
+            'productable_id'   => $course->id,
+        ])->id,
+        'survey_required' => true,
+        'survey_url'      => null,
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+            'sync'   => [
+                'synced_at'        => now()->toIso8601String(),
+                'progress_percent' => 42.5,
+                'completed'        => false,
+                'course_grade'     => 78.25,
+                'modules'          => [[
+                    'id'               => 'quiz_1',
+                    'type'             => 'quiz',
+                    'title'            => 'Quiz 1',
+                    'status'           => 'attempted',
+                    'progress_percent' => null,
+                    'grade_percent'    => 65.0,
+                    'url'              => 'https://window.eight.ir/learn/88/quiz_1',
+                ]],
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.survey_block.results_locked', true)
+        ->assertJsonPath('data.delivery_access.course_grade', null)
+        ->assertJsonPath('data.delivery_access.progress_percent', 42.5)
+        ->assertJsonPath('data.delivery_access.modules.0.id', 'quiz_1')
+        ->assertJsonPath('data.delivery_access.modules.0.status', 'attempted');
+});
+
 it('show returns spotplayer delivery_access for video_platform_spotplayer enrollment', function (): void {
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER);
 
@@ -1028,6 +1188,65 @@ it('show dispatches SyncMoodleProgressJob (rate-limited) for provisioned moodle 
         ->assertOk();
 
     Illuminate\Support\Facades\Queue::assertPushed(SyncMoodleProgressJob::class);
+});
+
+it('show dispatches SyncLmsEightProgressJob (rate-limited) for provisioned lms eight enrollment', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk();
+
+    Illuminate\Support\Facades\Queue::assertPushed(SyncLmsEightProgressJob::class);
+});
+
+it('show does not dispatch SyncLmsEightProgressJob when lms eight is not provisioned', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => ['status' => 'pending']]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk();
+
+    Illuminate\Support\Facades\Queue::assertNotPushed(SyncLmsEightProgressJob::class);
+});
+
+it('show does not dispatch SyncLmsEightProgressJob twice within the decay window', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+        ]]],
+    ])->saveQuietly();
+
+    $url = route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]);
+
+    $this->getJson($url)->assertOk();
+    $this->getJson($url)->assertOk();
+
+    Illuminate\Support\Facades\Queue::assertPushed(SyncLmsEightProgressJob::class, 1);
 });
 
 it('show dispatches SyncMoodleProgressJob for moodle_quiz enrollment with provider key', function (): void {
@@ -1349,6 +1568,8 @@ it('provisions an lms eight purchase and reports the panel ready with its course
     $client->shouldReceive('grantCourseAccess')->once();
     $client->shouldReceive('listActiveCourses')->once()
         ->andReturn([['id' => '88', 'url' => 'https://window.eight.ir/learn/88']]);
+    // The panel read path also dispatches the progress sync; this test is about provisioning.
+    $client->shouldReceive('isReady')->andReturnFalse();
 
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);

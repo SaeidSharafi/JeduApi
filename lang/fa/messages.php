@@ -492,10 +492,12 @@ return [
     ],
 
     'enrollment' => [
-        'delivery_no_join_url'    => 'روش ارائه [:method] از پیوند ورود مستقیم (Join URL) پشتیبانی نمی‌کند.',
-        'skyroom_not_provisioned' => 'اتاق اسکای‌روم هنوز ایجاد یا آماده نشده است.',
-        'revocation_retried'      => 'تلاش مجدد برای لغو دسترسی ثبت‌نام انجام شد.',
-        'revocation_confirmed'    => 'لغو دسترسی ثبت‌نام به‌صورت دستی تأیید شد.',
+        'delivery_no_join_url'         => 'روش ارائه [:method] از پیوند ورود مستقیم (Join URL) پشتیبانی نمی‌کند.',
+        'skyroom_not_provisioned'      => 'اتاق اسکای‌روم هنوز ایجاد یا آماده نشده است.',
+        'revocation_retried'           => 'تلاش مجدد برای لغو دسترسی ثبت‌نام انجام شد.',
+        'revocation_confirmed'         => 'لغو دسترسی ثبت‌نام به‌صورت دستی تأیید شد.',
+        'progress_refresh_dispatched'  => 'به‌روزرسانی پیشرفت در صف اجرا قرار گرفت.',
+        'progress_refresh_unsupported' => 'این روش ارائه از به‌روزرسانی پیشرفت پشتیبانی نمی‌کند.',
     ],
 
     'validation' => [

@@ -1,0 +1,8 @@
+{
+    "message": "Progress refresh dispatched.",
+    "data": {
+        "message": "Progress refresh dispatched.",
+        "provider": "lms_eight"
+    },
+    "metadata": []
+}

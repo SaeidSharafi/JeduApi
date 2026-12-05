@@ -10,7 +10,9 @@ use App\Contracts\ApiResponseInterface;
 use App\Data\Shop\Student\Enrollment\EnrollmentData;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\ProductableEnum;
+use App\Enums\ProvisioningOutcomeStatusEnum;
 use App\Http\Controllers\Controller;
+use App\Jobs\Provisioning\SyncLmsEightProgressJob;
 use App\Jobs\Provisioning\SyncMoodleProgressJob;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -79,8 +81,40 @@ final class CourseController extends Controller
         ]);
 
         $this->triggerMoodleSwr($enrollment);
+        $this->triggerLmsEightSwr($enrollment);
 
         return apiResponse()->success($action->handle($enrollment));
+    }
+
+    /**
+     * Refresh LMS Eight progress in the background on a short throttle.
+     *
+     * Only a provisioned enrollment has a stored reference to read. The job
+     * itself treats a lapsed window or an outage as unavailable results, so a
+     * failed dispatch can never fail this page.
+     */
+    private function triggerLmsEightSwr(Enrollment $enrollment): void
+    {
+        if ($enrollment->productDeliveryOption?->delivery_method !== DeliveryMethodEnum::LMS_EIGHT) {
+            return;
+        }
+
+        if (data_get($enrollment->provisioning_data, 'providers.lms_eight.status')
+            !== ProvisioningOutcomeStatusEnum::SUCCESS->value
+        ) {
+            return;
+        }
+
+        $throttleKey = "throttle:lms-eight-sync:{$enrollment->id}";
+
+        RateLimiter::attempt(
+            $throttleKey,
+            maxAttempts: 1,
+            callback: fn (): \Illuminate\Foundation\Bus\PendingDispatch => dispatch(
+                new SyncLmsEightProgressJob($enrollment->id)
+            ),
+            decaySeconds: 300
+        );
     }
 
     private function triggerMoodleSwr(Enrollment $enrollment): void

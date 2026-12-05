@@ -49,6 +49,8 @@
             "course_url": null,
             "completed": false,
             "course_grade": null,
+            "modules": null,
+            "progress_percent": null,
             "license_key": null,
             "player_url": null,
             "address": null,

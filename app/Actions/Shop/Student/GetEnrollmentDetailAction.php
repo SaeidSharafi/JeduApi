@@ -18,6 +18,7 @@ use App\Data\Shop\Student\Enrollment\EnrollmentDetailData;
 use App\Data\Shop\Student\Enrollment\EnrollmentGradeInfoData;
 use App\Data\Shop\Student\Enrollment\EnrollmentGradeReportData;
 use App\Data\Shop\Student\Enrollment\EnrollmentGradeReportItemData;
+use App\Data\Shop\Student\Enrollment\EnrollmentModuleProgressData;
 use App\Data\Shop\Student\Enrollment\EnrollmentQuizData;
 use App\Data\Shop\Student\Enrollment\EnrollmentReviewInfoData;
 use App\Data\Shop\Student\Enrollment\EnrollmentSurveyBlockData;
@@ -378,7 +379,6 @@ final readonly class GetEnrollmentDetailAction
         $hasEffectiveAccess = $this->accessState->hasEffectiveAccess($enrollment);
 
         $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE);
-        $lmsEight   = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
         $spotPlayer = $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER);
 
         return match ($deliveryMethod) {
@@ -406,13 +406,14 @@ final readonly class GetEnrollmentDetailAction
                     && $hasEffectiveAccess,
             ),
             // LMS Eight readiness and its course URL are read from the canonical
-            // provider outcome and the typed reference the adapter stores.
-            DeliveryMethodEnum::LMS_EIGHT => new DeliveryAccessData(
-                type: $deliveryMethod->value,
-                access: $access,
-                course_url: $lmsEight instanceof LmsEightProvisioningReference ? $lmsEight->course_url : null,
-                is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
-                    && $hasEffectiveAccess,
+            // provider outcome and the typed reference the adapter stores. The
+            // results block comes from the throttled progress sync, so a missing
+            // sync or an outage only nulls that block.
+            DeliveryMethodEnum::LMS_EIGHT => $this->buildLmsEightAccess(
+                $enrollment,
+                $resultsLocked,
+                $access,
+                $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER => new DeliveryAccessData(
                 type: $deliveryMethod->value,
@@ -434,6 +435,85 @@ final readonly class GetEnrollmentDetailAction
                 is_ready: true,
             ),
         };
+    }
+
+    /**
+     * The LMS Eight results block. The sync job writes it on a throttle, so it
+     * can be absent while the rest of the enrollment is perfectly readable.
+     */
+    private function buildLmsEightAccess(
+        Enrollment $enrollment,
+        bool $resultsLocked,
+        AccessWindowData $access,
+        bool $hasEffectiveAccess,
+    ): DeliveryAccessData {
+        $provisioning = $enrollment->provisioning_data['providers'] ?? [];
+        $sync         = data_get($provisioning, 'lms_eight.sync');
+        $sync         = is_array($sync) ? $sync : null;
+        $reference    = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
+
+        return new DeliveryAccessData(
+            type: DeliveryMethodEnum::LMS_EIGHT->value,
+            access: $access,
+            course_url: $reference instanceof LmsEightProvisioningReference ? $reference->course_url : null,
+            completed: $sync !== null && array_key_exists('completed', $sync)
+                ? (bool) $sync['completed']
+                : null,
+            course_grade: $resultsLocked ? null : $this->formatLmsEightGrade($sync),
+            modules: $this->buildLmsEightModules($sync),
+            progress_percent: $sync !== null
+                ? $this->nullableFloat($sync['progress_percent'] ?? null)
+                : null,
+            is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
+                && $hasEffectiveAccess,
+        );
+    }
+
+    /**
+     * The provider returns a float percentage, while the panel contract keeps
+     * `course_grade` as a string. Format it deliberately: a null grade must
+     * stay null instead of being cast to "0".
+     */
+    private function formatLmsEightGrade(?array $sync): ?string
+    {
+        $grade = $sync !== null ? $this->nullableFloat($sync['course_grade'] ?? null) : null;
+        if ($grade === null) {
+            return null;
+        }
+
+        $formatted = mb_rtrim(mb_rtrim(number_format($grade, 2, '.', ''), '0'), '.');
+
+        return $formatted === '' ? '0' : $formatted;
+    }
+
+    /**
+     * @return DataCollection<int, EnrollmentModuleProgressData>|null
+     */
+    private function buildLmsEightModules(?array $sync): ?DataCollection
+    {
+        $modules = $sync !== null ? ($sync['modules'] ?? null) : null;
+        if (! is_array($modules)) {
+            return null;
+        }
+
+        $items = collect($modules)
+            ->filter(fn (mixed $module): bool => is_array($module))
+            ->map(fn (array $module): EnrollmentModuleProgressData => new EnrollmentModuleProgressData(
+                id: (string) ($module['id'] ?? ''),
+                type: (string) ($module['type'] ?? ''),
+                title: (string) ($module['title'] ?? ''),
+                status: (string) ($module['status'] ?? ''),
+                progress_percent: $this->nullableFloat($module['progress_percent'] ?? null),
+                url: is_string($module['url'] ?? null) && $module['url'] !== '' ? $module['url'] : null,
+            ))
+            ->values()->all();
+
+        return new DataCollection(EnrollmentModuleProgressData::class, $items);
+    }
+
+    private function nullableFloat(mixed $value): ?float
+    {
+        return is_numeric($value) ? (float) $value : null;
     }
 
     /**
