@@ -74,6 +74,12 @@ Reference for uploaded-doc chat: workflows, side effects, events/jobs, invariant
 - **Functionality:** Accepts only providers that own a delivery method (`moodle`, `lms_eight`, `spotplayer`, `skyroom`); IMS and `moodle_quiz` are detail-driven plan entries, so those names are rejected with a non-zero exit. Scans `active` enrollments whose PDO uses that delivery method, skips any already `success`/`waived` for the provider, re-resolves the plan, and **skips without dispatching** when the provider readiness is not `ready`. For a ready provider it rebuilds the stored plan through `ManualProvisioningRecoveryAction::applyAsSystem()` only when the provider entry changed — the rebuild is what flips the snapshot `Enrollment::hasHealthyProvisioningOutcomes()` reads — then queues a `retry` attempt and dispatches `ProvisionEnrollmentProviderJob`. `--dry-run` reports counts without rebuilding plans or dispatching jobs.
 - **Usage:** Run after saving provider credentials, e.g. `sail artisan provisioning:backfill lms_eight`.
 
+#### ReconcileProviderAccessCommand (`app/Console/Commands/Provisioning/ReconcileProviderAccessCommand.php`)
+- **Purpose:** Report drift between the shop's intended access window and the provider's actual access; safe to run at any time.
+- **Signature:** `provisioning:reconcile-access {provider?} {--repair} {--json} {--limit=500}`
+- **Functionality:** See `#### Provider Access Reconciliation Report (provisioning:reconcile-access)` in this digest for scope, directions, the 24h threshold, unknown handling, and repair rules. A report-only run creates no attempts and writes nothing; `--repair` queues only idempotent window-drift reconciliation.
+- **Usage:** `sail artisan provisioning:reconcile-access --json`; not scheduled.
+
 #### ReclaimExpiredGiftsCommand (`app/Console/Commands/Wallet/ReclaimExpiredGiftsCommand.php`)
 - **Purpose:** Reclaims unspent gift balance that has passed its expiry date
 - **Signature:** `wallet:reclaim-expired-gifts {--dry-run}`
