@@ -12,6 +12,7 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -30,7 +31,7 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         return false;
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function provision(Enrollment $enrollment, AccessWindow $window): array
     {
         if (! $this->ims->isEnabled()) {
             throw new UnrecoverableProvisioningException('IMS provider is disabled.');

@@ -9,6 +9,7 @@ use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 
 /**
  * LMS Eight provisioning adapter.
@@ -34,7 +35,7 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         return false;
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function provision(Enrollment $enrollment, AccessWindow $window): array
     {
         if (! $this->lmsEight->isEnabled()) {
             throw new UnrecoverableProvisioningException('LMS Eight provider is disabled.');

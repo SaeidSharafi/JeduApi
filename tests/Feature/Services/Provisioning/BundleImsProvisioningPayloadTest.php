@@ -12,6 +12,7 @@ use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Models\User;
 use App\Services\Integrations\ImsService;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\Providers\ImsProvisioningProvider;
 
 /**
@@ -90,7 +91,7 @@ it('sends the component allocation and manual discount to IMS with no discount c
             && str_contains($payload['note'], (string) $order->increment_id);
     })->andReturn(['data' => ['enrollment_id' => 9]]);
 
-    expect((new ImsProvisioningProvider($service))->provision($enrollment))
+    expect((new ImsProvisioningProvider($service))->provision($enrollment, new AccessWindow(null, null)))
         ->toMatchArray(['course_code' => 'IMS-BUNDLE-1', 'ims_enrollment_id' => 9]);
 });
 
@@ -110,6 +111,6 @@ it('sends a zero allocation as zero paid and the full base price as manual disco
             && str_contains($payload['note'], 'BUNDLE-SKU-1');
     })->andReturn(['data' => ['enrollment_id' => 10]]);
 
-    expect((new ImsProvisioningProvider($service))->provision($enrollment))
+    expect((new ImsProvisioningProvider($service))->provision($enrollment, new AccessWindow(null, null)))
         ->toMatchArray(['course_code' => 'IMS-BUNDLE-1']);
 });

@@ -18,6 +18,7 @@ use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Services\Integrations\ImsService;
 use App\Services\Integrations\MoodleService;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\Providers\ImsProvisioningProvider;
 use App\Services\Provisioning\Providers\MoodleProvisioningProvider;
 use App\Services\Provisioning\Providers\MoodleProvisioningProvider as MoodleAdapter;
@@ -26,6 +27,7 @@ use App\Services\Provisioning\Providers\MoodleQuizProvisioningProvider as Moodle
 use App\Services\Provisioning\Providers\SkyroomProvisioningProvider;
 use App\Services\Provisioning\Providers\SpotPlayerProvisioningProvider;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
+use Carbon\CarbonImmutable;
 
 mutates(MoodleAdapter::class);
 mutates(MoodleQuizAdapter::class);
@@ -55,6 +57,14 @@ function adapterEnrollment(string $provider, array $details): Enrollment
     return $enrollment->fresh();
 }
 
+function adapterAccessWindow(?string $start = null, ?string $end = null): AccessWindow
+{
+    return new AccessWindow(
+        $start !== null ? CarbonImmutable::parse($start, 'Asia/Tehran')->startOfDay() : null,
+        $end   !== null ? CarbonImmutable::parse($end, 'Asia/Tehran')->endOfDay() : null,
+    );
+}
+
 it('provisions SpotPlayer and returns canonical references', function (): void {
     $enrollment = adapterEnrollment('spotplayer', ['spot_id' => 'SPOT-1']);
     $service    = $this->mock(SpotPlayerClientContract::class);
@@ -64,7 +74,7 @@ it('provisions SpotPlayer and returns canonical references', function (): void {
         'license_key' => 'LIC-1', 'player_url' => 'https://player.test/1',
     ]);
 
-    expect((new SpotPlayerProvisioningProvider($service))->provision($enrollment))->toBe([
+    expect((new SpotPlayerProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))->toBe([
         'spot_id' => 'SPOT-1', 'license_key' => 'LIC-1', 'player_url' => 'https://player.test/1',
     ]);
 });
@@ -77,7 +87,7 @@ it('marks an uncertain SpotPlayer response as manual action', function (): void 
     $service->shouldReceive('issueLicense')->andThrow(new RecoverableProvisioningException('timeout', 0, null,
         ['http_status' => 504]));
 
-    expect(fn () => (new SpotPlayerProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new SpotPlayerProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'ambiguous');
 });
 
@@ -87,7 +97,7 @@ it('rejects a SpotPlayer provider when its content reference is missing', functi
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
-    expect(fn () => (new SpotPlayerProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new SpotPlayerProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'spot_id');
 });
 
@@ -97,7 +107,7 @@ it('rejects a Moodle Quiz provider that is not in the canonical plan', function 
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
-    expect(fn () => (new MoodleQuizProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new MoodleQuizProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'not applicable');
 });
 
@@ -107,7 +117,7 @@ it('rejects a Moodle Quiz provider when its course reference is missing', functi
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
-    expect(fn () => (new MoodleQuizProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new MoodleQuizProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'course_id');
 });
 
@@ -117,7 +127,7 @@ it('rejects an IMS provider when its course reference is missing', function (): 
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
-    expect(fn () => (new ImsProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new ImsProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'course code');
 });
 
@@ -128,7 +138,7 @@ it('rejects IMS provisioning before creating a remote student when IMS is disabl
     $service->shouldNotReceive('assertConfigured');
     $service->shouldNotReceive('storeStudent');
 
-    expect(fn () => (new ImsProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new ImsProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'disabled');
 });
 
@@ -176,7 +186,7 @@ it('reports immutable paid value and the complete discount for an IMS enrollment
             && $payload['payment']['discount_amount'] === 40000;
     })->andReturn(['data' => ['enrollment_id' => 9]]);
 
-    expect((new ImsProvisioningProvider($service))->provision($enrollment))
+    expect((new ImsProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toMatchArray(['course_code' => 'IMS-PRICE-1', 'ims_enrollment_id' => 9]);
 });
 
@@ -196,7 +206,7 @@ it('provisions Skyroom into a staff-created room', function (): void {
     $service->shouldReceive('findOrCreateUser')->once()->andReturn(['skyroom_user_id' => 42]);
     $service->shouldReceive('addUserToRoom')->once()->with(10, 42);
 
-    expect((new SkyroomProvisioningProvider($service))->provision($enrollment))
+    expect((new SkyroomProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toBe(['room_id' => 10, 'skyroom_user_id' => 42]);
 });
 
@@ -206,7 +216,7 @@ it('rejects a missing staff-created room as manual action', function (): void {
     $service->shouldReceive('isEnabled')->andReturnTrue();
     $service->shouldReceive('assertConfigured');
 
-    expect(fn () => (new SkyroomProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new SkyroomProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class);
 });
 
@@ -217,7 +227,7 @@ it('rejects Skyroom provisioning before looking up a user when Skyroom is disabl
     $service->shouldNotReceive('assertConfigured');
     $service->shouldNotReceive('findOrCreateUser');
 
-    expect(fn () => (new SkyroomProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new SkyroomProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'disabled');
 });
 
@@ -229,7 +239,7 @@ it('rejects an invalid Skyroom user reference without adding it to the room', fu
     $service->shouldReceive('findOrCreateUser')->once()->andReturn(['skyroom_user_id' => 'invalid']);
     $service->shouldNotReceive('addUserToRoom');
 
-    expect(fn () => (new SkyroomProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new SkyroomProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'user reference is invalid');
 });
 
@@ -240,7 +250,7 @@ it('rejects SpotPlayer provisioning before issuing a license when SpotPlayer is 
     $service->shouldNotReceive('assertConfigured');
     $service->shouldNotReceive('issueLicense');
 
-    expect(fn () => (new SpotPlayerProvisioningProvider($service))->provision($enrollment))
+    expect(fn () => (new SpotPlayerProvisioningProvider($service))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class, 'disabled');
 });
 
@@ -260,16 +270,16 @@ it('revokes Moodle access for suspended lifecycle changes', function (): void {
     $service = $this->mock(MoodleService::class);
     $service->shouldReceive('unenrollUser')->once()->with(42, 99);
 
-    expect((new MoodleProvisioningProvider($service))->reconcileAccess($enrollment, [
-        'requested_status' => EnrollmentStatusEnum::SUSPENDED->value,
-    ]))->toBe(['moodle_user_id' => 42, 'moodle_course_id' => 99]);
+    expect((new MoodleProvisioningProvider($service))->reconcileAccess(
+        $enrollment,
+        ['requested_status' => EnrollmentStatusEnum::SUSPENDED->value],
+        adapterAccessWindow(),
+    ))->toBe(['moodle_user_id' => 42, 'moodle_course_id' => 99]);
 });
 
-it('returns canonical Moodle course access with valid dates and ignores invalid dates', function (?string $start, ?string $end, ?int $startTime, ?int $endTime): void {
+it('grants Moodle the resolved window as UTC instants and sends no end when it is unlimited', function (AccessWindow $window, ?int $startTime, ?int $endTime): void {
     $this->freezeTime();
-    $option = ProductDeliveryOption::factory()->create(['details_json' => [
-        'moodle_course_id' => '99', 'enrollment_start_date' => $start, 'enrollment_end_date' => $end,
-    ]]);
+    $option     = ProductDeliveryOption::factory()->create(['details_json' => ['moodle_course_id' => '99']]);
     $enrollment = Enrollment::factory()->create(['product_delivery_option_id' => $option->id]);
     $client     = $this->mock(MoodleClientContract::class);
     $client->shouldReceive('isEnabled')->andReturnTrue();
@@ -280,33 +290,43 @@ it('returns canonical Moodle course access with valid dates and ignores invalid 
     $client->shouldReceive('enrollUser')->once()->with(42, 99, $startTime, $endTime, 5);
     $client->shouldReceive('getLoginPath')->andReturn('/login');
 
-    expect((new MoodleAdapter($client))->provision($enrollment))->toBe([
+    expect((new MoodleAdapter($client))->provision($enrollment, $window))->toBe([
         'moodle_user_id' => 42, 'moodle_user_name' => 'student', 'moodle_course_id' => 99,
         'course_url'     => 'https://moodle.test/course/99', 'login_path' => '/login', 'provisioned_at' => now()->toISOString(),
     ]);
 })->with([
-    'bounded dates' => ['2026-01-01T00:00:00Z', '2026-12-31T00:00:00Z', 1767225600, 1798675200],
-    'invalid dates' => ['not a date', null, null, null],
+    'bounded window' => [
+        new AccessWindow(
+            CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
+            CarbonImmutable::parse('2026-12-31 23:59:59', 'Asia/Tehran'),
+        ),
+        1767213000,
+        1798748999,
+    ],
+    'unlimited window' => [new AccessWindow(null, null), null, null],
 ]);
 
-it('restores Moodle course access during active reconciliation', function (): void {
+it('re-grants Moodle course access with the resolved window during active reconciliation', function (): void {
     $references = ['moodle_user_id' => 42, 'moodle_course_id' => 99];
     $enrollment = Enrollment::factory()->create(['provisioning_data' => ['providers' => ['moodle' => ['data' => $references]]]]);
     $client     = $this->mock(MoodleClientContract::class);
     $client->shouldReceive('getDefaultRoleId')->andReturn(5);
-    $client->shouldReceive('enrollUser')->once()->with(42, 99, 1767225600, null, 5);
+    $client->shouldReceive('enrollUser')->once()->with(42, 99, 1767299400, 1769891399, 5);
 
     expect((new MoodleAdapter($client))->reconcileAccess($enrollment, [
-        'requested_status' => 'active', 'access_start_date' => '2026-01-01T00:00:00Z',
-    ]))->toBe($references);
+        'requested_status' => 'active', 'access_start_date' => '2026-01-01T00:00:00Z', 'access_end_date' => '2026-12-31T00:00:00Z',
+    ], adapterAccessWindow('2026-01-02', '2026-01-31')))->toBe($references);
 });
 
 it('rejects Moodle reconciliation without references or for an unsupported lifecycle', function (array $references, string $status, string $message): void {
     $enrollment = Enrollment::factory()->create(['provisioning_data' => ['providers' => ['moodle' => ['data' => $references]]]]);
     $client     = $this->mock(MoodleClientContract::class);
 
-    expect(fn () => (new MoodleAdapter($client))->reconcileAccess($enrollment, ['requested_status' => $status]))
-        ->toThrow(UnrecoverableProvisioningException::class, $message);
+    expect(fn () => (new MoodleAdapter($client))->reconcileAccess(
+        $enrollment,
+        ['requested_status' => $status],
+        adapterAccessWindow(),
+    ))->toThrow(UnrecoverableProvisioningException::class, $message);
 })->with([
     'missing references' => [[], 'suspended', 'references are missing'],
     'unsupported status' => [['moodle_user_id' => 42, 'moodle_course_id' => 99], 'pending', 'requires manual action'],
@@ -344,7 +364,7 @@ it('rejects Moodle quiz provisioning unless the configured provider is applicabl
         $client->shouldReceive('assertConfigured');
     }
 
-    expect(fn () => (new MoodleQuizAdapter($client))->provision($enrollment))
+    expect(fn () => (new MoodleQuizAdapter($client))->provision($enrollment, adapterAccessWindow()))
         ->toThrow(UnrecoverableProvisioningException::class);
 })->with(['disabled', 'inapplicable', 'invalid course']);
 
@@ -365,7 +385,7 @@ it('enrolls an applicable Moodle quiz user and returns only canonical references
     $client->shouldReceive('getDefaultRoleId')->once()->andReturn(5);
     $client->shouldReceive('enrollUser')->once()->with(42, 654, null, null, 5);
 
-    expect((new MoodleQuizAdapter($client))->provision($enrollment))->toBe([
+    expect((new MoodleQuizAdapter($client))->provision($enrollment, adapterAccessWindow()))->toBe([
         'moodle_user_id' => 42, 'moodle_username' => 'quiz-student', 'moodle_course_id' => 654,
     ]);
 });

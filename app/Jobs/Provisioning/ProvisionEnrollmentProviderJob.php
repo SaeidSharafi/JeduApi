@@ -8,6 +8,8 @@ use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\ProvisioningAttempt;
+use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -36,16 +38,20 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         return (string) $this->attemptId;
     }
 
-    public function handle(ProvisioningAttemptService $attempts, ProvisioningProviderRegistry $providers): void
-    {
+    public function handle(
+        ProvisioningAttemptService $attempts,
+        ProvisioningProviderRegistry $providers,
+        AccessWindowResolver $windows,
+    ): void {
         $attempt = $attempts->start($this->attemptId);
         if (! $attempt) {
             return;
         }
 
         try {
+            $window     = $windows->for($attempt->enrollment);
             $provider   = $providers->resolve($attempt->provider);
-            $references = $this->reconcileOrProvision($attempt, $provider);
+            $references = $this->reconcileOrProvision($attempt, $provider, $window);
             $attempts->succeed($attempt, $references);
 
             // A provisioning change flips the user's Moodle enrollments, so their
@@ -67,13 +73,16 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
     }
 
     /** @return array<string, mixed> */
-    private function reconcileOrProvision(ProvisioningAttempt $attempt, ProvisioningProvider $provider): array
-    {
+    private function reconcileOrProvision(
+        ProvisioningAttempt $attempt,
+        ProvisioningProvider $provider,
+        AccessWindow $window,
+    ): array {
         if ($this->shouldReconcile($attempt, $provider)) {
-            return $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata);
+            return $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window);
         }
 
-        return $provider->provision($attempt->enrollment);
+        return $provider->provision($attempt->enrollment, $window);
     }
 
     private function shouldReconcile(ProvisioningAttempt $attempt, ProvisioningProvider $provider): bool

@@ -9,6 +9,7 @@ use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 
 final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
 {
@@ -24,7 +25,7 @@ final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
         return false;
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function provision(Enrollment $enrollment, AccessWindow $window): array
     {
         if (! $this->isApplicable($enrollment)) {
             throw new UnrecoverableProvisioningException('Skyroom provider is not applicable to this enrollment.');

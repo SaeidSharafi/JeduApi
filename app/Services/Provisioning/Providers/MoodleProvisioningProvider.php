@@ -11,6 +11,7 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 use Illuminate\Support\Carbon;
 
 final readonly class MoodleProvisioningProvider implements ProvisioningProvider, RevocationProvider
@@ -27,7 +28,7 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider,
         return true;
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function provision(Enrollment $enrollment, AccessWindow $window): array
     {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');
@@ -43,13 +44,15 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider,
         }
 
         [$userId, $username] = $this->moodle->findOrCreateUser($enrollment->customer);
-        $startDate           = data_get($details, 'enrollment_start_date');
-        $endDate             = data_get($details, 'enrollment_end_date');
-        $startTime           = is_string($startDate) && strtotime($startDate) !== false ? strtotime($startDate) : null;
-        $endTime             = is_string($endDate)   && strtotime($endDate)   !== false ? strtotime($endDate) : null;
 
         $courseInfo = $this->moodle->getCourse((int) $courseId);
-        $this->moodle->enrollUser($userId, (int) $courseId, $startTime, $endTime, $this->moodle->getDefaultRoleId());
+        $this->moodle->enrollUser(
+            $userId,
+            (int) $courseId,
+            $window->startTimestamp(),
+            $window->endTimestamp(),
+            $this->moodle->getDefaultRoleId(),
+        );
 
         return [
             'moodle_user_id'   => $userId,
@@ -62,14 +65,18 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider,
     }
 
     /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context): array
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): array
     {
         $requestedStatus = $context['requested_status'] ?? null;
         if ($requestedStatus === EnrollmentStatusEnum::ACTIVE->value) {
             $references = $this->moodleReferences($enrollment);
-            $this->moodle->enrollUser($references['moodle_user_id'], $references['moodle_course_id'],
-                strtotime((string) ($context['access_start_date'] ?? '')) ?: null,
-                strtotime((string) ($context['access_end_date'] ?? '')) ?: null, $this->moodle->getDefaultRoleId());
+            $this->moodle->enrollUser(
+                $references['moodle_user_id'],
+                $references['moodle_course_id'],
+                $window->startTimestamp(),
+                $window->endTimestamp(),
+                $this->moodle->getDefaultRoleId(),
+            );
 
             return data_get($enrollment->provisioning_data, 'providers.moodle.data', []);
         }

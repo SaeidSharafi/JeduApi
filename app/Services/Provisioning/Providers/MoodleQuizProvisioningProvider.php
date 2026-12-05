@@ -10,6 +10,7 @@ use App\Contracts\Provisioning\RevocationProvider;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 use Illuminate\Support\Carbon;
 
 final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvider, RevocationProvider
@@ -26,7 +27,7 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
         return false;
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function provision(Enrollment $enrollment, AccessWindow $window): array
     {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');

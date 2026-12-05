@@ -42,6 +42,66 @@ it('returns enrollment detail for owner', function (): void {
         ->assertJsonPath('data.uuid', $enrollment->uuid);
 });
 
+it('shows the duration-derived access end when staff set none', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => 30,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00');
+});
+
+it('shows no access end when the access window is unlimited', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => null,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => null,
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', null)
+        ->assertJsonPath('data.access_end_date', null);
+});
+
+it('keeps the panel readable when the access window is impossible', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => null,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-06-01',
+        'access_end_date'   => '2026-01-01',
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1405-03-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-10-11 00:00:00');
+});
+
 it('keeps lms_eight access pending until the provider provisions the enrollment', function (): void {
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
 

@@ -28,9 +28,12 @@ use App\Enums\User\CivilIdTypeEnum;
 use App\Enums\User\GenderEnum;
 use App\Exceptions\BundleStructuralInvariantException;
 use App\Exceptions\Integrations\ExternalProvisioningException;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\DigitalAsset;
 use App\Models\Enrollment;
 use App\Models\Review;
+use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Provisioning\AccessWindow;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Http\Client\ConnectionException;
 use Spatie\LaravelData\DataCollection;
@@ -41,6 +44,7 @@ final readonly class GetEnrollmentDetailAction
         private GenerateEnrollmentSurveyUrlAction $surveyUrl,
         private EnrollmentSurveyPolicyAction $surveyPolicy,
         private ImsClientContract $ims,
+        private AccessWindowResolver $accessWindows,
     ) {}
 
     public function handle(Enrollment $enrollment): EnrollmentDetailData
@@ -67,16 +71,16 @@ final readonly class GetEnrollmentDetailAction
         $quizzes        = $this->buildQuizzes($enrollment, $resultsLocked);
         $deliveryAccess = $this->buildDeliveryAccess($enrollment, $resultsLocked);
         $gradeInfo      = $this->buildGradeInfo($enrollment, $resultsLocked);
+        $accessWindow   = $this->resolveAccessWindow($enrollment);
+        // The window is day-granular; the panel exposes dates, so drop the time of day.
+        $accessStart = $accessWindow?->start ?? $enrollment->access_start_date?->toImmutable();
+        $accessEnd   = $accessWindow?->end   ?? $enrollment->access_end_date?->toImmutable();
 
         return new EnrollmentDetailData(
             uuid: $enrollment->uuid,
             enrollment_status: $enrollment->enrollment_status,
-            access_start_date: $enrollment->access_start_date
-                ? Verta::instance($enrollment->access_start_date->toDateTime())
-                : null,
-            access_end_date: $enrollment->access_end_date
-                ? Verta::instance($enrollment->access_end_date->toDateTime())
-                : null,
+            access_start_date: $accessStart !== null ? Verta::instance($accessStart->startOfDay()->toDateTime()) : null,
+            access_end_date: $accessEnd     !== null ? Verta::instance($accessEnd->startOfDay()->toDateTime()) : null,
             notes: $enrollment->notes,
             product: $product,
             teachers: $teachers,
@@ -88,6 +92,20 @@ final readonly class GetEnrollmentDetailAction
             survey_block: $surveyBlock,
             grade_info: $gradeInfo,
         );
+    }
+
+    /**
+     * The panel shows the same window the adapter is given. An impossible window
+     * rejects provisioning, but it must not break the response: fall back to the
+     * staff-set dates so support can see and correct them.
+     */
+    private function resolveAccessWindow(Enrollment $enrollment): ?AccessWindow
+    {
+        try {
+            return $this->accessWindows->for($enrollment);
+        } catch (UnrecoverableProvisioningException) {
+            return null;
+        }
     }
 
     private function buildGradeInfo(Enrollment $enrollment, bool $resultsLocked): EnrollmentGradeInfoData

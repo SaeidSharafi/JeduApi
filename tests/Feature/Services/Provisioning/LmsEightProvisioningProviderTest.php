@@ -8,6 +8,7 @@ use App\Enums\Product\FulfillmentTypeEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\ProductDeliveryOption;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\Providers\LmsEightProvisioningProvider;
 
 mutates(LmsEightProvisioningProvider::class);
@@ -35,7 +36,7 @@ it('fails as unrecoverable while the provider is disabled', function (): void {
 
     $enrollment = lmsEightProviderEnrollment();
 
-    expect(fn (): array => (new LmsEightProvisioningProvider($client))->provision($enrollment))
+    expect(fn (): array => (new LmsEightProvisioningProvider($client))->provision($enrollment, new AccessWindow(null, null)))
         ->toThrow(UnrecoverableProvisioningException::class, 'LMS Eight provider is disabled.');
 });
 
@@ -46,7 +47,7 @@ it('reports the pending adapter instead of pretending the enrollment succeeded',
 
     $enrollment = lmsEightProviderEnrollment();
 
-    expect(fn (): array => (new LmsEightProvisioningProvider($client))->provision($enrollment))
+    expect(fn (): array => (new LmsEightProvisioningProvider($client))->provision($enrollment, new AccessWindow(null, null)))
         ->toThrow(
             UnrecoverableProvisioningException::class,
             __('messages.provisioning.lms_eight_adapter_pending'),

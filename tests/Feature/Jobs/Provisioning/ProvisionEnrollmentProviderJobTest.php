@@ -9,6 +9,7 @@ use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Integrations\NiliroomClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
 use App\Contracts\Integrations\SpotPlayerClientContract;
+use App\Data\Shop\Student\Blocks\LmsMoodleBlockData;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
@@ -18,12 +19,14 @@ use App\Enums\ProvisioningStatusEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Enums\System\CacheKey;
 use App\Enums\User\CivilIdTypeEnum;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Models\Staff;
+use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use App\Services\Fakes\FakeImsService;
 use App\Services\Fakes\FakeMoodleService;
@@ -90,6 +93,7 @@ it('runs Moodle through the provider boundary and activates the enrollment', fun
     (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
         app(ProvisioningAttemptService::class),
         app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
     );
 
     $enrollment->refresh();
@@ -132,7 +136,7 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
     ]);
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
-    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     $firstData = data_get($enrollment->provisioning_data, 'providers.moodle.data');
@@ -145,13 +149,122 @@ it('provisions Moodle with the simulated client through the queued lifecycle', f
         ->and($firstData)->not->toHaveKey('raw_payload');
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY);
-    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_user_id'))
         ->toBe($firstData['moodle_user_id'])
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle.data.moodle_user_name'))
         ->toBe('nc0012345678');
+});
+
+function moodleWindowEnrollment(?int $accessDays, ?string $accessStart, ?string $accessEnd): Enrollment
+{
+    $option = ProductDeliveryOption::factory()->create([
+        'delivery_method' => DeliveryMethodEnum::LMS_MOODLE,
+        'details_json'    => ['moodle_course_id' => 321],
+        'access_days'     => $accessDays,
+    ]);
+    $orderItem  = OrderItem::factory()->create(['product_delivery_option_id' => $option->id]);
+    $enrollment = Enrollment::factory()->create([
+        'order_item_id'              => $orderItem->id,
+        'order_id'                   => $orderItem->order_id,
+        'customer_id'                => $orderItem->order->customer_id,
+        'product_delivery_option_id' => $option->id,
+        'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date'          => $accessStart,
+        'access_end_date'            => $accessEnd,
+    ]);
+    $enrollment->update([
+        'provisioning_plan' => [
+            'version'   => 1,
+            'providers' => [['provider' => 'moodle', 'applicable' => true, 'readiness' => 'ready']],
+            'status'    => ProvisioningStatusEnum::READY->value,
+        ],
+    ]);
+
+    return $enrollment->fresh();
+}
+
+it('grants Moodle the access window derived from the delivery duration', function (): void {
+    $enrollment = moodleWindowEnrollment(30, '2026-01-01', null);
+
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('findOrCreateUser')->once()->andReturn([42, 'student']);
+    $client->shouldReceive('getCourse')->with(321)->andReturn(new LmsMoodleBlockData(true, 'Course', 'https://moodle.test/course/321', false));
+    $client->shouldReceive('getDefaultRoleId')->andReturn(5);
+    $client->shouldReceive('enrollUser')->once()->with(42, 321, 1767213000, 1769891399, 5);
+    $client->shouldReceive('getLoginPath')->andReturn('/login');
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
+});
+
+it('grants Moodle no end instant when the access window is unlimited', function (): void {
+    $enrollment = moodleWindowEnrollment(null, '2026-01-01', null);
+
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('findOrCreateUser')->once()->andReturn([42, 'student']);
+    $client->shouldReceive('getCourse')->with(321)->andReturn(new LmsMoodleBlockData(true, 'Course', 'https://moodle.test/course/321', false));
+    $client->shouldReceive('getDefaultRoleId')->andReturn(5);
+    $client->shouldReceive('enrollUser')->once()->with(42, 321, 1767213000, null, 5);
+    $client->shouldReceive('getLoginPath')->andReturn('/login');
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
+});
+
+it('rejects an impossible access window before any provider call', function (): void {
+    $enrollment = moodleWindowEnrollment(null, '2026-06-01', '2026-01-01');
+
+    $provider = $this->mock(MoodleProvisioningProvider::class);
+    $provider->shouldNotReceive('provision');
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
+
+    expect(fn () => (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+    ))->toThrow(UnrecoverableProvisioningException::class, __('messages.provisioning.invalid_access_window'));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED);
+});
+
+it('re-grants Moodle access with the resolved window during active reconciliation', function (): void {
+    $enrollment = moodleWindowEnrollment(null, '2026-01-01', null);
+    $enrollment->update([
+        'provisioning_data' => ['providers' => ['moodle' => [
+            'status' => 'success', 'data' => ['moodle_user_id' => 42, 'moodle_course_id' => 99],
+        ]]],
+    ]);
+
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('getDefaultRoleId')->andReturn(5);
+    $client->shouldReceive('enrollUser')->once()->with(42, 99, 1767213000, null, 5);
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempts->recordAccessReconciliation($enrollment, [
+        'reason'            => 'Dates corrected',
+        'status'            => 'active',
+        'access_start_date' => '2024-01-01',
+        'access_end_date'   => '2024-12-31',
+    ]);
+    $attempt = $enrollment->provisioningAttempts()->latest('id')->firstOrFail();
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
 });
 
 it('provisions IMS with stable simulated references through the queued lifecycle', function (): void {
@@ -185,7 +298,7 @@ it('provisions IMS with stable simulated references through the queued lifecycle
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::IMS);
-    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     $firstData = data_get($enrollment->provisioning_data, 'providers.ims.data');
@@ -198,7 +311,7 @@ it('provisions IMS with stable simulated references through the queued lifecycle
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::IMS);
-    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.ims.data.ims_student_id'))
@@ -235,7 +348,7 @@ it('provisions Moodle Quiz with stable simulated references through the queued l
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::MOODLE_QUIZ);
-    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     $firstData = data_get($enrollment->provisioning_data, 'providers.moodle_quiz.data');
@@ -248,7 +361,7 @@ it('provisions Moodle Quiz with stable simulated references through the queued l
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::MOODLE_QUIZ);
-    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.moodle_quiz.data.moodle_user_id'))
@@ -280,7 +393,7 @@ it('provisions SpotPlayer with stable simulated references through the queued li
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::SPOTPLAYER);
-    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     $firstData = data_get($enrollment->provisioning_data, 'providers.spotplayer.data');
@@ -294,7 +407,7 @@ it('provisions SpotPlayer with stable simulated references through the queued li
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::SPOTPLAYER);
-    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.spotplayer.data.license_key'))
@@ -351,7 +464,7 @@ it('provisions Skyroom with stable simulated room and customer data through the 
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::SKYROOM);
-    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     $firstData = data_get($enrollment->provisioning_data, 'providers.skyroom.data');
@@ -367,7 +480,7 @@ it('provisions Skyroom with stable simulated room and customer data through the 
 
     $retry = $attempts->queue($enrollment, ProvisioningTriggerEnum::RETRY,
         provider: ProvisioningProviderEnum::SKYROOM);
-    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($retry->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     expect($retry->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.skyroom.data'))
@@ -394,7 +507,7 @@ it('runs SpotPlayer through the provider boundary and stores only safe reference
     $attempt = app(ProvisioningAttemptService::class)->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::SPOTPLAYER);
     (new ProvisionEnrollmentProviderJob($attempt->id))->handle(app(ProvisioningAttemptService::class),
-        app(ProvisioningProviderRegistry::class));
+        app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     expect($attempt->refresh()->status->value)->toBe('succeeded')
@@ -421,7 +534,7 @@ it('runs Moodle Quiz through the provider boundary', function (): void {
     $attempt = app(ProvisioningAttemptService::class)->queue($enrollment, ProvisioningTriggerEnum::PAYMENT,
         provider: ProvisioningProviderEnum::MOODLE_QUIZ);
     (new ProvisionEnrollmentProviderJob($attempt->id))->handle(app(ProvisioningAttemptService::class),
-        app(ProvisioningProviderRegistry::class));
+        app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     $enrollment->refresh();
     expect($attempt->refresh()->status->value)->toBe('succeeded')
@@ -537,7 +650,7 @@ it('drops the customer quiz list after a successful provision without touching t
 
     $attempts = app(ProvisioningAttemptService::class);
     $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT);
-    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class));
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
 
     expect($cache->get(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id]))->toBeNull()
         ->and($cache->get(CacheKey::TeacherQuizzes, ['userId' => $enrollment->customer_id]))->not->toBeNull();

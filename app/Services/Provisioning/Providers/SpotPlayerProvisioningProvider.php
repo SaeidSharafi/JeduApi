@@ -10,6 +10,7 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 
 final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvider
 {
@@ -25,7 +26,7 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
         return false;
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function provision(Enrollment $enrollment, AccessWindow $window): array
     {
         if (! $this->spotPlayer->isEnabled()) {
             throw new UnrecoverableProvisioningException('SpotPlayer provider is disabled.');

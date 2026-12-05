@@ -6,6 +6,7 @@ namespace App\Contracts\Provisioning;
 
 use App\Enums\ProvisioningProviderEnum;
 use App\Models\Enrollment;
+use App\Services\Provisioning\AccessWindow;
 
 interface ProvisioningProvider
 {
@@ -13,6 +14,8 @@ interface ProvisioningProvider
 
     public function supportsAccessReconciliation(): bool;
 
-    /** @return array<string, mixed> Canonical safe references only. */
-    public function provision(Enrollment $enrollment): array;
+    /**
+     * @return array<string, mixed> Canonical safe references only.
+     */
+    public function provision(Enrollment $enrollment, AccessWindow $window): array;
 }
