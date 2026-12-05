@@ -1333,6 +1333,8 @@ it('provisions an lms eight purchase and reports the panel ready with its course
     ])->save();
     $enrollment->forceFill([
         'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => today()->subDay(),
+        'access_end_date'   => null,
         'provisioning_plan' => [
             'version'   => 1,
             'providers' => [['provider' => 'lms_eight', 'applicable' => true, 'readiness' => 'ready']],
