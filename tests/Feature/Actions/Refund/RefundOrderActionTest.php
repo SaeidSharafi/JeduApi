@@ -3,25 +3,37 @@
 declare(strict_types=1);
 
 use App\Actions\Admin\Refund\RefundOrderAction;
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Contracts\Payment\RefundProcessorInterface;
 use App\Data\Admin\Refund\RefundOrderData;
 use App\Enums\Content\PublicationStatusEnum;
+use App\Enums\EnrollmentRevocationStatusEnum;
+use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Order\RefundStatusEnum;
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentStatusEnum;
+use App\Enums\Product\DeliveryMethodEnum;
 use App\Events\RefundCompletedEvent;
 use App\Exceptions\Gateway\DigipayException;
 use App\Exceptions\RefundValidationException;
+use App\Jobs\Provisioning\RevokeEnrollmentProviderJob;
+use App\Models\Enrollment;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Models\Refund;
+use App\Services\Fakes\FakeLmsEightService;
 use App\Services\OrderStatusService;
 use App\Services\Payment\Digipay\Data\RefundResponse;
 use App\Services\Payment\Digipay\DigipayAdminService;
 use App\Services\Payment\Refund\RefundProcessorFactory;
+use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\EnrollmentRevocationService;
+use App\Services\Provisioning\ProvisioningAttemptService;
+use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 
 beforeEach(function (): void {
@@ -689,4 +701,84 @@ it('returns zero deduction when both deduction_amount and deduction_percent are 
         'amount'           => 100000,
         'deduction_amount' => 0,
     ]);
+});
+
+// ─── Provider revocation ─────────────────────────────────────────────
+
+it('revokes lms eight access through the provider when the order is refunded', function (): void {
+    Queue::fake([RevokeEnrollmentProviderJob::class]);
+
+    $fake = new FakeLmsEightService();
+    $fake->grantCourseAccess('nc1', '88', new AccessWindow(null, null), 'seed');
+    app()->instance(LmsEightClientContract::class, $fake);
+
+    $option = ProductDeliveryOption::factory()->create([
+        'price'            => 100000,
+        'status'           => PublicationStatusEnum::PUBLISHED,
+        'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_EIGHT),
+        'details_json'     => ['lms_course_id' => 88],
+    ]);
+
+    $order = Order::factory()->withCalculatedTotals([
+        ['product_delivery_option_id' => $option->id, 'price' => 100000, 'total' => 100000],
+    ])->create();
+
+    $order->payments()->create([
+        'customer_id' => $order->customer_id,
+        'method'      => PaymentMethodEnum::BANK_TRANSFER,
+        'amount'      => 100000,
+        'status'      => PaymentStatusEnum::COMPLETED,
+    ]);
+
+    $order->items->each->update(['status' => OrderItemStatusEnum::COMPLETED]);
+
+    $item       = $order->items->sole();
+    $enrollment = Enrollment::factory()->create([
+        'order_item_id'              => $item->id,
+        'order_id'                   => $order->id,
+        'customer_id'                => $order->customer_id,
+        'product_delivery_option_id' => $option->id,
+        'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+    ]);
+    $enrollment->forceFill([
+        'provisioning_plan' => [
+            'version'   => 1,
+            'providers' => [[
+                'provider'   => 'lms_eight',
+                'applicable' => true,
+                'readiness'  => 'ready',
+            ]],
+            'status' => 'healthy',
+        ],
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc1', 'lms_course_id' => 88],
+        ]]],
+    ])->saveQuietly();
+
+    $data = new RefundOrderData(
+        deduction_amount: 0,
+        deduction_percent: null,
+        skip_gateway: false,
+        admin_notes: 'Full order refund',
+        receiver_name: 'John Doe',
+        card_number: '1234567812345678',
+        iban: 'DE89370400440532013000',
+    );
+
+    $refunds = (resolve(RefundOrderAction::class))->handle($order, $data);
+
+    expect($refunds)->toHaveCount(1);
+
+    // Run the revocation job the refund action dispatched, as a worker would.
+    $job = Queue::pushed(RevokeEnrollmentProviderJob::class)->sole();
+    $job->handle(
+        app(ProvisioningAttemptService::class),
+        app(ProvisioningProviderRegistry::class),
+        app(EnrollmentRevocationService::class),
+    );
+
+    expect($fake->listActiveCourses('nc1', 'after'))->toBeEmpty()
+        ->and($enrollment->fresh()->revocation_status)->toBe(EnrollmentRevocationStatusEnum::REVOKED);
 });

@@ -11,7 +11,6 @@ use App\Data\Provisioning\ProviderIdentityData;
 use App\Enums\EnrollmentStatusEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
-use App\Jobs\Middleware\ProviderRateLimit;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Enrollment\AccessWindowResolver;
@@ -42,16 +41,6 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
     public function uniqueId(): string
     {
         return (string) $this->attemptId;
-    }
-
-    /**
-     * Keep every LMS Eight call inside the provider's per-key budget.
-     *
-     * @return list<object>
-     */
-    public function middleware(): array
-    {
-        return [new ProviderRateLimit()];
     }
 
     public function handle(

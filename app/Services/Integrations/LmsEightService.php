@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
 
 /**
@@ -29,6 +30,15 @@ use Throwable;
  */
 final class LmsEightService extends AbstractIntegrationService implements LmsEightClientContract
 {
+    /**
+     * The provider limits one API key to sixty requests per minute. The budget
+     * is consumed here, per outgoing call, because a single provisioning flow
+     * can make three calls (user sync, grant, active-course read).
+     */
+    public const string RATE_LIMIT_KEY = 'lms-eight-api';
+
+    public const int RATE_LIMIT_PER_MINUTE = 60;
+
     /**
      * Hosts an issued link may point at. The retired `lms.eight.ir` host is
      * deliberately absent: no endpoint of this API connects to it.
@@ -180,6 +190,7 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
         array $extraHeaders = [],
     ): Response {
         $this->assertConfigured();
+        $this->consumeRateLimit($endpoint);
 
         $headers = array_merge([
             'Origin'       => (string) $this->config['origin'],
@@ -255,6 +266,30 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
         }
 
         throw new UnrecoverableProvisioningException($message, $status, null, $metaData);
+    }
+
+    /**
+     * Spend one token of the provider's per-key budget for this call.
+     *
+     * A request that would exceed the budget is refused before it leaves the
+     * process, as a recoverable failure carrying the wait the queue job needs.
+     * It never sleeps here: a worker must not block a request cycle.
+     */
+    private function consumeRateLimit(string $endpoint): void
+    {
+        if (RateLimiter::tooManyAttempts(self::RATE_LIMIT_KEY, self::RATE_LIMIT_PER_MINUTE)) {
+            throw new RecoverableProvisioningException(
+                __('messages.integration.http_error', ['status' => 429, 'endpoint' => $endpoint]),
+                429,
+                null,
+                [
+                    'endpoint'    => $endpoint,
+                    'retry_after' => max(1, RateLimiter::availableIn(self::RATE_LIMIT_KEY)),
+                ],
+            );
+        }
+
+        RateLimiter::hit(self::RATE_LIMIT_KEY, 60);
     }
 
     /**

@@ -12,8 +12,13 @@ use App\Services\Provisioning\AccessWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\RateLimiter;
 
 mutates(LmsEightService::class);
+
+beforeEach(function (): void {
+    RateLimiter::clear(LmsEightService::RATE_LIMIT_KEY);
+});
 
 function lmsEightService(): LmsEightService
 {
@@ -202,4 +207,36 @@ it('sends an empty json object rather than an array for an unlimited window', fu
 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT'
         && mb_trim($request->body())                                   === '{}');
+});
+
+it('spends one per-key token for every outgoing call', function (): void {
+    Http::fake([
+        '*' => Http::response(['data' => []], 200),
+    ]);
+
+    $client = lmsEightService();
+    $client->createOrSyncUser('nc1', 'Ali', 'Sample', 'user-create:7:v1', 'req-a');
+    $client->grantCourseAccess('nc1', '88', new AccessWindow(null, null), 'req-b');
+    $client->listActiveCourses('nc1', 'req-c');
+
+    expect(RateLimiter::attempts(LmsEightService::RATE_LIMIT_KEY))->toBe(3);
+    Http::assertSentCount(3);
+});
+
+it('refuses the sixty-first call in a minute as recoverable with a retry delay', function (): void {
+    Http::fake();
+
+    for ($attempt = 0; $attempt < LmsEightService::RATE_LIMIT_PER_MINUTE; $attempt++) {
+        RateLimiter::hit(LmsEightService::RATE_LIMIT_KEY, 60);
+    }
+
+    try {
+        lmsEightService()->grantCourseAccess('nc1', '88', new AccessWindow(null, null), 'req');
+        $this->fail('Expected a recoverable provisioning failure.');
+    } catch (RecoverableProvisioningException $exception) {
+        expect($exception->metaData['retry_after'])->toBeGreaterThan(0)
+            ->and($exception->metaData['retry_after'])->toBeLessThanOrEqual(60);
+    }
+
+    Http::assertNothingSent();
 });
