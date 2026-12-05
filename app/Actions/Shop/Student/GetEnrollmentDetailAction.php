@@ -39,6 +39,7 @@ use App\Models\DigitalAsset;
 use App\Models\Enrollment;
 use App\Models\Review;
 use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Enrollment\EnrollmentAccessState;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProvisioningReferenceFactory;
 use Carbon\CarbonImmutable;
@@ -53,6 +54,7 @@ final readonly class GetEnrollmentDetailAction
         private EnrollmentSurveyPolicyAction $surveyPolicy,
         private ImsClientContract $ims,
         private AccessWindowResolver $accessWindows,
+        private EnrollmentAccessState $accessState,
     ) {}
 
     public function handle(Enrollment $enrollment): EnrollmentDetailData
@@ -83,7 +85,7 @@ final readonly class GetEnrollmentDetailAction
 
         return new EnrollmentDetailData(
             uuid: $enrollment->uuid,
-            enrollment_status: $enrollment->enrollment_status,
+            enrollment_status: $this->accessState->status($enrollment),
             // The root dates are the same window the nested block shows, so the
             // panel can never present two different access periods.
             access_start_date: $accessWindow->starts_at,
@@ -373,6 +375,8 @@ final readonly class GetEnrollmentDetailAction
         $details        = $deliveryOption->details_json               ?? [];
         $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
 
+        $hasEffectiveAccess = $this->accessState->hasEffectiveAccess($enrollment);
+
         $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE);
         $lmsEight   = $this->storedReference($enrollment, ProvisioningProviderEnum::LMS_EIGHT);
         $spotPlayer = $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER);
@@ -398,7 +402,8 @@ final readonly class GetEnrollmentDetailAction
                 course_url: $moodle instanceof MoodleProvisioningReference ? $moodle->course_url : null,
                 completed: (bool) data_get($provisioning, 'moodle.sync.completed', false),
                 course_grade: $resultsLocked ? null : data_get($provisioning, 'moodle.sync.course_grade'),
-                is_ready: data_get($provisioning, 'moodle.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
+                is_ready: data_get($provisioning, 'moodle.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
+                    && $hasEffectiveAccess,
             ),
             // LMS Eight readiness and its course URL are read from the canonical
             // provider outcome and the typed reference the adapter stores.
@@ -406,7 +411,8 @@ final readonly class GetEnrollmentDetailAction
                 type: $deliveryMethod->value,
                 access: $access,
                 course_url: $lmsEight instanceof LmsEightProvisioningReference ? $lmsEight->course_url : null,
-                is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value,
+                is_ready: data_get($provisioning, 'lms_eight.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
+                    && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER => new DeliveryAccessData(
                 type: $deliveryMethod->value,

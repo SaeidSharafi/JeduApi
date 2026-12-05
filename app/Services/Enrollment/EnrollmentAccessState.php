@@ -24,7 +24,7 @@ final readonly class EnrollmentAccessState
 
     public function status(Enrollment $enrollment): EnrollmentStatusEnum
     {
-        return $this->deriveStatus($enrollment, $this->windows->for($enrollment));
+        return $this->deriveStatus($enrollment, $this->resolveWindow($enrollment));
     }
 
     /**
@@ -32,9 +32,11 @@ final readonly class EnrollmentAccessState
      */
     public function hasEffectiveAccess(Enrollment $enrollment): bool
     {
-        $window = $this->windows->for($enrollment);
+        $window = $this->resolveWindow($enrollment);
 
-        if ($this->deriveStatus($enrollment, $window) !== EnrollmentStatusEnum::ACTIVE) {
+        if ($window === null
+            || $this->deriveStatus($enrollment, $window) !== EnrollmentStatusEnum::ACTIVE
+        ) {
             return false;
         }
 
@@ -68,7 +70,21 @@ final readonly class EnrollmentAccessState
         throw new UnrecoverableProvisioningException(__('messages.enrollments.access_expired'));
     }
 
-    private function deriveStatus(Enrollment $enrollment, AccessWindow $window): EnrollmentStatusEnum
+    /**
+     * A staff-set window that ends before it starts is not enterable, but it
+     * must not break the panel or the sweep: readers see no effective access
+     * and the entry guard still surfaces the invalid-window failure.
+     */
+    private function resolveWindow(Enrollment $enrollment): ?AccessWindow
+    {
+        try {
+            return $this->windows->for($enrollment);
+        } catch (UnrecoverableProvisioningException) {
+            return null;
+        }
+    }
+
+    private function deriveStatus(Enrollment $enrollment, ?AccessWindow $window): EnrollmentStatusEnum
     {
         $stored = $enrollment->enrollment_status;
 
@@ -82,7 +98,8 @@ final readonly class EnrollmentAccessState
 
         // A window without a start, or one whose end has passed, is never
         // enterable. An unlimited window (a start, no end) never expires.
-        if ($window->start === null
+        if ($window           === null
+            || $window->start === null
             || ($window->end !== null && $window->end->isPast())
         ) {
             return EnrollmentStatusEnum::EXPIRED;

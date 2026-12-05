@@ -181,6 +181,11 @@ it('keeps the panel readable when the access window is impossible', function ():
 
 it('keeps lms_eight access pending until the provider provisions the enrollment', function (): void {
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
@@ -202,6 +207,76 @@ it('keeps lms_eight access pending until the provider provisions the enrollment'
         ->assertJsonPath('data.delivery_access.is_ready', true)
         ->assertJsonPath('data.delivery_access.course_url', 'https://window.eight.ir/learn/88');
 });
+
+it('derives the expired status before the sweep runs across delivery methods', function (
+    DeliveryMethodEnum $method,
+    string $routeName,
+    bool $seminar,
+): void {
+    $enrollment = createEnrollment(
+        $this->user,
+        $method,
+        productableType: $seminar ? App\Enums\Product\ProductableEnum::SEMINAR : App\Enums\Product\ProductableEnum::COURSE,
+    );
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route($routeName, ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value);
+})->with([
+    'moodle'    => [DeliveryMethodEnum::LMS_MOODLE, 'api.v1.shop.student.courses.show', false],
+    'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'api.v1.shop.student.courses.show', false],
+    'seminar'   => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM, 'api.v1.shop.student.seminars.show', true],
+]);
+
+it('reports provider-window delivery access as not ready after expiry before the sweep', function (
+    DeliveryMethodEnum $method,
+    string $provider,
+): void {
+    $enrollment = createEnrollment($this->user, $method);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+        'provisioning_data' => ['providers' => [$provider => ['status' => 'success']]],
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value);
+})->with([
+    'moodle'    => [DeliveryMethodEnum::LMS_MOODLE, 'moodle'],
+    'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'lms_eight'],
+]);
+
+it('keeps unlimited provider-window delivery access ready', function (DeliveryMethodEnum $method, string $provider): void {
+    $enrollment = createEnrollment($this->user, $method);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => [$provider => ['status' => 'success']]],
+    ])->saveQuietly();
+
+    $this->travelTo('2036-01-01 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::ACTIVE->value);
+})->with([
+    'moodle'    => [DeliveryMethodEnum::LMS_MOODLE, 'moodle'],
+    'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'lms_eight'],
+]);
 
 it('reports IMS course grade values only when an eligible grade report is available', function (array $case): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([

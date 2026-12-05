@@ -145,6 +145,19 @@ it('refuses entry when the enrollment has no window at all', function (): void {
         ->toThrow(UnrecoverableProvisioningException::class, __('messages.enrollments.access_window_missing'));
 });
 
+it('treats an impossible window as expired without breaking the reader', function (): void {
+    $enrollment = accessStateEnrollment([
+        'access_start_date' => '2026-12-01',
+        'access_end_date'   => '2026-01-01',
+    ]);
+
+    expect(enrollmentAccessState()->status($enrollment))->toBe(EnrollmentStatusEnum::EXPIRED)
+        ->and(enrollmentAccessState()->hasEffectiveAccess($enrollment))->toBeFalse();
+
+    expect(fn (): mixed => enrollmentAccessState()->assertCanEnter($enrollment))
+        ->toThrow(UnrecoverableProvisioningException::class, __('messages.provisioning.invalid_access_window'));
+});
+
 it('allows entry while the window is effective', function (): void {
     $enrollment = accessStateEnrollment();
 
