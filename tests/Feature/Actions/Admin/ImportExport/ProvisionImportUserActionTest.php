@@ -43,7 +43,7 @@ it('requires manual verification for a previous uncertain IMS attempt in another
         'local_resource_id' => (string) $user->id,
         'providers'         => ['ims' => ['status' => 'queued', 'message' => null]],
     ]);
-    App\Models\UserProviderAccount::factory()->for($user)->create(['provider' => UserProvisioningProviderEnum::IMS, 'status' => $status]);
+    App\Models\ProviderIdentity::factory()->for($user)->create(['provider' => 'ims', 'status' => $status]);
     $this->mock(App\Contracts\Integrations\ImsClientContract::class)->shouldNotReceive('storeStudent');
 
     $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::IMS), 'handle']);
@@ -64,7 +64,7 @@ it('reconciles a replay-safe account after an interrupted processing attempt', f
         'local_resource_id' => (string) $user->id,
         'providers'         => ['moodle' => ['status' => 'processing', 'message' => null, 'attempts' => 1]],
     ]);
-    App\Models\UserProviderAccount::factory()->for($user)->create(['status' => 'processing']);
+    App\Models\ProviderIdentity::factory()->for($user)->create(['status' => 'processing']);
     $client = $this->mock(MoodleClientContract::class);
     $client->shouldReceive('isEnabled')->once()->andReturnTrue();
     $client->shouldReceive('assertConfigured')->once();
@@ -83,7 +83,7 @@ it('does not exceed the persisted attempt limit after interrupted work', functio
         'local_resource_id' => (string) $user->id,
         'providers'         => ['moodle' => ['status' => 'processing', 'message' => null, 'attempts' => 3]],
     ]);
-    App\Models\UserProviderAccount::factory()->for($user)->create(['status' => 'processing']);
+    App\Models\ProviderIdentity::factory()->for($user)->create(['status' => 'processing']);
     $this->mock(MoodleClientContract::class)->shouldNotReceive('findOrCreateUser');
 
     $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
@@ -144,7 +144,7 @@ it('does not repeat a successful account creation in another import run', functi
         'local_resource_id' => (string) $user->id,
         'providers'         => ['moodle' => ['status' => 'queued', 'message' => null]],
     ]);
-    App\Models\UserProviderAccount::factory()->for($user)->create();
+    App\Models\ProviderIdentity::factory()->for($user)->create(['status' => 'succeeded']);
     $this->mock(MoodleClientContract::class)->shouldNotReceive('findOrCreateUser');
 
     $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
@@ -170,7 +170,7 @@ it('does not replay an ambiguous IMS student creation', function (): void {
 
     expect($run->fresh()->status->value)->toBe('completed_with_provider_failures');
     expect($row->fresh()->providers['ims']['status'])->toBe('failed');
-    expect(App\Models\UserProviderAccount::query()->where('user_id', $user->id)->value('status'))->toBe('ambiguous');
+    expect(App\Models\ProviderIdentity::query()->where('user_id', $user->id)->value('status'))->toBe('ambiguous');
 });
 
 it('leaves unapproved or unrequested rows untouched', function (bool $approved, bool $requested): void {
@@ -183,7 +183,7 @@ it('leaves unapproved or unrequested rows untouched', function (bool $approved, 
     $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
 
     expect($row->fresh()->providers)->toBe($row->providers);
-    expect(App\Models\UserProviderAccount::query()->exists())->toBeFalse();
+    expect(App\Models\ProviderIdentity::query()->exists())->toBeFalse();
 })->with(['unapproved' => [false, true], 'unrequested' => [true, false]]);
 
 it('finishes the run when the worker terminates a queued job', function (): void {
@@ -199,3 +199,69 @@ it('finishes the run when the worker terminates a queued job', function (): void
     expect($row->fresh()->providers['moodle']['status'])->toBe('failed');
     expect($row->fresh()->providers['moodle']['message'])->not->toContain('private details');
 });
+
+it('writes its provider outcome on the identity row a purchase already recorded', function (): void {
+    $user     = User::factory()->create();
+    $recorded = App\Models\ProviderIdentity::factory()->for($user)->create([
+        'provider'    => 'moodle',
+        'key'         => 'nc0012345678',
+        'external_id' => '42',
+        'key_source'  => App\Enums\ProviderKeySourceEnum::DERIVED,
+        'status'      => 'pending',
+    ]);
+    $run = ImportRun::factory()->create(['approved_at' => now()]);
+    $row = ImportRunRow::factory()->for($run)->create([
+        'local_resource_id' => (string) $user->id,
+        'providers'         => ['moodle' => ['status' => 'queued', 'message' => null]],
+    ]);
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('isEnabled')->once()->andReturnTrue();
+    $client->shouldReceive('assertConfigured')->once();
+    $client->shouldReceive('findOrCreateUser')->once()->andReturn([42, 'nc0012345678']);
+
+    $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
+
+    $identity = $recorded->fresh();
+
+    expect(App\Models\ProviderIdentity::query()->where('user_id', $user->id)->count())->toBe(1)
+        ->and($identity->status)->toBe('succeeded')
+        ->and($identity->key)->toBe('nc0012345678')
+        ->and($identity->external_id)->toBe('42');
+});
+
+it('records the imported identity the shop addresses each learner by', function (
+    UserProvisioningProviderEnum $provider,
+    string $contract,
+    string $method,
+    mixed $response,
+    ?string $expectedKey,
+    ?string $expectedExternalId,
+    App\Enums\ProviderKeySourceEnum $source,
+): void {
+    $user = User::factory()->create();
+    $run  = ImportRun::factory()->create(['approved_at' => now()]);
+    $row  = ImportRunRow::factory()->for($run)->create([
+        'local_resource_id' => (string) $user->id,
+        'providers'         => [$provider->value => ['status' => 'queued', 'message' => null]],
+    ]);
+    $client = $this->mock($contract);
+    $client->shouldReceive('isEnabled')->once()->andReturnTrue();
+    $client->shouldReceive('assertConfigured')->once();
+    $client->shouldReceive($method)->once()->andReturn($response);
+
+    $this->app->call([new ProvisionImportUserProviderJob($row->id, $provider), 'handle']);
+
+    $identity = App\Models\ProviderIdentity::query()->where('user_id', $user->id)->where('provider', $provider->value)->sole();
+
+    $expectedKey = $expectedKey !== null ? str_replace('{id}', (string) $user->id, $expectedKey) : null;
+
+    expect($identity->key)->toBe($expectedKey)
+        ->and($identity->external_id)->toBe($expectedExternalId)
+        ->and($identity->key_source)->toBe($source)
+        ->and($identity->status)->toBe('succeeded');
+})->with([
+    'Moodle'   => [UserProvisioningProviderEnum::MOODLE, MoodleClientContract::class, 'findOrCreateUser', [7, 'nc0012345678'], 'nc0012345678', '7', App\Enums\ProviderKeySourceEnum::DERIVED],
+    'IMS'      => [UserProvisioningProviderEnum::IMS, App\Contracts\Integrations\ImsClientContract::class, 'storeStudent', ['data' => ['student_id' => 7]], null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED],
+    'Niliroom' => [UserProvisioningProviderEnum::NILIROOM, App\Contracts\Integrations\NiliroomClientContract::class, 'ensureUser', 'nili-9', 'eshop/user-{id}', 'nili-9', App\Enums\ProviderKeySourceEnum::DERIVED],
+    'Skyroom'  => [UserProvisioningProviderEnum::SKYROOM, App\Contracts\Integrations\SkyroomClientContract::class, 'findOrCreateUser', ['skyroom_user_id' => 7], 'user-{id}', '7', App\Enums\ProviderKeySourceEnum::DERIVED],
+]);

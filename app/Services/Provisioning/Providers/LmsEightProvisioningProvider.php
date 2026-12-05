@@ -7,11 +7,18 @@ namespace App\Services\Provisioning\Providers;
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\ProviderIdentityData;
+use App\Data\Provisioning\References\LmsEightProvisioningReference;
+use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Models\ProviderIdentity;
+use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\DerivedProviderIdentity;
 use App\Services\Provisioning\ProviderCapabilities;
+use InvalidArgumentException;
 
 /**
  * LMS Eight provisioning adapter.
@@ -36,6 +43,11 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         return ProvisioningProviderEnum::LMS_EIGHT;
     }
 
+    public function identityProvider(): string
+    {
+        return 'lms_eight';
+    }
+
     public function capabilities(): ProviderCapabilities
     {
         return new ProviderCapabilities(
@@ -51,8 +63,29 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         return ['civil_id', 'civil_id_type'];
     }
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference
+    public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ProviderIdentityData
     {
+        return DerivedProviderIdentity::fromLearnerKey($user, $recorded, 'lms_eight');
+    }
+
+    public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ProviderIdentityData
+    {
+        if (! $reference instanceof LmsEightProvisioningReference) {
+            throw new InvalidArgumentException('LMS Eight provisioning reference expected.');
+        }
+
+        return new ProviderIdentityData(
+            key: DerivedProviderIdentity::fromLearnerKey($enrollment->customer, null, 'lms_eight')->key,
+            externalId: (string) $reference->lms_user_id,
+            source: ProviderKeySourceEnum::DERIVED,
+        );
+    }
+
+    public function provision(
+        Enrollment $enrollment,
+        AccessWindow $window,
+        ?ProviderIdentityData $identity = null,
+    ): ProvisioningReference {
         if (! $this->lmsEight->isEnabled()) {
             throw new UnrecoverableProvisioningException('LMS Eight provider is disabled.');
         }

@@ -12,8 +12,8 @@ use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\ImportRun;
 use App\Models\ImportRunRow;
 use App\Models\User;
-use App\Models\UserProviderAccount;
 use App\Services\ImportExport\UserProviderRegistry;
+use App\Services\Provisioning\ProviderIdentityService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\MaxAttemptsExceededException;
@@ -25,7 +25,10 @@ final readonly class ProvisionImportUserAction
 {
     public const int MAX_ATTEMPTS = 3;
 
-    public function __construct(private UserProviderRegistry $providers) {}
+    public function __construct(
+        private UserProviderRegistry $providers,
+        private ProviderIdentityService $identities,
+    ) {}
 
     public function handle(int $rowId, UserProvisioningProviderEnum $provider): void
     {
@@ -37,10 +40,7 @@ final readonly class ProvisionImportUserAction
                 return;
             }
             $user    = User::query()->findOrFail($row->local_resource_id);
-            $account = UserProviderAccount::query()->firstOrCreate(
-                ['idempotency_key' => $idempotencyKey],
-                ['user_id' => $user->id, 'provider' => $provider, 'status' => 'pending'],
-            );
+            $account = $this->identities->record($user, $provider->value, null, null, $idempotencyKey);
             $adapter = $this->providers->resolve($provider);
             if (in_array($account->status, ['processing', 'ambiguous'], true) && ! $adapter->canReplay()) {
                 $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
@@ -54,15 +54,15 @@ final readonly class ProvisionImportUserAction
             }
             $this->record($row, $provider, 'processing', null, true);
             if ($account->status !== 'succeeded') {
-                $account->update(['status' => 'processing']);
+                $this->identities->record($user, $provider->value, null, 'processing');
                 try {
-                    $adapter->ensureUser($user);
-                    $account->update(['status' => 'succeeded']);
+                    $identity = $adapter->ensureUser($user);
+                    $this->identities->record($user, $provider->value, $identity, 'succeeded');
                 } catch (Throwable $exception) {
                     $transient = $exception instanceof RecoverableProvisioningException || $exception instanceof ConnectionException;
                     $retryable = $transient              && $adapter->canReplay();
                     $ambiguous = ! $adapter->canReplay() && (! ($exception instanceof UnrecoverableProvisioningException) || ($exception->metaData['ambiguous_outcome'] ?? false));
-                    $account->update(['status' => $ambiguous ? 'ambiguous' : 'pending']);
+                    $this->identities->record($user, $provider->value, null, $ambiguous ? 'ambiguous' : 'pending');
                     if ($retryable && $row->providers[$provider->value]['attempts'] < self::MAX_ATTEMPTS) {
                         $this->record($row, $provider, 'queued', __('imports.provider_results.retrying'));
 

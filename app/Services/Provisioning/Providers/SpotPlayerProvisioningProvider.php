@@ -7,11 +7,14 @@ namespace App\Services\Provisioning\Providers;
 use App\Contracts\Integrations\SpotPlayerClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Provisioning\References\SpotPlayerProvisioningReference;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Models\ProviderIdentity;
+use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProviderCapabilities;
 
@@ -22,6 +25,15 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
     public function provider(): ProvisioningProviderEnum
     {
         return ProvisioningProviderEnum::SPOTPLAYER;
+    }
+
+    /**
+     * SpotPlayer issues licences to the shop rather than accounts to the
+     * learner, so there is no provider identity to record or reuse.
+     */
+    public function identityProvider(): ?string
+    {
+        return null;
     }
 
     public function capabilities(): ProviderCapabilities
@@ -41,8 +53,21 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
         return [];
     }
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference
+    public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ?ProviderIdentityData
     {
+        return null;
+    }
+
+    public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ?ProviderIdentityData
+    {
+        return null;
+    }
+
+    public function provision(
+        Enrollment $enrollment,
+        AccessWindow $window,
+        ?ProviderIdentityData $identity = null,
+    ): ProvisioningReference {
         if (! $this->spotPlayer->isEnabled()) {
             throw new UnrecoverableProvisioningException('SpotPlayer provider is disabled.');
         }

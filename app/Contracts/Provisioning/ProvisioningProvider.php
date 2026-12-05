@@ -4,14 +4,26 @@ declare(strict_types=1);
 
 namespace App\Contracts\Provisioning;
 
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Enums\ProvisioningProviderEnum;
 use App\Models\Enrollment;
+use App\Models\ProviderIdentity;
+use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProviderCapabilities;
 
 interface ProvisioningProvider
 {
     public function provider(): ProvisioningProviderEnum;
+
+    /**
+     * The identity table key this adapter's learner belongs to, or null when the
+     * provider has no learner account at all (SpotPlayer).
+     *
+     * It can differ from `provider()`: a quiz grant is another course enrolment
+     * on the Moodle learner, so `moodle_quiz` shares the `moodle` identity.
+     */
+    public function identityProvider(): ?string;
 
     /**
      * The provider's real abilities, declared as data.
@@ -26,7 +38,24 @@ interface ProvisioningProvider
      */
     public function profileRequirements(): array;
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference;
+    /**
+     * Resolve the identity to address the learner by, reusing the recorded one.
+     *
+     * A recorded derived key that disagrees with today's derivation throws
+     * before any provider call, so a renamed learner is never granted twice.
+     */
+    public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ?ProviderIdentityData;
+
+    /**
+     * The identity a completed provider call actually established.
+     */
+    public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ?ProviderIdentityData;
+
+    public function provision(
+        Enrollment $enrollment,
+        AccessWindow $window,
+        ?ProviderIdentityData $identity = null,
+    ): ProvisioningReference;
 
     /**
      * Move an existing grant onto a new window or lifecycle.

@@ -7,8 +7,8 @@ use App\Enums\ImportExport\ImportRunStatusEnum;
 use App\Enums\PermissionEnum;
 use App\Models\ImportExportArtifact;
 use App\Models\ImportRun;
+use App\Models\ProviderIdentity;
 use App\Models\User;
-use App\Models\UserProviderAccount;
 use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -165,7 +165,7 @@ it('deletes expired files and redacts snapshots while preserving safe run histor
         'providers'         => ['moodle' => ['status' => 'failed', 'message' => 'PRIVATE-PROVIDER-DETAIL', 'attempts' => 2]],
         'local_result_data' => ['id' => $user->id, 'phone' => 'PRIVATE-RESULT-VALUE'],
     ]);
-    UserProviderAccount::factory()->for($user)->create(['provider' => 'moodle']);
+    ProviderIdentity::factory()->for($user)->create(['provider' => 'moodle']);
     $row = $run->rows()->where('is_valid', false)->firstOrFail();
     $this->travelTo($run->artifacts_expires_at);
 
@@ -187,7 +187,7 @@ it('deletes expired files and redacts snapshots while preserving safe run histor
         ->and($run->created_count)->toBe(1)
         ->and($run->approved_at)->not->toBeNull()
         ->and(User::query()->where('phone', '09123456789')->exists())->toBeTrue()
-        ->and(UserProviderAccount::query()->where('user_id', $user->id)->exists())->toBeTrue()
+        ->and(ProviderIdentity::query()->where('user_id', $user->id)->exists())->toBeTrue()
         ->and($successfulRow->local_result_data)->toBeNull()
         ->and($successfulRow->providers['moodle'])->toMatchArray(['status' => 'failed', 'message' => null, 'attempts' => 2])
         ->and($run->original_filename)->toBe('')

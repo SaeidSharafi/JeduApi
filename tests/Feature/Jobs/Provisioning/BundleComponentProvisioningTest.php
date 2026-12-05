@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Provisioning\References\ImsProvisioningReference;
 use App\Data\Provisioning\References\MoodleProvisioningReference;
 use App\Enums\BundlePurchaseStatusEnum;
@@ -9,6 +10,7 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Payment\PaymentStatusEnum;
+use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Enums\ProvisioningTriggerEnum;
@@ -22,6 +24,7 @@ use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Models\User;
 use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Provisioning\ProviderIdentityService;
 use App\Services\Provisioning\Providers\ImsProvisioningProvider;
 use App\Services\Provisioning\Providers\MoodleProvisioningProvider;
 use App\Services\Provisioning\ProvisioningAttemptService;
@@ -88,6 +91,7 @@ function runBundleAttempt(Enrollment $enrollment, ProvisioningProviderEnum $prov
         $attempts,
         app(ProvisioningProviderRegistry::class),
         app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
     );
 
     return [$attempt->refresh(), $enrollment->fresh()];
@@ -99,11 +103,17 @@ it('provisions every Bundle component independently and reports the purchase act
 
     $moodle = $this->mock(MoodleProvisioningProvider::class);
     $moodle->shouldReceive('profileRequirements')->andReturn([]);
+    $moodle->shouldReceive('identityProvider')->andReturn('moodle');
+    $moodle->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('nc1', null, ProviderKeySourceEnum::DERIVED));
+    $moodle->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('nc1', '1', ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('provision')->once()->andReturn(
         new MoodleProvisioningReference(moodle_user_id: 1, moodle_username: 'nc1', moodle_course_id: 10)
     );
     $ims = $this->mock(ImsProvisioningProvider::class);
     $ims->shouldReceive('profileRequirements')->andReturn([]);
+    $ims->shouldReceive('identityProvider')->andReturn('ims');
+    $ims->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData(null, null, ProviderKeySourceEnum::ASSIGNED));
+    $ims->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData(null, '2', ProviderKeySourceEnum::ASSIGNED));
     $ims->shouldReceive('provision')->once()->andReturn(
         new ImsProvisioningReference(course_code: 'X', ims_student_id: 2, ims_enrollment_id: 20)
     );
@@ -124,11 +134,17 @@ it('keeps a successful component active while another fails, and retrying the fa
 
     $moodle = $this->mock(MoodleProvisioningProvider::class);
     $moodle->shouldReceive('profileRequirements')->andReturn([]);
+    $moodle->shouldReceive('identityProvider')->andReturn('moodle');
+    $moodle->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('nc1', null, ProviderKeySourceEnum::DERIVED));
+    $moodle->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('nc1', '1', ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('provision')->once()->andReturn(
         new MoodleProvisioningReference(moodle_user_id: 1, moodle_username: 'nc1', moodle_course_id: 10)
     );
     $ims = $this->mock(ImsProvisioningProvider::class);
     $ims->shouldReceive('profileRequirements')->andReturn([]);
+    $ims->shouldReceive('identityProvider')->andReturn('ims');
+    $ims->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData(null, null, ProviderKeySourceEnum::ASSIGNED));
+    $ims->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData(null, '2', ProviderKeySourceEnum::ASSIGNED));
     $ims->shouldReceive('provision')->once()->andThrow(new UnrecoverableProvisioningException('ims down'));
 
     [$moodleAttempt, $moodleEnrollment] = runBundleAttempt($moodleEnrollment, ProvisioningProviderEnum::MOODLE);
@@ -138,7 +154,7 @@ it('keeps a successful component active while another fails, and retrying the fa
     $job           = new ProvisionEnrollmentProviderJob($failedAttempt->id);
     $failedJob     = false;
     try {
-        $job->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class));
+        $job->handle($attempts, app(ProvisioningProviderRegistry::class), app(AccessWindowResolver::class), app(ProviderIdentityService::class));
     } catch (UnrecoverableProvisioningException) {
         $failedJob = true;
     }
@@ -170,9 +186,15 @@ it('reports the purchase failed when every component provisioning fails', functi
 
     $moodle = $this->mock(MoodleProvisioningProvider::class);
     $moodle->shouldReceive('profileRequirements')->andReturn([]);
+    $moodle->shouldReceive('identityProvider')->andReturn('moodle');
+    $moodle->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData('nc1', null, ProviderKeySourceEnum::DERIVED));
+    $moodle->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData('nc1', '1', ProviderKeySourceEnum::DERIVED));
     $moodle->shouldReceive('provision')->andThrow(new UnrecoverableProvisioningException('moodle down'));
     $ims = $this->mock(ImsProvisioningProvider::class);
     $ims->shouldReceive('profileRequirements')->andReturn([]);
+    $ims->shouldReceive('identityProvider')->andReturn('ims');
+    $ims->shouldReceive('resolveIdentity')->andReturn(new ProviderIdentityData(null, null, ProviderKeySourceEnum::ASSIGNED));
+    $ims->shouldReceive('identityFromReference')->andReturn(new ProviderIdentityData(null, '2', ProviderKeySourceEnum::ASSIGNED));
     $ims->shouldReceive('provision')->andThrow(new UnrecoverableProvisioningException('ims down'));
 
     foreach ([[$moodleEnrollment, ProvisioningProviderEnum::MOODLE], [$imsEnrollment, ProvisioningProviderEnum::IMS]] as [$enrollment, $provider]) {
@@ -183,6 +205,7 @@ it('reports the purchase failed when every component provisioning fails', functi
                 $attempts,
                 app(ProvisioningProviderRegistry::class),
                 app(AccessWindowResolver::class),
+                app(ProviderIdentityService::class),
             );
         } catch (UnrecoverableProvisioningException) {
         }

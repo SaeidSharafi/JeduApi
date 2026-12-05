@@ -412,3 +412,119 @@ it('requires saved user and course references to revoke Moodle quiz access', fun
     'valid references'   => [['moodle_user_id' => '42', 'moodle_course_id' => '654'], true],
     'missing references' => [[], false],
 ]);
+
+it('derives the Moodle learner identity and reuses the recorded provider id', function (): void {
+    $enrollment = adapterEnrollment('moodle', ['moodle_course_id' => 99]);
+    $customer   = $enrollment->customer;
+    $customer->update([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+    $recorded = App\Models\ProviderIdentity::factory()->for($customer)->create([
+        'provider'    => 'moodle',
+        'key'         => 'nc0012345678',
+        'external_id' => '42',
+        'key_source'  => App\Enums\ProviderKeySourceEnum::DERIVED,
+    ]);
+    $adapter = new MoodleProvisioningProvider($this->mock(MoodleClientContract::class));
+
+    $identity = $adapter->resolveIdentity($customer, $recorded);
+
+    expect($adapter->identityProvider())->toBe('moodle')
+        ->and($identity?->key)->toBe('nc0012345678')
+        ->and($identity?->externalId)->toBe('42')
+        ->and($identity?->source)->toBe(App\Enums\ProviderKeySourceEnum::DERIVED);
+});
+
+it('refuses a recorded Moodle key that differs from what the shop derives today', function (): void {
+    $enrollment = adapterEnrollment('moodle', ['moodle_course_id' => 99]);
+    $customer   = $enrollment->customer;
+    $customer->update([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+    $recorded = App\Models\ProviderIdentity::factory()->for($customer)->create([
+        'provider'   => 'moodle',
+        'key'        => 'nc9999999999',
+        'key_source' => App\Enums\ProviderKeySourceEnum::DERIVED,
+    ]);
+
+    expect(fn () => (new MoodleProvisioningProvider($this->mock(MoodleClientContract::class)))
+        ->resolveIdentity($customer, $recorded))
+        ->toThrow(
+            UnrecoverableProvisioningException::class,
+            __('messages.provisioning.provider_identity_drift', ['provider' => 'moodle']),
+        );
+});
+
+it('records a Moodle quiz grant on the shared Moodle identity', function (): void {
+    $enrollment = adapterEnrollment('moodle_quiz', ['moodle_quiz_course_id' => 654]);
+    $customer   = $enrollment->customer;
+    $customer->update([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+    $adapter = new MoodleQuizProvisioningProvider($this->mock(MoodleClientContract::class));
+
+    expect($adapter->identityProvider())->toBe('moodle')
+        ->and($adapter->resolveIdentity($customer, null)?->key)->toBe('nc0012345678');
+});
+
+it('reuses the recorded Skyroom user id without finding or creating the user again', function (): void {
+    $enrollment = adapterEnrollment('skyroom', ['room_id' => 10]);
+    $service    = $this->mock(SkyroomClientContract::class);
+    $service->shouldReceive('isEnabled')->andReturnTrue();
+    $service->shouldReceive('assertConfigured');
+    $service->shouldNotReceive('findOrCreateUser');
+    $service->shouldReceive('addUserToRoom')->once()->with(10, 42);
+
+    expect((new SkyroomProvisioningProvider($service))->provision(
+        $enrollment,
+        adapterAccessWindow(),
+        new App\Data\Provisioning\ProviderIdentityData('user-'.$enrollment->customer_id, '42', App\Enums\ProviderKeySourceEnum::DERIVED),
+    )->toArray())->toBe(['room_id' => 10, 'skyroom_user_id' => 42]);
+});
+
+it('reuses the recorded IMS student id without creating the student again', function (): void {
+    $customer = App\Models\User::factory()->create();
+    $option   = ProductDeliveryOption::factory()->create(['details_json' => ['ims_course_code' => 'IMS-REUSE-1']]);
+    $order    = Order::factory()->create(['customer_id' => $customer->id]);
+    $item     = OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => $option->id,
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'order_id'                   => $order->id,
+        'order_item_id'              => $item->id,
+        'customer_id'                => $customer->id,
+        'product_delivery_option_id' => $option->id,
+    ]);
+    Payment::factory()->create([
+        'order_id'    => $order->id,
+        'customer_id' => $customer->id,
+        'status'      => App\Enums\Payment\PaymentStatusEnum::COMPLETED,
+    ]);
+
+    $service = $this->mock(ImsService::class);
+    $service->shouldReceive('isEnabled')->andReturnTrue();
+    $service->shouldReceive('assertConfigured');
+    $service->shouldNotReceive('storeStudent');
+    $service->shouldReceive('storeEnrollment')->once()->andReturn(['data' => ['enrollment_id' => 9]]);
+
+    expect((new ImsProvisioningProvider($service))->provision(
+        $enrollment,
+        adapterAccessWindow(),
+        new App\Data\Provisioning\ProviderIdentityData(null, '7', App\Enums\ProviderKeySourceEnum::ASSIGNED),
+    )->toArray())->toMatchArray([
+        'course_code'       => 'IMS-REUSE-1',
+        'ims_student_id'    => 7,
+        'ims_enrollment_id' => 9,
+    ]);
+});
+
+it('records no learner identity for a provider that issues no learner account', function (): void {
+    $adapter = new SpotPlayerProvisioningProvider($this->mock(SpotPlayerClientContract::class));
+
+    expect($adapter->identityProvider())->toBeNull()
+        ->and($adapter->resolveIdentity(App\Models\User::factory()->create()))->toBeNull();
+});

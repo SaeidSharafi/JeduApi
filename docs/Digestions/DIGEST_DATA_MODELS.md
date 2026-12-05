@@ -13,6 +13,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
   - `hasOne(Cart::class)` - cart
   - `hasMany(Order::class, 'customer_id')` - orders
   - `hasMany(UserDevice::class)` - devices
+  - `hasMany(ProviderIdentity::class)` - providerIdentities (one row per provider; see [ProviderIdentity](#provideridentity-appmodelsprovideridentityphp))
 - **Helper Methods:** `hasSetPassword(): bool`, `profileCompleted(): bool` (requires `is_profile_completed` flag AND `civil_id` AND `civil_id_type` present), `routeNotificationForSms($notification): string` (returns phone)
 - **Casts:** `civil_id_type` cast to `CivilIdTypeEnum`
 - **Guard:** `user` (Sanctum authentication)
@@ -598,8 +599,8 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 - **Key Fields:** `resource`, `artifact_uuid`, `path`, `expires_at` (absolute signed-link and cleanup deadline), `cleanup_retry_after` (nullable; defers failed deletion attempts).
 - **Special Features:** An inventory row remains until private file deletion succeeds; downloads reject missing or expired inventory even if the file remains.
 
-### UserProviderAccount (`app/Models/UserProviderAccount.php`)
-- **Purpose:** Durable standalone provider-account outcome shared across import runs for one local User/provider; independent of Enrollment provisioning attempts.
-- **Key Fields:** `user_id`, `provider` (UserProvisioningProviderEnum: `moodle`/`ims`/`niliroom`/`skyroom`), `idempotency_key` (`import-user:{localUserId}:{provider}` for imports), `status` (`pending`/`processing`/`succeeded`/`ambiguous`), timestamps.
-- **Relationships:** `belongsTo(User::class)` - user.
-- **Invariants:** Unique User/provider pair and unique idempotency key. Successful outcomes are reused across runs. The `processing` marker precedes external mutation; IMS cannot replay that marker or `ambiguous` without manual verification. No provider credentials or raw responses are stored. Workflow and retry details: [Core logic](DIGEST_CORE_LOGIC.md#spreadsheet-importexport-engine-appservicesimportexport).
+### ProviderIdentity (`app/Models/ProviderIdentity.php`)
+- **Purpose:** The durable record of who one learner is at one provider. A provisioning attempt and an import run both write the same row, so a learner has exactly one provider record.
+- **Key Fields:** `user_id`, `provider` (string: provisioning `moodle`/`ims`/`skyroom`/`lms_eight` plus import-only `niliroom`; a `moodle_quiz` grant lands on the shared `moodle` row), `idempotency_key` (unique; `provision-user:{userId}:{provider}` for a purchase-created row, `import-user:{localUserId}:{provider}` for an import-created one), `status` (`pending`/`processing`/`succeeded`/`ambiguous`), nullable `key` (the username the shop addresses the learner by), nullable `external_id` (the provider's own learner id, a cache for assigned providers), nullable `key_source` (`ProviderKeySourceEnum`: `derived`/`assigned`), `first_seen_at`/`last_seen_at`, timestamps.
+- **Relationships:** `belongsTo(User::class)` - user; inverse `User::providerIdentities()`.
+- **Invariants:** Unique User/provider pair and unique idempotency key. `App\Services\Provisioning\ProviderIdentityService` is the only writer: it upserts by User/provider, sets `first_seen_at` on create and moves `last_seen_at` on every write, never nulls a known key/external id on a later status-only write, and retries once when two writers race the unique pair. Derived identities always re-derive the key; a recorded derived key that disagrees raises manual action instead of granting a second account. SpotPlayer records no identity (it issues licences, not learner accounts). The former `user_provider_accounts` import ledger is gone; imports write this row. Workflow and retry details: [Core logic](DIGEST_CORE_LOGIC.md#spreadsheet-importexport-engine-appservicesimportexport).

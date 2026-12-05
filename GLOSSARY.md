@@ -175,6 +175,10 @@ _Avoid_: provider type, supported features
 The typed record of what a Provisioning Provider granted — one class per provider, carrying the provider's identifiers plus its optional display fields. It is stored as its own complete array beside the granted Access Window, so a reference field can never be dropped by a storage allow-list, and it is rebuilt from storage only when its required identifiers are present.
 _Avoid_: safe references, provider payload, provisioning data
 
+**Provider Identity**:
+The shop's durable record of who one learner is at one Provisioning Provider: the username (key) the shop addresses them by, the provider's own learner id where one exists, and when each was first and last seen. One row per learner per provider; a purchase and an import write the same row. The key is either derived by the shop (the Learner Key, Skyroom's `user-{id}`, Niliroom's `eshop/user-{id}`) or assigned by the provider (IMS's student id). For a derived provider the derivation always wins — a recorded key that disagrees with today's derivation is manual action, never a second account; for an assigned provider the recorded id is a reusable cache that is re-created once if the provider no longer knows it. SpotPlayer has no Provider Identity because it issues licences, not learner accounts.
+_Avoid_: user provider account, import ledger, provider account, mapping record
+
 **SMS Gateway**:
 The external provider that delivers transactional SMS (IPPanel today). One gateway serves every SMS Notification Option, and switching it off stops all sending.
 _Avoid_: SMS provider, SMS service

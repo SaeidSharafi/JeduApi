@@ -7,11 +7,12 @@ namespace App\Jobs\Provisioning;
 use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Enrollment\AccessWindowResolver;
-use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProviderIdentityService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -44,6 +45,7 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         ProvisioningAttemptService $attempts,
         ProvisioningProviderRegistry $providers,
         AccessWindowResolver $windows,
+        ProviderIdentityService $identities,
     ): void {
         $attempt = $attempts->start($this->attemptId);
         if (! $attempt) {
@@ -54,8 +56,17 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
             $window   = $windows->for($attempt->enrollment);
             $provider = $providers->resolve($attempt->provider);
             $this->assertProfileRequirements($attempt->enrollment, $provider);
-            $reference = $this->reconcileOrProvision($attempt, $provider, $window);
+            $reconciling = $this->shouldReconcile($attempt, $provider);
+            $identity    = $reconciling
+                ? null
+                : $this->recordResolvedIdentity($identities, $provider, $attempt->enrollment);
+            $reference = $reconciling
+                ? $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window)
+                : $provider->provision($attempt->enrollment, $window, $identity);
             $attempts->succeed($attempt, $reference, $window);
+            if (! $reconciling) {
+                $this->recordEstablishedIdentity($identities, $provider, $attempt->enrollment, $reference);
+            }
 
             // A provisioning change flips the user's Moodle enrollments, so their
             // cached quiz list is stale until it is dropped.
@@ -94,16 +105,50 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         }
     }
 
-    private function reconcileOrProvision(
-        ProvisioningAttempt $attempt,
+    /**
+     * Resolve who the learner is at the provider and write that row before the
+     * provider call, so even a failed attempt leaves one record with the key.
+     */
+    private function recordResolvedIdentity(
+        ProviderIdentityService $identities,
         ProvisioningProvider $provider,
-        AccessWindow $window,
-    ): ProvisioningReference {
-        if ($this->shouldReconcile($attempt, $provider)) {
-            return $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window);
+        Enrollment $enrollment,
+    ): ?ProviderIdentityData {
+        $providerKey = $provider->identityProvider();
+        if ($providerKey === null) {
+            return null;
         }
 
-        return $provider->provision($attempt->enrollment, $window);
+        $identity = $provider->resolveIdentity(
+            $enrollment->customer,
+            $identities->find($enrollment->customer, $providerKey),
+        );
+        if ($identity !== null) {
+            $identities->record($enrollment->customer, $providerKey, $identity);
+        }
+
+        return $identity;
+    }
+
+    /**
+     * The provider's own learner id is only known once it answered, so the row
+     * is updated with it after a successful grant.
+     */
+    private function recordEstablishedIdentity(
+        ProviderIdentityService $identities,
+        ProvisioningProvider $provider,
+        Enrollment $enrollment,
+        ProvisioningReference $reference,
+    ): void {
+        $providerKey = $provider->identityProvider();
+        if ($providerKey === null) {
+            return;
+        }
+
+        $identity = $provider->identityFromReference($enrollment, $reference);
+        if ($identity !== null) {
+            $identities->record($enrollment->customer, $providerKey, $identity);
+        }
     }
 
     private function shouldReconcile(ProvisioningAttempt $attempt, ProvisioningProvider $provider): bool

@@ -541,6 +541,7 @@ return [
         'profile_requirement_missing'   => 'The learner profile is missing required information (:field); manual action is required.',
         'reconciliation_not_supported'  => 'The provider has no supported access-reconciliation API; reconcile access manually.',
         'provider_reference_missing'    => 'The provider did not return a usable provisioning reference (:provider).',
+        'provider_identity_drift'       => 'The recorded provider identity does not match the identity the shop builds today (:provider); grant manually instead of creating a second learner account.',
     ],
 
     'exceptions' => [

@@ -123,6 +123,14 @@ final class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Payment::class, 'customer_id');
     }
 
+    /**
+     * @return HasMany<ProviderIdentity, $this>
+     */
+    public function providerIdentities(): HasMany
+    {
+        return $this->hasMany(ProviderIdentity::class);
+    }
+
     public function profileCompleted(): bool
     {
         return $this->first_name    !== null

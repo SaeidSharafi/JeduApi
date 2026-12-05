@@ -7,13 +7,20 @@ namespace App\Services\Provisioning\Providers;
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Provisioning\References\MoodleQuizProvisioningReference;
+use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Models\ProviderIdentity;
+use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\DerivedProviderIdentity;
+use App\Services\Provisioning\LearnerKey;
 use App\Services\Provisioning\ProviderCapabilities;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 
 final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvider
 {
@@ -22,6 +29,12 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
     public function provider(): ProvisioningProviderEnum
     {
         return ProvisioningProviderEnum::MOODLE_QUIZ;
+    }
+
+    public function identityProvider(): string
+    {
+        // A quiz grant is another course enrolment on the same Moodle learner.
+        return 'moodle';
     }
 
     public function capabilities(): ProviderCapabilities
@@ -41,8 +54,29 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
         return ['civil_id', 'civil_id_type'];
     }
 
-    public function provision(Enrollment $enrollment, AccessWindow $window): ProvisioningReference
+    public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ProviderIdentityData
     {
+        return DerivedProviderIdentity::fromLearnerKey($user, $recorded, 'moodle');
+    }
+
+    public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ProviderIdentityData
+    {
+        if (! $reference instanceof MoodleQuizProvisioningReference) {
+            throw new InvalidArgumentException('Moodle quiz provisioning reference expected.');
+        }
+
+        return new ProviderIdentityData(
+            key: $reference->moodle_username,
+            externalId: (string) $reference->moodle_user_id,
+            source: ProviderKeySourceEnum::DERIVED,
+        );
+    }
+
+    public function provision(
+        Enrollment $enrollment,
+        AccessWindow $window,
+        ?ProviderIdentityData $identity = null,
+    ): ProvisioningReference {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');
         }
@@ -57,13 +91,31 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
             throw new UnrecoverableProvisioningException(__('messages.provisioning.moodle_quiz_course_id_missing'));
         }
         $courseId = (int) $courseId;
+        $customer = $enrollment->customer;
 
-        [$moodleUserId, $moodleUsername] = $this->moodle->findOrCreateUser($enrollment->customer);
-        $this->moodle->enrollUser($moodleUserId, $courseId, null, null, $this->moodle->getDefaultRoleId());
+        $recordedKey        = $identity?->key;
+        $recordedExternalId = is_numeric($identity?->externalId) ? (int) $identity->externalId : null;
+        $username           = $recordedKey ?? LearnerKey::for($customer);
+        $moodleUserId       = $recordedExternalId;
+        if ($moodleUserId === null) {
+            [$moodleUserId, $username] = $this->moodle->findOrCreateUser($customer);
+        }
+
+        try {
+            $this->moodle->enrollUser($moodleUserId, $courseId, null, null, $this->moodle->getDefaultRoleId());
+        } catch (UnrecoverableProvisioningException $exception) {
+            if ($recordedExternalId === null) {
+                throw $exception;
+            }
+            // The provider no longer knows the learner id we recorded, so the
+            // account was removed there: re-create it once and use the new id.
+            [$moodleUserId, $username] = $this->moodle->findOrCreateUser($customer);
+            $this->moodle->enrollUser($moodleUserId, $courseId, null, null, $this->moodle->getDefaultRoleId());
+        }
 
         return new MoodleQuizProvisioningReference(
             moodle_user_id: $moodleUserId,
-            moodle_username: $moodleUsername,
+            moodle_username: $username,
             moodle_course_id: $courseId,
         );
     }
