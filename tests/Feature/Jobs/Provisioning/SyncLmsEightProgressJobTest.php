@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Cache\CacheStore;
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\System\CacheKey;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Jobs\Provisioning\SyncLmsEightProgressJob;
@@ -125,6 +127,83 @@ it('propagates a provider outage so the queue can retry it', function (): void {
     $enrollment->refresh();
     expect(data_get($enrollment->provisioning_data, 'providers.lms_eight.sync'))->toBeNull()
         ->and(data_get($enrollment->provisioning_data, 'providers.lms_eight.status'))->toBe('success');
+});
+
+it('joins a module row without progress and appends a progress-only module', function (): void {
+    $enrollment = createLmsEightEnrollmentForSync();
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isReady')->once()->andReturnTrue();
+    $client->shouldReceive('getCourseProgress')->once()->andReturn([
+        'progress_percent' => 50.0,
+        'completed'        => false,
+        'grade_percent'    => null,
+        'modules'          => [
+            ['id' => 'lesson_1', 'type' => 'video', 'status' => 'in_progress', 'progress_percent' => 50.0, 'grade_percent' => null],
+            ['id' => 'project_7', 'type' => 'project', 'status' => 'attempted', 'progress_percent' => 10.0, 'grade_percent' => null],
+        ],
+    ]);
+    $client->shouldReceive('listCourseModules')->once()->andReturn([
+        ['id' => 'lesson_1', 'type' => 'lesson', 'title' => 'Lesson 1', 'url' => 'https://window.eight.ir/learn/88/lesson_1'],
+        ['id' => 'quiz_2', 'type' => 'quiz', 'title' => 'Quiz 2', 'url' => null],
+    ]);
+
+    (new SyncLmsEightProgressJob($enrollment->id))->handle($client);
+
+    $enrollment->refresh();
+    $modules = data_get($enrollment->provisioning_data, 'providers.lms_eight.sync.modules');
+
+    expect($modules)->toHaveCount(3)
+        ->and($modules[0])->toMatchArray([
+            'id'               => 'lesson_1',
+            'type'             => 'lesson',
+            'title'            => 'Lesson 1',
+            'status'           => 'in_progress',
+            'progress_percent' => 50.0,
+        ])
+        ->and($modules[1])->toMatchArray([
+            'id'     => 'quiz_2',
+            'title'  => 'Quiz 2',
+            'status' => 'not_started',
+            'url'    => null,
+        ])
+        ->and($modules[2])->toMatchArray([
+            'id'     => 'project_7',
+            'type'   => 'project',
+            'title'  => '',
+            'status' => 'attempted',
+            'url'    => null,
+        ]);
+});
+
+it('keeps the previous sync when the provider returns an empty progress body', function (): void {
+    $enrollment = createLmsEightEnrollmentForSync();
+
+    $fake = new FakeLmsEightService();
+    (new SyncLmsEightProgressJob($enrollment->id))->handle($fake);
+    $enrollment->refresh();
+    $previous = data_get($enrollment->provisioning_data, 'providers.lms_eight.sync');
+    expect($previous)->not->toBeNull();
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isReady')->once()->andReturnTrue();
+    $client->shouldReceive('getCourseProgress')->once()->andReturn([]);
+    $client->shouldReceive('listCourseModules')->once()->andReturn([]);
+
+    (new SyncLmsEightProgressJob($enrollment->id))->handle($client);
+
+    $enrollment->refresh();
+    expect(data_get($enrollment->provisioning_data, 'providers.lms_eight.sync'))->toBe($previous);
+});
+
+it('drops the student quiz list after a successful sync', function (): void {
+    $enrollment = createLmsEightEnrollmentForSync();
+    $cache      = app(CacheStore::class);
+    $cache->put(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id], ['stale']);
+
+    (new SyncLmsEightProgressJob($enrollment->id))->handle(new FakeLmsEightService());
+
+    expect($cache->get(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id]))->toBeNull();
 });
 
 it('returns the configured backoff values', function (): void {
