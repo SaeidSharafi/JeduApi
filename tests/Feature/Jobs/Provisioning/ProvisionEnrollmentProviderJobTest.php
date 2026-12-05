@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Shop\Student\GetJoinUrlAction;
 use App\Contracts\Cache\CacheStore;
 use App\Contracts\Integrations\ImsClientContract;
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Integrations\NiliroomClientContract;
 use App\Contracts\Integrations\SkyroomClientContract;
@@ -25,6 +26,7 @@ use App\Enums\ProvisioningStatusEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Enums\System\CacheKey;
 use App\Enums\User\CivilIdTypeEnum;
+use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Jobs\Provisioning\RevokeEnrollmentProviderJob;
@@ -1245,4 +1247,183 @@ it('reuses the identity an import already recorded for the next purchase', funct
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
         ->and($identity->external_id)->toBe('42')
         ->and($identity->status)->toBe('succeeded');
+});
+
+/**
+ * An LMS Eight purchase whose plan is ready and whose customer can produce the
+ * derived learner key.
+ */
+function lmsEightJobEnrollment(): Enrollment
+{
+    $option = ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+        'fulfillment_type' => App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE,
+        'details_json'     => ['lms_course_id' => 88],
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+        'product_delivery_option_id' => $option->id,
+    ]);
+    $enrollment->customer->update([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+    $enrollment->update([
+        'provisioning_plan' => [
+            'version'   => 1,
+            'providers' => [['provider' => 'lms_eight', 'applicable' => true, 'readiness' => 'ready']],
+            'status'    => ProvisioningStatusEnum::READY->value,
+        ],
+    ]);
+
+    return $enrollment->fresh();
+}
+
+it('records permanent provider rejections at the attempt seam as manual action', function (Throwable $exception): void {
+    $enrollment = lmsEightJobEnrollment();
+    $client     = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once()->andThrow($exception);
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+
+    expect(fn () => (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
+    ))->toThrow(UnrecoverableProvisioningException::class);
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.status'))->toBe('manual_action_required');
+})->with([
+    'validation'    => [new UnrecoverableProvisioningException('validation', 422, null, ['errorcode' => 'validation_failed'])],
+    'source denied' => [new UnrecoverableProvisioningException('source denied', 403, null, ['errorcode' => 'source_denied'])],
+]);
+
+it('schedules a retry when the provider has a transient server failure', function (): void {
+    $enrollment = lmsEightJobEnrollment();
+    $client     = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once()->andThrow(
+        new RecoverableProvisioningException('server error', 500, null, ['http_status' => 500]),
+    );
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+
+    expect(fn () => (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
+    ))->toThrow(RecoverableProvisioningException::class);
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::RETRY_SCHEDULED);
+});
+
+it('releases a rate-limited attempt for the advertised delay instead of failing it', function (): void {
+    $enrollment = lmsEightJobEnrollment();
+    $client     = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once()->andThrow(
+        new RecoverableProvisioningException('rate limited', 429, null, ['retry_after' => 42]),
+    );
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+    $job      = new ProvisionEnrollmentProviderJob($attempt->id);
+    $queueJob = new class
+    {
+        public ?int $released = null;
+
+        public function release(int $delay = 0): void
+        {
+            $this->released = $delay;
+        }
+    };
+    $job->job = $queueJob;
+
+    $job->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
+    );
+
+    expect($queueJob->released)->toBe(42)
+        ->and($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::RETRY_SCHEDULED);
+});
+
+it('provisions an lms eight purchase through the attempt seam and stores its typed reference', function (): void {
+    $enrollment = lmsEightJobEnrollment();
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once()->with(
+        'nc0012345678',
+        (string) $enrollment->customer->first_name,
+        (string) $enrollment->customer->last_name,
+        'user-create:'.$enrollment->customer_id.':v1',
+        Mockery::type('string'),
+    );
+    $client->shouldReceive('grantCourseAccess')->once()->with(
+        'nc0012345678',
+        '88',
+        Mockery::type(AccessWindow::class),
+        Mockery::type('string'),
+    );
+    $client->shouldReceive('listActiveCourses')->once()->with('nc0012345678', Mockery::type('string'))
+        ->andReturn([['id' => '88', 'url' => 'https://window.eight.ir/learn/88']]);
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
+    );
+
+    $fresh = $enrollment->fresh();
+    $data  = data_get($fresh->provisioning_data, 'providers.lms_eight.data');
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
+        ->and($fresh->provisioning_status)->toBe(ProvisioningStatusEnum::HEALTHY)
+        ->and($data)->toMatchArray([
+            'lms_username'  => 'nc0012345678',
+            'lms_course_id' => 88,
+            'course_url'    => 'https://window.eight.ir/learn/88',
+        ])
+        ->and(data_get($fresh->provisioning_data, 'providers.lms_eight.window'))->toHaveKeys(['start', 'end'])
+        ->and(ProviderIdentity::query()->where('user_id', $enrollment->customer_id)->value('key'))
+        ->toBe('nc0012345678');
+});
+
+it('records a missing lms eight learner profile as manual action before calling the provider', function (): void {
+    $enrollment = lmsEightJobEnrollment();
+    $enrollment->customer->forceFill(['civil_id' => null, 'civil_id_type' => null])->save();
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldNotReceive('createOrSyncUser');
+    $client->shouldNotReceive('grantCourseAccess');
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+
+    expect(fn () => (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
+    ))->toThrow(UnrecoverableProvisioningException::class);
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.status'))
+        ->toBe('manual_action_required');
 });

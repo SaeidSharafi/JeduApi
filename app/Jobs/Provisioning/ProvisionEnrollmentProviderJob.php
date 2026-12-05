@@ -9,7 +9,9 @@ use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
 use App\Data\Provisioning\ProviderIdentityData;
 use App\Enums\EnrollmentStatusEnum;
+use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Jobs\Middleware\ProviderRateLimit;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Enrollment\AccessWindowResolver;
@@ -40,6 +42,16 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
     public function uniqueId(): string
     {
         return (string) $this->attemptId;
+    }
+
+    /**
+     * Keep every LMS Eight call inside the provider's per-key budget.
+     *
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [new ProviderRateLimit()];
     }
 
     public function handle(
@@ -77,6 +89,19 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         } catch (UnrecoverableProvisioningException $exception) {
             $attempts->fail($attempt, $exception, true, $exception->metaData);
             $this->fail($exception);
+            throw $exception;
+        } catch (RecoverableProvisioningException $exception) {
+            $attempts->scheduleRetry($attempt);
+            $retryAfter = $exception->metaData['retry_after'] ?? null;
+
+            if ($retryAfter !== null) {
+                // A rate limit is not a failure: wait exactly as long as the
+                // provider asked instead of spending the job's retry budget.
+                $this->release(max(1, (int) $retryAfter));
+
+                return;
+            }
+
             throw $exception;
         } catch (Throwable $exception) {
             if ($this->attempts() < $this->tries) {

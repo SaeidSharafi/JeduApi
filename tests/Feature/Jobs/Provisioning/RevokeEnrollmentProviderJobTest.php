@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\OrderItemStatusEnum;
@@ -45,9 +46,11 @@ function revocationJobEnrollment(array $providers): Enrollment
         ];
         $data['providers'][$provider] = [
             'status' => 'success',
-            'data'   => $provider === 'moodle'
-                ? ['moodle_user_id' => 11, 'moodle_course_id' => 22]
-                : ['ims_student_id' => 55, 'ims_enrollment_id' => 66],
+            'data'   => match ($provider) {
+                'moodle'    => ['moodle_user_id' => 11, 'moodle_course_id' => 22],
+                'lms_eight' => ['lms_username' => 'nc1', 'lms_course_id' => 22],
+                default     => ['ims_student_id' => 55, 'ims_enrollment_id' => 66],
+            },
         ];
     }
 
@@ -143,4 +146,35 @@ it('does nothing when the attempt is no longer queueable', function (): void {
     );
 
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
+});
+
+it('revokes lms eight access through the provider and keeps the local progress', function (): void {
+    $enrollment                             = revocationJobEnrollment(['lms_eight']);
+    $data                                   = $enrollment->provisioning_data;
+    $data['providers']['lms_eight']['sync'] = ['progress_percent' => 42.5, 'completed' => false];
+    $enrollment->forceFill(['provisioning_data' => $data])->saveQuietly();
+    $enrollment->refresh();
+
+    $attemptIds = app(EnrollmentRevocationService::class)->begin($enrollment);
+    expect($attemptIds)->toHaveCount(1);
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('revokeCourseAccess')->once()->with('nc1', '22', Mockery::type('string'));
+
+    (new RevokeEnrollmentProviderJob($attemptIds[0]))->handle(
+        app(ProvisioningAttemptService::class),
+        app(ProvisioningProviderRegistry::class),
+        app(EnrollmentRevocationService::class),
+    );
+
+    $fresh = $enrollment->fresh();
+    expect($fresh->revocation_status)->toBe(EnrollmentRevocationStatusEnum::REVOKED)
+        ->and($fresh->enrollment_status)->toBe(EnrollmentStatusEnum::CANCELLED)
+        ->and(data_get($fresh->provisioning_data, 'providers.lms_eight.sync.progress_percent'))->toBe(42.5)
+        ->and(data_get($fresh->provisioning_data, 'providers.lms_eight.data.lms_username'))->toBe('nc1')
+        ->and(data_get($fresh->provisioning_data, 'revocation.providers.lms_eight.data.lms_username'))->toBe('nc1')
+        ->and(ProvisioningAttempt::query()->findOrFail($attemptIds[0])->status)
+        ->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
 });

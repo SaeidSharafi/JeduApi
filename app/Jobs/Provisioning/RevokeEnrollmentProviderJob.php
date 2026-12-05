@@ -6,6 +6,7 @@ namespace App\Jobs\Provisioning;
 
 use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Jobs\Middleware\ProviderRateLimit;
 use App\Services\Provisioning\EnrollmentRevocationService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
@@ -40,6 +41,16 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
     public function uniqueId(): string
     {
         return 'revocation:'.$this->attemptId;
+    }
+
+    /**
+     * Keep revocation inside the same per-key budget as provisioning.
+     *
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [new ProviderRateLimit()];
     }
 
     public function handle(
