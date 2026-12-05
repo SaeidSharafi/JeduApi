@@ -4,15 +4,23 @@ declare(strict_types=1);
 
 use App\Actions\Shop\Student\GetEnrollmentDetailAction;
 use App\Contracts\Integrations\ImsClientContract;
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\ProvisioningProviderEnum;
+use App\Enums\ProvisioningStatusEnum;
+use App\Enums\ProvisioningTriggerEnum;
 use App\Enums\User\CivilIdTypeEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Api\Shop\Student\CourseController;
+use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Jobs\Provisioning\SyncMoodleProgressJob;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Product;
+use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Provisioning\ProvisioningAttemptService;
+use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Http\Client\ConnectionException;
 
 uses(Tests\Support\Traits\AuthTestTrait::class);
@@ -1234,3 +1242,49 @@ function createEnrollmentForProductable(
 
     return createEnrollment($customer, $deliveryMethod, deliveryOption: $deliveryOption);
 }
+
+it('provisions an lms eight purchase and reports the panel ready with its course url', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_EIGHT),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => 30,
+        'details_json'     => ['lms_course_id' => 88],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT, deliveryOption: $deliveryOption);
+    $this->user->forceFill([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE,
+    ])->save();
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'provisioning_plan' => [
+            'version'   => 1,
+            'providers' => [['provider' => 'lms_eight', 'applicable' => true, 'readiness' => 'ready']],
+            'status'    => ProvisioningStatusEnum::READY->value,
+        ],
+    ])->saveQuietly();
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once();
+    $client->shouldReceive('grantCourseAccess')->once();
+    $client->shouldReceive('listActiveCourses')->once()
+        ->andReturn([['id' => '88', 'url' => 'https://window.eight.ir/learn/88']]);
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(App\Services\Provisioning\ProviderIdentityService::class),
+    );
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.type', DeliveryMethodEnum::LMS_EIGHT->value)
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.delivery_access.course_url', 'https://window.eight.ir/learn/88');
+});
