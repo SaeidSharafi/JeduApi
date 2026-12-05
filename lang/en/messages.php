@@ -534,7 +534,6 @@ return [
         'moodle_course_id_missing'      => 'Moodle course_id is missing from delivery option details.',
         'spotplayer_spot_id_missing'    => 'SpotPlayer spot_id is missing from delivery option details.',
         'revocation_not_supported'      => 'The provider has no supported access-revocation API; revoke access manually.',
-        'lms_eight_adapter_pending'     => 'LMS Eight enrollment is pending: the provider API is not available yet. Re-trigger provisioning once the integration is connected.',
         'lms_eight_course_id_missing'   => 'LMS Eight course_id is missing from delivery option details.',
         'lms_eight_link_host_invalid'   => 'The LMS Eight entry URL is not on an approved provider host.',
         'learner_key_missing'           => 'A learner username cannot be built because the customer civil ID or its type is missing.',

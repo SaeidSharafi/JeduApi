@@ -81,6 +81,7 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
         Enrollment $enrollment,
         AccessWindow $window,
         ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
     ): ProvisioningReference {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');
@@ -107,14 +108,14 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
     }
 
     /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
     {
         throw new UnrecoverableProvisioningException(
             __('messages.provisioning.reconciliation_not_supported')
         );
     }
 
-    public function revoke(Enrollment $enrollment): array
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
     {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');

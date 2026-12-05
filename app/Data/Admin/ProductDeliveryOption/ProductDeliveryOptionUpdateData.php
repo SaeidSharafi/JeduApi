@@ -420,7 +420,7 @@ final class ProductDeliveryOptionUpdateData extends Data
 
             // ── lms_eight ─────────────────────────────────────────────────────
             'details.lms_course_id' => [
-                'description' => 'For `lms_eight` (**required**). The LMS Eight course ID students are enrolled into. Accepted under both `online_service` and `offline_service`; provisioning stays pending until the provider API is connected.',
+                'description' => 'For `lms_eight` (**required**). The LMS Eight course ID students are enrolled into. Accepted under both `online_service` and `offline_service`; provisioning grants the resolved access window at the provider.',
                 'required'    => false,
                 'example'     => 88,
             ],

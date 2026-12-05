@@ -183,16 +183,16 @@ it('keeps lms_eight access pending until the provider provisions the enrollment'
     $enrollment->forceFill(['provisioning_data' => ['providers' => ['lms_eight' => [
         'status' => 'success',
         'data'   => [
-            'lms_user_id'   => 42,
+            'lms_username'  => 'nc0012345678',
             'lms_course_id' => 88,
-            'course_url'    => 'https://lmseight.test/course/88',
+            'course_url'    => 'https://window.eight.ir/learn/88',
         ],
     ]]]])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
         ->assertJsonPath('data.delivery_access.is_ready', true)
-        ->assertJsonPath('data.delivery_access.course_url', 'https://lmseight.test/course/88');
+        ->assertJsonPath('data.delivery_access.course_url', 'https://window.eight.ir/learn/88');
 });
 
 it('reports IMS course grade values only when an eligible grade report is available', function (array $case): void {

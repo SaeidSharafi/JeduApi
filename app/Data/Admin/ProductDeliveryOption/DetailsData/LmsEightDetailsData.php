@@ -9,10 +9,10 @@ use App\Contracts\DeliveryOptionDetailDataContract;
 /**
  * LMS Eight delivery details.
  *
- * The provider API is not available yet, so the course reference is stored
- * locally and becomes the enrollment payload once the adapter is implemented.
- * Field names mirror the Moodle details so the provisioning adapter can read
- * the same shape when it lands.
+ * The numeric course id is the provider's own course reference; the adapter
+ * sends it as the `{course_id}` path segment when it grants access. `activity_id`
+ * is accepted for parity with the Moodle details and is not part of the shop API
+ * contract.
  */
 final class LmsEightDetailsData extends BaseDeliveryOptionDetailData implements DeliveryOptionDetailDataContract
 {

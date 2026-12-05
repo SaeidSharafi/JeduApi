@@ -57,9 +57,10 @@ it('stores every reference field it was built with', function (string $reference
     'lms eight' => [
         LmsEightProvisioningReference::class,
         [
-            'lms_user_id'   => 42,
-            'lms_course_id' => 99,
-            'course_url'    => 'https://lmseight.test/course/99',
+            'lms_username'   => 'nc0012345678',
+            'lms_course_id'  => 99,
+            'course_url'     => 'https://window.eight.ir/learn/99',
+            'provisioned_at' => '2026-01-01T00:00:00+00:00',
         ],
     ],
 ]);
@@ -96,8 +97,13 @@ it('keeps an optional field in the stored payload instead of dropping it', funct
     ],
     'lms eight' => [
         LmsEightProvisioningReference::class,
-        ['lms_user_id' => 42, 'lms_course_id' => 99],
-        ['lms_user_id' => 42, 'lms_course_id' => 99, 'course_url' => null],
+        ['lms_username' => 'nc0012345678', 'lms_course_id' => 99],
+        [
+            'lms_username'   => 'nc0012345678',
+            'lms_course_id'  => 99,
+            'course_url'     => null,
+            'provisioned_at' => null,
+        ],
     ],
 ]);
 
@@ -110,7 +116,8 @@ it('rejects a stored reference that lost a required identifier', function (strin
     'ims without enrollment'        => [ImsProvisioningReference::class, ['course_code' => 'IMS-1', 'ims_student_id' => 7]],
     'skyroom without room'          => [SkyroomProvisioningReference::class, ['room_id' => 0]],
     'spotplayer without license'    => [SpotPlayerProvisioningReference::class, ['spot_id' => 'SPOT-1', 'license_key' => ' ']],
-    'lms eight without course'      => [LmsEightProvisioningReference::class, ['lms_user_id' => 42]],
+    'lms eight without course'      => [LmsEightProvisioningReference::class, ['lms_username' => 'nc1']],
+    'lms eight without username'    => [LmsEightProvisioningReference::class, ['lms_course_id' => 99]],
 ]);
 
 it('builds the reference type that belongs to the provider', function (ProvisioningProviderEnum $provider, array $data, string $expectedClass): void {
@@ -143,7 +150,7 @@ it('builds the reference type that belongs to the provider', function (Provision
     ],
     'lms eight' => [
         ProvisioningProviderEnum::LMS_EIGHT,
-        ['lms_user_id' => 42, 'lms_course_id' => 99],
+        ['lms_username' => 'nc1', 'lms_course_id' => 99],
         LmsEightProvisioningReference::class,
     ],
 ]);

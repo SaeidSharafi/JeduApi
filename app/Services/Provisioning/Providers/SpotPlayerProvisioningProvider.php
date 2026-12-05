@@ -67,6 +67,7 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
         Enrollment $enrollment,
         AccessWindow $window,
         ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
     ): ProvisioningReference {
         if (! $this->spotPlayer->isEnabled()) {
             throw new UnrecoverableProvisioningException('SpotPlayer provider is disabled.');
@@ -110,14 +111,14 @@ final readonly class SpotPlayerProvisioningProvider implements ProvisioningProvi
     }
 
     /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
     {
         throw new UnrecoverableProvisioningException(
             __('messages.provisioning.reconciliation_not_supported')
         );
     }
 
-    public function revoke(Enrollment $enrollment): array
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
     {
         throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
     }

@@ -74,6 +74,7 @@ final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
         Enrollment $enrollment,
         AccessWindow $window,
         ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
     ): ProvisioningReference {
         if (! $this->isApplicable($enrollment)) {
             throw new UnrecoverableProvisioningException('Skyroom provider is not applicable to this enrollment.');
@@ -119,14 +120,14 @@ final readonly class SkyroomProvisioningProvider implements ProvisioningProvider
     }
 
     /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
     {
         throw new UnrecoverableProvisioningException(
             __('messages.provisioning.reconciliation_not_supported')
         );
     }
 
-    public function revoke(Enrollment $enrollment): array
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
     {
         throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
     }

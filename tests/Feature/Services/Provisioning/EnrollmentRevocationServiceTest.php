@@ -50,7 +50,7 @@ function revocationEnrollment(array $providers): Enrollment
                 'moodle_quiz' => ['moodle_user_id' => 33, 'moodle_username' => 'nc33', 'moodle_course_id' => 44],
                 'skyroom'     => ['room_id' => 10, 'skyroom_user_id' => 42],
                 'spotplayer'  => ['spot_id' => 'SPOT-1', 'license_key' => 'LIC-1'],
-                'lms_eight'   => ['lms_user_id' => 1, 'lms_course_id' => 2],
+                'lms_eight'   => ['lms_username' => 'nc1', 'lms_course_id' => 2],
                 default       => ['course_code' => 'IMS-1', 'ims_student_id' => 55, 'ims_enrollment_id' => 66],
             },
         ];
@@ -122,7 +122,7 @@ it('records explicit manual work for every provider whose declared capabilities 
         'status'        => ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED->value,
     ]);
     Queue::assertNothingPushed();
-})->with(['ims', 'skyroom', 'spotplayer', 'lms_eight']);
+})->with(['ims', 'skyroom', 'spotplayer']);
 
 it('completes immediately when no provider granted external access', function (): void {
     $enrollment = revocationEnrollment([]);

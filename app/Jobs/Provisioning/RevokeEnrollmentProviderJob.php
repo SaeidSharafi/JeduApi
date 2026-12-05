@@ -63,7 +63,7 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
         }
 
         try {
-            $revocations->succeed($attempt, $adapter->revoke($attempt->enrollment));
+            $revocations->succeed($attempt, $adapter->revoke($attempt->enrollment, $attempt->correlation_id));
 
             // Revocation removes the user's Moodle access, so the cached quiz list
             // must drop rather than wait out its fresh window.

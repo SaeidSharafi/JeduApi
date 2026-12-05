@@ -62,8 +62,8 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
                 ? null
                 : $this->recordResolvedIdentity($identities, $provider, $attempt->enrollment);
             $reference = $reconciling
-                ? $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window)
-                : $provider->provision($attempt->enrollment, $window, $identity);
+                ? $provider->reconcileAccess($attempt->enrollment, $attempt->failure_metadata, $window, $attempt->correlation_id)
+                : $provider->provision($attempt->enrollment, $window, $identity, $attempt->correlation_id);
             $grantsAccess = ! $reconciling
                 || data_get($attempt->failure_metadata, 'requested_status') === EnrollmentStatusEnum::ACTIVE->value;
             $attempts->succeed($attempt, $reference, $grantsAccess && $provider->capabilities()->window ? $window : null);

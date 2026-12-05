@@ -9,6 +9,7 @@ use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ProvisioningReference;
 use App\Data\Provisioning\ProviderIdentityData;
 use App\Data\Provisioning\References\LmsEightProvisioningReference;
+use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
@@ -18,21 +19,17 @@ use App\Models\User;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\DerivedProviderIdentity;
 use App\Services\Provisioning\ProviderCapabilities;
+use Illuminate\Support\Carbon;
 use InvalidArgumentException;
 
 /**
  * LMS Eight provisioning adapter.
  *
- * The provider has not published its API, so this adapter is registered but not
- * able to provision: while the integration is disabled or unconfigured the plan
- * keeps the provider out of dispatch, and an attempt only reaches this adapter
- * when somebody enabled the provider without the integration being connected.
- * In that case the attempt fails as unrecoverable with an explicit message, and
- * the deferred enrollments are re-provisioned after the API lands.
- *
- * Only the access window is declared as supported: the companion spec wires the
- * enrollment call and can then declare revocation, reconciliation and
- * idempotency from the published API's real behaviour.
+ * The provider identifies a learner by username and names no numeric learner
+ * id, so the shop's derived learner key is the identity and the typed reference
+ * stores it beside the course id. A grant is idempotent and an update keeps the
+ * learner's progress, which is what lets reconciliation re-grant and revocation
+ * leave progress intact.
  */
 final readonly class LmsEightProvisioningProvider implements ProvisioningProvider
 {
@@ -52,9 +49,9 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
     {
         return new ProviderCapabilities(
             window: true,
-            revocation: false,
-            reconciliation: false,
-            idempotentGrant: false,
+            revocation: true,
+            reconciliation: true,
+            idempotentGrant: true,
         );
     }
 
@@ -75,8 +72,8 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         }
 
         return new ProviderIdentityData(
-            key: DerivedProviderIdentity::fromLearnerKey($enrollment->customer, null, 'lms_eight')->key,
-            externalId: (string) $reference->lms_user_id,
+            key: $reference->lms_username,
+            externalId: null,
             source: ProviderKeySourceEnum::DERIVED,
         );
     }
@@ -85,27 +82,166 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         Enrollment $enrollment,
         AccessWindow $window,
         ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
     ): ProvisioningReference {
         if (! $this->lmsEight->isEnabled()) {
             throw new UnrecoverableProvisioningException('LMS Eight provider is disabled.');
         }
 
         $this->lmsEight->assertConfigured();
+        $courseId = $this->courseId($enrollment);
+        $username = $this->username($enrollment, $identity);
+        $request  = $requestId ?? $this->requestId($enrollment, 'provision');
+        $customer = $enrollment->customer;
 
-        // @todo wire the enrollment call once the provider publishes its API.
-        throw new UnrecoverableProvisioningException(__('messages.provisioning.lms_eight_adapter_pending'));
+        // Never pass email or phone: the provider links an existing platform
+        // account when either matches.
+        $this->lmsEight->createOrSyncUser(
+            $username,
+            (string) $customer?->first_name,
+            (string) $customer?->last_name,
+            'user-create:'.$enrollment->customer_id.':v1',
+            $request,
+        );
+        $this->lmsEight->grantCourseAccess($username, (string) $courseId, $window, $request);
+
+        return new LmsEightProvisioningReference(
+            lms_username: $username,
+            lms_course_id: $courseId,
+            course_url: $this->resolveCourseUrl($username, $courseId, $request),
+            provisioned_at: Carbon::now()->toISOString(),
+        );
     }
 
     /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
     {
+        $this->assertUsable();
+        $requested = $context['requested_status'] ?? null;
+        $reference = $this->storedReference($enrollment);
+        $request   = $requestId ?? $this->requestId($enrollment, 'provision');
+
+        if ($requested === EnrollmentStatusEnum::ACTIVE->value) {
+            $this->lmsEight->grantCourseAccess(
+                $reference->lms_username,
+                (string) $reference->lms_course_id,
+                $window,
+                $request,
+            );
+
+            return new LmsEightProvisioningReference(
+                lms_username: $reference->lms_username,
+                lms_course_id: $reference->lms_course_id,
+                course_url: $reference->course_url,
+                provisioned_at: $reference->provisioned_at,
+            );
+        }
+
+        if (in_array($requested, [
+            EnrollmentStatusEnum::SUSPENDED->value,
+            EnrollmentStatusEnum::EXPIRED->value,
+            EnrollmentStatusEnum::CANCELLED->value,
+        ], true)
+        ) {
+            $this->lmsEight->revokeCourseAccess(
+                $reference->lms_username,
+                (string) $reference->lms_course_id,
+                $request,
+            );
+
+            return $reference;
+        }
+
         throw new UnrecoverableProvisioningException(
             __('messages.provisioning.reconciliation_not_supported')
         );
     }
 
-    public function revoke(Enrollment $enrollment): array
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
     {
-        throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
+        $this->assertUsable();
+        $reference = $this->storedReference($enrollment);
+        $request   = $requestId ?? $this->requestId($enrollment, 'revoke');
+
+        $this->lmsEight->revokeCourseAccess(
+            $reference->lms_username,
+            (string) $reference->lms_course_id,
+            $request,
+        );
+
+        return [
+            'lms_username'  => $reference->lms_username,
+            'lms_course_id' => $reference->lms_course_id,
+            'revoked_at'    => Carbon::now()->toISOString(),
+        ];
+    }
+
+    private function assertUsable(): void
+    {
+        if (! $this->lmsEight->isEnabled()) {
+            throw new UnrecoverableProvisioningException('LMS Eight provider is disabled.');
+        }
+
+        $this->lmsEight->assertConfigured();
+    }
+
+    private function courseId(Enrollment $enrollment): int
+    {
+        $courseId = data_get($enrollment->productDeliveryOption?->details_json, 'lms_course_id');
+        if (! is_numeric($courseId) || (int) $courseId < 1) {
+            throw new UnrecoverableProvisioningException(
+                __('messages.provisioning.lms_eight_course_id_missing')
+            );
+        }
+
+        return (int) $courseId;
+    }
+
+    private function username(Enrollment $enrollment, ?ProviderIdentityData $identity): string
+    {
+        $username = $identity?->key;
+
+        if ($username === null || $username === '') {
+            $username = $this->resolveIdentity($enrollment->customer)->key;
+        }
+
+        if ($username === null || $username === '') {
+            throw new UnrecoverableProvisioningException(__('messages.provisioning.learner_key_missing'));
+        }
+
+        return $username;
+    }
+
+    private function resolveCourseUrl(string $username, int $courseId, string $requestId): ?string
+    {
+        foreach ($this->lmsEight->listActiveCourses($username, $requestId) as $course) {
+            if ((string) ($course['id'] ?? '') !== (string) $courseId) {
+                continue;
+            }
+
+            $url = $course['url'] ?? null;
+
+            return is_string($url) && $url !== '' ? $url : null;
+        }
+
+        return null;
+    }
+
+    private function storedReference(Enrollment $enrollment): LmsEightProvisioningReference
+    {
+        $references = data_get($enrollment->provisioning_data, 'providers.lms_eight.data', []);
+
+        try {
+            return LmsEightProvisioningReference::fromArray(is_array($references) ? $references : []);
+        } catch (InvalidArgumentException) {
+            throw new UnrecoverableProvisioningException(
+                __('messages.provisioning.provider_reference_missing', ['provider' => $this->provider()->value])
+            );
+        }
+    }
+
+    private function requestId(Enrollment $enrollment, string $operation): string
+    {
+        return 'enrollment:'.$enrollment->uuid.':'.$operation;
     }
 }

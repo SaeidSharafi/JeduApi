@@ -32,7 +32,7 @@ function enableLmsEightProvider(): void
     Setting::query()->updateOrCreate(
         ['key' => SettingKeyEnum::LMS_EIGHT->value],
         [
-            'value' => ['enabled' => true, 'base_url' => 'https://lmseight.test', 'api_key' => 'test-key', 'timeout' => 15],
+            'value' => ['enabled' => true, 'base_url' => 'https://lmseight.test', 'api_key' => 'test-key', 'origin' => 'https://api.eight.ir', 'timeout' => 15],
             'type'  => 'json',
             'group' => 'integrations',
         ],

@@ -51,10 +51,14 @@ interface ProvisioningProvider
      */
     public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ?ProviderIdentityData;
 
+    /**
+     * @param  string|null  $requestId  The attempt correlation id, when the caller has one.
+     */
     public function provision(
         Enrollment $enrollment,
         AccessWindow $window,
         ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
     ): ProvisioningReference;
 
     /**
@@ -64,7 +68,7 @@ interface ProvisioningProvider
      *
      * @param  array<string, mixed>  $context
      */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference;
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference;
 
     /**
      * Remove every external provider access granted for the Enrollment.
@@ -72,7 +76,8 @@ interface ProvisioningProvider
      * Adapters that declare `revocation: false` throw instead; shared code asks
      * `capabilities()` rather than detecting the adapter by type.
      *
+     * @param  string|null  $requestId  The attempt correlation id, when the caller has one.
      * @return array<string, mixed>
      */
-    public function revoke(Enrollment $enrollment): array;
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array;
 }

@@ -86,6 +86,7 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         Enrollment $enrollment,
         AccessWindow $window,
         ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
     ): ProvisioningReference {
         if (! $this->ims->isEnabled()) {
             throw new UnrecoverableProvisioningException('IMS provider is disabled.');
@@ -132,14 +133,14 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
     }
 
     /** @param  array<string, mixed>  $context */
-    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window): ProvisioningReference
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
     {
         throw new UnrecoverableProvisioningException(
             __('messages.provisioning.reconciliation_not_supported')
         );
     }
 
-    public function revoke(Enrollment $enrollment): array
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
     {
         throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
     }

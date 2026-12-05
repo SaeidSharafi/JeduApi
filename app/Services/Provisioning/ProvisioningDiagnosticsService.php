@@ -19,8 +19,9 @@ final class ProvisioningDiagnosticsService
 {
     /** Public fields for staff diagnostics, not the schema persisted by the provider. */
     private const array DIAGNOSTIC_REFERENCES = [
-        'moodle_user_id', 'moodle_course_id', 'ims_student_id', 'ims_enrollment_id', 'course_code',
+        'moodle_user_id', 'moodle_course_id', 'moodle_username', 'ims_student_id', 'ims_enrollment_id', 'course_code',
         'spot_id', 'login_path', 'nili_room_id', 'room_id', 'skyroom_user_id',
+        'lms_username', 'lms_course_id', 'course_url', 'provisioned_at',
     ];
 
     public function diagnostics(Enrollment $enrollment, bool $advanced = false): AdvancedProvisioningDiagnosticsData|ProvisioningDiagnosticsData
