@@ -64,6 +64,7 @@ function providerAgreementValues(ProvisioningProviderSettingsEnum $provider, str
         ProvisioningProviderSettingsEnum::LMS_EIGHT => [
             'base_url' => 'https://lmseight.test',
             'api_key'  => 'lms-eight-key',
+            'origin'   => 'https://api.eight.ir',
         ],
     };
 

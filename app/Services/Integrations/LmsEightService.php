@@ -30,6 +30,8 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     protected function validateConfig(): bool
     {
         // Deliberately does NOT throw — just returns false. assertConfigured() throws.
-        return ! empty($this->config['base_url']) && ! empty($this->config['api_key']);
+        return ! empty($this->config['base_url'])
+            && ! empty($this->config['api_key'])
+            && ! empty($this->config['origin']);
     }
 }

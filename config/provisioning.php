@@ -42,6 +42,7 @@ return [
             'enabled'  => (bool) env('LMS_EIGHT_ENABLED', false),
             'base_url' => env('LMS_EIGHT_BASE_URL'),
             'api_key'  => env('LMS_EIGHT_API_KEY'),
+            'origin'   => env('LMS_EIGHT_ORIGIN', 'https://api.eight.ir'),
             'timeout'  => (int) env('LMS_EIGHT_TIMEOUT', 15),
         ],
 

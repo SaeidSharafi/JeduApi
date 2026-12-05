@@ -8,9 +8,8 @@ namespace App\Data\Admin\Settings\Provisioning;
  * The flat LMS Eight provider settings the panel edits.
  *
  * Required fields follow the adapter's own readiness check: an enabled LMS
- * Eight provider needs both a base URL and an API key. The provider has not
- * published its API yet, so the panel can stage credentials but the enrollment
- * adapter stays unimplemented until that contract arrives.
+ * Eight provider needs a base URL, an API key and the request Origin the
+ * provider uses to authorize the shop's source.
  */
 final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
 {
@@ -18,6 +17,7 @@ final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
         public bool $enabled,
         public ?string $base_url = null,
         public ?string $api_key = null,
+        public ?string $origin = null,
         public ?int $timeout = null,
     ) {}
 
@@ -51,6 +51,12 @@ final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
                     'required'  => true,
                     'sensitive' => true,
                 ],
+                [
+                    'key'      => 'origin',
+                    'type'     => 'url',
+                    'label'    => __('provisioning.fields.origin'),
+                    'required' => true,
+                ],
             ],
         ];
     }
@@ -64,6 +70,7 @@ final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
             'enabled'  => self::enabledRule(),
             'base_url' => ['nullable', 'url'],
             'api_key'  => ['nullable', 'string'],
+            'origin'   => ['nullable', 'url'],
             'timeout'  => ['nullable', 'integer', 'min:1'],
         ];
     }
