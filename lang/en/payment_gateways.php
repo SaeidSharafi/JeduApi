@@ -60,9 +60,8 @@ return [
         'webhook_secret' => 'Callback signing secret',
         'gateway'        => 'Gateway override (blank uses the center default)',
         'errors'         => [
-            'creation_failed'     => 'ACECR payment creation failed (HTTP :status):detail',
-            'post_payment_review' => 'ACECR returned the post-payment status :status; the payment needs manual review',
-            'invalid_callback'    => 'Invalid callback data from ACECR gateway',
+            'creation_failed'  => 'ACECR payment creation failed (HTTP :status):detail',
+            'invalid_callback' => 'Invalid callback data from ACECR gateway',
         ],
     ],
 

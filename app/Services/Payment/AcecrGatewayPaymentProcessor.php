@@ -17,6 +17,7 @@ use App\Services\SettingsService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -138,13 +139,20 @@ final readonly class AcecrGatewayPaymentProcessor implements PaymentProcessorCon
 
         // These describe a capture that was returned afterwards: completing the
         // payment would grant access, failing it would hide that money moved.
+        // The caller runs inside DB::transaction(), so throwing would roll this
+        // record back; leave the attempt INITIATED and flag it for review instead.
         if (! $paid && in_array($status, self::POST_PAYMENT_STATUSES, true)) {
             $transaction->update([
                 'gateway_response' => ['paymentId' => $paymentId, 'status' => $status, 'referenceId' => $response->json('referenceId')],
                 'error_code'       => $status,
             ]);
 
-            throw new RuntimeException(__('payment_gateways.acecr.errors.post_payment_review', ['status' => $status]));
+            Log::warning('ACECR returned a post-payment status; the payment needs manual review', [
+                'payment_uuid' => $payment->uuid,
+                'status'       => $status,
+            ]);
+
+            return $payment;
         }
 
         if (! $paid && ! in_array($status, ['failed', 'canceled', 'expired', 'imported'], true)) {
