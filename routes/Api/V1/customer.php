@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\Shop\Student\QuizController;
 use App\Http\Controllers\Api\Shop\Student\RetryPaymentController;
 use App\Http\Controllers\Api\Shop\Student\SeminarController as StudentSeminarController;
 use App\Http\Controllers\Api\Shop\Student\ShowPaymentController;
+use App\Http\Controllers\Api\Shop\Student\StudentCourseLmsEightSsoController;
 use App\Http\Controllers\Api\Shop\Student\StudentCourseMoodleSsoController;
 use App\Http\Controllers\Api\Shop\Student\StudentQuizMoodleSsoController;
 use App\Http\Controllers\Api\Shop\Student\SubmitReviewController;
@@ -63,6 +64,9 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
 
                 Route::post('/{enrollment:uuid}/moodle/sso', StudentCourseMoodleSsoController::class)
                     ->name('moodle.sso');
+
+                Route::post('/{enrollment:uuid}/lms-eight/sso', StudentCourseLmsEightSsoController::class)
+                    ->name('lms-eight.sso');
             });
 
             // Enrolled Seminars
