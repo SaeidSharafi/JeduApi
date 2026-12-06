@@ -10,6 +10,7 @@ use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
 use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Support\Facades\DB;
 
 final class UniqueCivilIdRule implements DataAwareRule, ValidationRule
 {
@@ -67,14 +68,22 @@ final class UniqueCivilIdRule implements DataAwareRule, ValidationRule
             $userId = (int) $routeUser;
         }
 
-        if (
-            User::query()
-                ->whereNotNull('civil_id')
-                ->whereRaw('jedu_canonical_civil_id(civil_id) = ?', [CanonicalCivilId::normalize($value)])
-                ->where('civil_id_type', $idTypeEnum->value)
-                ->when($userId, fn ($query) => $query->whereNot('id', $userId))
-                ->exists()
-        ) {
+        $query = User::query()
+            ->whereNotNull('civil_id')
+            ->where('civil_id_type', $idTypeEnum->value)
+            ->when($userId, fn ($query) => $query->whereNot('id', $userId));
+
+        // PostgreSQL has the jedu_canonical_civil_id expression index. Other
+        // supported drivers have no such function, so fall back to comparing
+        // the normalized values in PHP rather than emitting a failing SQL call.
+        $normalized = CanonicalCivilId::normalize($value);
+        $duplicate  = DB::getDriverName() === 'pgsql'
+            ? (clone $query)->whereRaw('jedu_canonical_civil_id(civil_id) = ?', [$normalized])->exists()
+            : $query->pluck('civil_id')->contains(
+                static fn (string $existing): bool => CanonicalCivilId::normalize($existing) === $normalized
+            );
+
+        if ($duplicate) {
             $fail(__('validation.unique', ['attribute' => __('validation.attributes.civil_id')]));
         }
 

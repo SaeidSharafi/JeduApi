@@ -30,8 +30,8 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
 - Indexes:
   - PK(id)
-  - UNIQUE(uuid), UNIQUE(phone), UNIQUE(email), UNIQUE(civil_id_type, civil_id)
-  - `users_canonical_civil_id_unique`: partial unique index on `(civil_id_type, jedu_canonical_civil_id(civil_id))` when both fields are present. Canonicalization folds Persian/Arabic digits, removes ASCII dashes, trims whitespace and lowercases ASCII letters; it preserves leading zeros and does not rewrite stored IDs. Migration refuses existing collisions rather than merging identities.
+  - UNIQUE(uuid), UNIQUE(phone), UNIQUE(email)
+  - `users_canonical_civil_id_unique` (PostgreSQL only): partial unique index on `(civil_id_type, jedu_canonical_civil_id(civil_id))` when both fields are present. Canonicalization folds Persian/Arabic digits, removes ASCII dashes, trims whitespace and lowercases ASCII letters; it preserves leading zeros and does not rewrite stored IDs. The migration refuses existing collisions rather than merging identities and is a no-op on MySQL/SQLite. On PostgreSQL the old raw `UNIQUE(civil_id_type, civil_id)` constraint was dropped because it is subsumed by this index; on other drivers that constraint is the only database uniqueness guard and is kept, with `UniqueCivilIdRule` doing the canonical comparison in PHP. `INDEX(civil_id)` serves raw lookups on every driver.
   - INDEX(uuid)
   - INDEX(last_name, first_name), INDEX(civil_id), INDEX(date_of_birth)
 

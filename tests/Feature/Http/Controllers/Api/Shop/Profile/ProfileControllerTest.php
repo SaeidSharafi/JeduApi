@@ -158,6 +158,26 @@ it('update all fields on newly created profile', function (): void {
 
 });
 
+it('stores a passport number in uppercase canonical form', function (): void {
+    $user = App\Models\User::create([
+        'phone' => '09123456789',
+    ]);
+
+    $this->customer($user)
+        ->putJson(route('api.v1.shop.profile.update'), [
+            'first_name'    => 'John',
+            'last_name'     => 'Doe',
+            'civil_id'      => ' ab12cd34 ',
+            'civil_id_type' => App\Enums\User\CivilIdTypeEnum::PASSPORT->value,
+            'date_of_birth' => '1402-01-01',
+            'father_name'   => 'Father Name',
+            'gender'        => App\Enums\User\GenderEnum::MALE->value,
+        ])
+        ->assertOk();
+
+    expect($user->fresh()->civil_id)->toBe('AB12CD34');
+});
+
 it('updates the profile when email and phone2 are omitted', function (): void {
     config()->set('services.email.fake_email_domain', 'jedu.test');
 

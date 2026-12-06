@@ -84,6 +84,21 @@ it('faill the validtion for invalid civil id', function ($type, $national_code):
     [App\Enums\User\CivilIdTypeEnum::IMMIGRANT_CODE->value, 'XXXXXXXX'],
     [App\Enums\User\CivilIdTypeEnum::IMMIGRANT_CODE->value, '12345678910113'],
 ]);
+it('rejects a passport followed by a trailing newline', function (): void {
+    $rule      = new App\Rules\CivilIdRule();
+    $validator = Validator::make(
+        [
+            'civil_id_type' => App\Enums\User\CivilIdTypeEnum::PASSPORT->value,
+            'civil_id'      => "AB123456\n",
+        ],
+        [
+            'civil_id' => [$rule],
+        ]
+    );
+
+    expect($validator->fails())->toBeTrue();
+});
+
 it('passes the validtion for valid national_code', function (): void {
     $rule      = new App\Rules\CivilIdRule();
     $validator = Validator::make(

@@ -16,6 +16,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
   - `hasMany(ProviderIdentity::class)` - providerIdentities (one row per provider; see [ProviderIdentity](#provideridentity-appmodelsprovideridentityphp))
 - **Helper Methods:** `hasSetPassword(): bool`, `profileCompleted(): bool` (requires non-null first name, last name, email, civil ID, civil ID type, date of birth and father's name; no persisted completion flag), `routeNotificationForSms($notification): string` (returns phone)
 - **Casts:** `civil_id_type` cast to `CivilIdTypeEnum`
+- **Civil ID storage:** the `civil_id` setter trims surrounding whitespace and uppercases ASCII letters; passport numbers are case-insensitive, so storage is canonical regardless of the submitted casing. On PostgreSQL, uniqueness is enforced on `(civil_id_type, jedu_canonical_civil_id(civil_id))` (see `DIGEST_SCHEMA.md`), which also folds digits, dashes and whitespace; on MySQL/SQLite the application rule performs the same comparison and the raw unique constraint remains.
 - **Guard:** `user` (Sanctum authentication)
 
 ### Staff (`app/Models/Staff.php`)

@@ -190,6 +190,21 @@ final class User extends Authenticatable implements MustVerifyEmail
         );
     }
 
+    /**
+     * Civil IDs are stored in a stable presentation form: surrounding
+     * whitespace is dropped and ASCII letters are uppercased. Passport
+     * numbers are case-insensitive by rule, so storing the submitted case
+     * would otherwise make the same document look like two values.
+     *
+     * @return Attribute<never, ?string>
+     */
+    protected function civilId(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value): ?string => $value === null ? null : mb_strtoupper(mb_trim($value)),
+        );
+    }
+
     /** @return Attribute<string, never> */
     protected function fullName(): Attribute
     {

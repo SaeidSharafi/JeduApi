@@ -9,6 +9,14 @@ return new class extends Migration
 {
     public function up(): void
     {
+        // The expression index and canonicalization function are
+        // PostgreSQL-only. On other drivers the application-level
+        // UniqueCivilIdRule still canonicalizes, but there is no database
+        // uniqueness guard; keep the migration a no-op instead of failing.
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         // Match CanonicalCivilId for valid identifier characters. Keep the
         // original user input and provider identity records untouched.
         DB::statement(<<<'SQL'
@@ -42,6 +50,10 @@ return new class extends Migration
 
     public function down(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         DB::statement('DROP INDEX users_canonical_civil_id_unique');
         DB::statement('DROP FUNCTION jedu_canonical_civil_id(text)');
     }
