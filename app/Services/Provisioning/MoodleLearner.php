@@ -14,7 +14,7 @@ final readonly class MoodleLearner
     public function __construct(private MoodleClientContract $moodle) {}
 
     /** @return array{0: int, 1: string} */
-    public function resolveForGrant(User $user, ?ProviderIdentityData $recorded): array
+    public function resolveForGrant(User $user, ?ProviderIdentityData $recorded, bool $allowCreate = true): array
     {
         $expectedUsername = LearnerKey::for($user);
         if ($recorded?->key !== null && $recorded->key !== $expectedUsername) {
@@ -37,6 +37,10 @@ final readonly class MoodleLearner
             }
         }
 
+        if (! $allowCreate) {
+            throw new UnrecoverableProvisioningException(__('messages.provisioning.reconciliation_not_supported'));
+        }
+
         // Only an explicit empty ID lookup can lead to re-establishing a recorded learner.
         return $this->moodle->findOrCreateUser($user);
     }
@@ -44,7 +48,8 @@ final readonly class MoodleLearner
     private function failForDrift(): never
     {
         throw new UnrecoverableProvisioningException(
-            __('messages.provisioning.provider_identity_drift', ['provider' => 'moodle'])
+            __('messages.provisioning.provider_identity_drift', ['provider' => 'moodle']),
+            metaData: ['identity_drift' => true],
         );
     }
 }

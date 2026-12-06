@@ -7,14 +7,15 @@ namespace App\Services\Provisioning;
 use App\Contracts\Provisioning\ProvisioningProvider;
 use App\Contracts\Provisioning\ReportsGrantedAccess;
 use App\Enums\AccessDriftDirectionEnum;
-use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProvisioningOutcomeStatusEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Enrollment\EnrollmentAccessState;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use InvalidArgumentException;
 use Throwable;
 
@@ -53,6 +54,7 @@ final readonly class AccessReconciliationReport
         private AccessWindowResolver $windows,
         private ProvisioningProviderRegistry $providers,
         private ProvisioningAttemptService $attempts,
+        private EnrollmentAccessState $accessState,
     ) {}
 
     public function run(
@@ -60,18 +62,23 @@ final readonly class AccessReconciliationReport
         bool $repair = false,
         int $limit = 500,
     ): AccessReconciliationResult {
-        $this->assertProviderSupportsWindows($provider);
+        $adapters = $this->windowAdapters($provider);
+        $limit    = max(1, $limit);
 
-        $limit = max(1, $limit);
-
-        // Read one extra row so reaching the cap is reported instead of
-        // silently dropping the rest of the candidate set.
+        // Account for the selected provider before applying the report cap.
+        // Missing/malformed references on these successful outcomes are unknown,
+        // not silently skipped as if they were healthy.
         $rows = Enrollment::query()
             ->whereIn('enrollment_status', [
                 EnrollmentStatusEnum::ACTIVE->value,
                 EnrollmentStatusEnum::SUSPENDED->value,
                 EnrollmentStatusEnum::EXPIRED->value,
             ])
+            ->where(function (Builder $query) use ($adapters): void {
+                foreach (array_keys($adapters) as $key) {
+                    $query->orWhere("provisioning_data->providers->{$key}->status", ProvisioningOutcomeStatusEnum::SUCCESS->value);
+                }
+            })
             ->with(['productDeliveryOption', 'customer'])
             ->orderBy('id')
             ->limit($limit + 1)
@@ -83,8 +90,11 @@ final readonly class AccessReconciliationReport
         $entries = [];
 
         foreach ($enrollments as $enrollment) {
-            foreach ($this->candidates($enrollment, $provider) as [$providerEnum, $adapter, $outcome]) {
-                $entries[] = $this->compare($enrollment, $providerEnum, $adapter, $outcome, $repair);
+            foreach ($adapters as $key => $adapter) {
+                $outcome = data_get($enrollment->provisioning_data, "providers.{$key}");
+                if (is_array($outcome) && ($outcome['status'] ?? null) === ProvisioningOutcomeStatusEnum::SUCCESS->value) {
+                    $entries[] = $this->compare($enrollment, ProvisioningProviderEnum::from($key), $adapter, $outcome, $repair);
+                }
             }
         }
 
@@ -95,58 +105,6 @@ final readonly class AccessReconciliationReport
             repair: $repair,
             truncated: $truncated,
         );
-    }
-
-    /**
-     * @return list<array{0: ProvisioningProviderEnum, 1: ProvisioningProvider, 2: array<string, mixed>}>
-     */
-    private function candidates(Enrollment $enrollment, ?ProvisioningProviderEnum $only): array
-    {
-        $outcomes = data_get($enrollment->provisioning_data, 'providers', []);
-        if (! is_array($outcomes)) {
-            return [];
-        }
-
-        $candidates = [];
-
-        foreach ($outcomes as $key => $outcome) {
-            if (! is_string($key) || ! is_array($outcome)) {
-                continue;
-            }
-
-            $providerEnum = ProvisioningProviderEnum::tryFrom($key);
-            if ($providerEnum === null || ($only !== null && $providerEnum !== $only)) {
-                continue;
-            }
-
-            try {
-                $adapter = $this->providers->resolve($providerEnum);
-            } catch (InvalidArgumentException) {
-                continue;
-            }
-
-            if (! $adapter->capabilities()->window) {
-                continue;
-            }
-
-            if (($outcome['status'] ?? null) !== ProvisioningOutcomeStatusEnum::SUCCESS->value) {
-                continue;
-            }
-
-            $reference = $outcome['data'] ?? null;
-            if (! is_array($reference) || $reference === []) {
-                continue;
-            }
-
-            $candidates[] = [$providerEnum, $adapter, $outcome];
-        }
-
-        usort(
-            $candidates,
-            static fn (array $left, array $right): int => $left[0]->value <=> $right[0]->value,
-        );
-
-        return $candidates;
     }
 
     /** @param array<string, mixed> $outcome */
@@ -171,6 +129,18 @@ final readonly class AccessReconciliationReport
             );
         }
 
+        if (! is_array($outcome['data'] ?? null) || $outcome['data'] === []) {
+            return $this->entry(
+                $enrollment,
+                $provider,
+                intended: $intended,
+                granted: null,
+                snapshot: ProviderGrantSnapshot::unreachable(),
+                unknown: true,
+                note: 'grant_reference_missing',
+            );
+        }
+
         $snapshot = $adapter instanceof ReportsGrantedAccess
             ? $adapter->inspectGrant($enrollment)
             : ProviderGrantSnapshot::unreachable();
@@ -187,25 +157,33 @@ final readonly class AccessReconciliationReport
         $unknown   = false;
         $note      = null;
 
+        $decision           = $this->accessState->decision($enrollment);
+        $revocationRecorded = $enrollment->revocation_status                                              !== null
+            || data_get($enrollment->provisioning_data, "revocation.providers.{$provider->value}.status") !== null;
+        $intendsAccess   = $decision->enterable && ! $revocationRecorded;
+        $windowDirection = $granted === null ? null : $this->windowDirection($granted, $intended);
+
         if (! $snapshot->reachable || $snapshot->allowsAccess === null) {
             $unknown = true;
             $note    = $snapshot->reachable ? 'provider_access_unknown' : 'provider_unreachable';
-        } elseif (! $this->intendedAllowsAccessNow($enrollment, $intended)) {
-            // Intent is "no access now" — the window ended, or the enrollment is
-            // suspended. A provider that still lists the learner is the
-            // security-relevant drift, whatever the local revocation says.
+        } elseif (! $intendsAccess) {
             if ($snapshot->allowsAccess) {
                 $direction = AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY;
+                $note      = match (true) {
+                    $revocationRecorded                                   => 'provider_access_present_despite_revocation',
+                    $decision->status === EnrollmentStatusEnum::SUSPENDED => 'provider_access_present_while_suspended',
+                    $intended->start  === null                            => 'provider_access_present_without_start',
+                    $intended->start->isFuture()                          => 'provider_access_present_before_start',
+                    default                                               => null,
+                };
             } else {
                 $note = 'provider_access_absent_as_expected';
             }
         } elseif (! $snapshot->allowsAccess) {
-            if ($this->revocationExplainsAbsence($enrollment, $provider)) {
-                // A refund/suspension revocation explains the absence; it is not drift.
-                $note = 'revocation_recorded';
-            } else {
-                $direction = AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER;
-            }
+            // A missing membership is a discrepancy, but it does not by itself
+            // prove a window mismatch or authorize creating a grant.
+            $direction = AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER;
+            $note      = 'provider_membership_missing';
         } elseif ($grantedInvalid) {
             $unknown = true;
             $note    = 'granted_window_invalid';
@@ -213,20 +191,29 @@ final readonly class AccessReconciliationReport
             $unknown = true;
             $note    = 'granted_window_missing';
         } else {
-            $direction = $this->windowDirection($granted, $intended);
+            $direction = $windowDirection;
         }
 
-        $repairable = $this->isRepairable($enrollment, $adapter, $direction);
-        $repaired   = false;
+        $repairable = $intendsAccess && $snapshot->allowsAccess === true
+                                     && $this->isRepairable($adapter, $windowDirection);
+        $repaired = false;
 
         if ($repair && $repairable) {
             try {
-                $this->attempts->recordAccessReconciliation($enrollment, [
-                    'reason' => 'Access reconciliation report repaired window drift',
-                    'status' => EnrollmentStatusEnum::ACTIVE->value,
-                ]);
-                $repaired = true;
-            } catch (Throwable) {
+                $repaired = $this->attempts->recordAccessReconciliation($enrollment, [
+                    'reason'          => 'Access reconciliation report queued window-drift repair',
+                    'status'          => EnrollmentStatusEnum::ACTIVE->value,
+                    'expected_window' => [
+                        'start' => $intended->start?->toISOString(),
+                        'end'   => $intended->end?->toISOString(),
+                    ],
+                    'inspected_grant' => $outcome,
+                ], repairProvider: $provider);
+                if (! $repaired) {
+                    $note = 'repair_skipped_stale_or_busy';
+                }
+            } catch (Throwable $exception) {
+                report($exception);
                 $note = 'repair_failed';
             }
         }
@@ -243,28 +230,6 @@ final readonly class AccessReconciliationReport
             $repaired,
             $note,
         );
-    }
-
-    /**
-     * Whether the shop intends the learner to have access right now.
-     *
-     * A stored expired row whose window was extended in the future derives back
-     * to active, so enterability is decided from the window plus the states
-     * that are not time-based (suspended/cancelled/awaiting payment).
-     */
-    private function intendedAllowsAccessNow(Enrollment $enrollment, AccessWindow $intended): bool
-    {
-        if (in_array($enrollment->enrollment_status, [
-            EnrollmentStatusEnum::AWAITING_PAYMENT,
-            EnrollmentStatusEnum::SUSPENDED,
-            EnrollmentStatusEnum::CANCELLED,
-        ], true)) {
-            return false;
-        }
-
-        return $intended->start !== null
-            && ! $intended->start->isFuture()
-            && ($intended->end === null || ! $intended->end->isPast());
     }
 
     /**
@@ -306,41 +271,8 @@ final readonly class AccessReconciliationReport
                                  && $intended->getTimestamp() - $granted->getTimestamp() > self::DRIFT_THRESHOLD_SECONDS;
     }
 
-    /**
-     * A refund or suspension revocation explains why the provider no longer
-     * lists the learner, so an absence in that state is not drift.
-     */
-    private function revocationExplainsAbsence(
-        Enrollment $enrollment,
-        ProvisioningProviderEnum $provider,
-    ): bool {
-        $providerStatus = data_get(
-            $enrollment->provisioning_data,
-            "revocation.providers.{$provider->value}.status",
-        );
-
-        if (in_array($providerStatus, [
-            EnrollmentRevocationStatusEnum::REVOKED->value,
-            EnrollmentRevocationStatusEnum::PENDING->value,
-        ], true)) {
-            return true;
-        }
-
-        return in_array($enrollment->revocation_status, [
-            EnrollmentRevocationStatusEnum::REVOKED,
-            EnrollmentRevocationStatusEnum::PENDING,
-        ], true);
-    }
-
-    private function isRepairable(
-        Enrollment $enrollment,
-        ProvisioningProvider $adapter,
-        ?AccessDriftDirectionEnum $direction,
-    ): bool {
-        if ($direction === null || $enrollment->enrollment_status === EnrollmentStatusEnum::SUSPENDED) {
-            return false;
-        }
-
+    private function isRepairable(ProvisioningProvider $adapter, ?AccessDriftDirectionEnum $direction): bool
+    {
         if (! in_array($direction, [
             AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER,
             AccessDriftDirectionEnum::UNLIMITED_MISMATCH,
@@ -355,21 +287,32 @@ final readonly class AccessReconciliationReport
             && $capabilities->reconciliation;
     }
 
-    private function assertProviderSupportsWindows(?ProvisioningProviderEnum $provider): void
+    /** @return array<string, ProvisioningProvider> */
+    private function windowAdapters(?ProvisioningProviderEnum $only): array
     {
-        if ($provider === null) {
-            return;
+        $adapters = [];
+
+        foreach ($only === null ? ProvisioningProviderEnum::cases() : [$only] as $provider) {
+            try {
+                $adapter = $this->providers->resolve($provider);
+            } catch (InvalidArgumentException $exception) {
+                if ($only !== null) {
+                    throw new InvalidArgumentException("Provider [{$provider->value}] has no provisioning adapter.", previous: $exception);
+                }
+
+                continue;
+            }
+
+            if ($adapter->capabilities()->window) {
+                $adapters[$provider->value] = $adapter;
+            } elseif ($only !== null) {
+                throw new InvalidArgumentException("Provider [{$provider->value}] does not declare window support.");
+            }
         }
 
-        try {
-            $adapter = $this->providers->resolve($provider);
-        } catch (InvalidArgumentException) {
-            throw new InvalidArgumentException("Provider [{$provider->value}] has no provisioning adapter.");
-        }
+        ksort($adapters);
 
-        if (! $adapter->capabilities()->window) {
-            throw new InvalidArgumentException("Provider [{$provider->value}] does not declare window support.");
-        }
+        return $adapters;
     }
 
     /** @param array<string, mixed> $outcome */

@@ -15,7 +15,7 @@ final readonly class ImsUserProvider implements UserProvisioningProvider
 {
     public function __construct(private ImsClientContract $client) {}
 
-    public function ensureUser(User $user): ProviderIdentityData
+    public function ensureUser(User $user, ?ProviderIdentityData $recorded = null): ProviderIdentityData
     {
         if (! $this->client->isEnabled()) {
             throw new UnrecoverableProvisioningException('Provider is disabled.');

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Enrollment;
 
+use App\Data\Admin\Enrollment\EnrollmentProgressRefreshData;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\ProvisioningProviderEnum;
 use App\Jobs\Provisioning\SyncLmsEightProgressJob;
 use App\Models\Enrollment;
 use Illuminate\Validation\ValidationException;
@@ -17,10 +19,7 @@ use Illuminate\Validation\ValidationException;
  */
 final readonly class RefreshEnrollmentProgressAction
 {
-    /**
-     * @return array{message: string, provider: string}
-     */
-    public function handle(Enrollment $enrollment): array
+    public function handle(Enrollment $enrollment): EnrollmentProgressRefreshData
     {
         if ($enrollment->productDeliveryOption?->delivery_method !== DeliveryMethodEnum::LMS_EIGHT) {
             throw ValidationException::withMessages([
@@ -30,9 +29,9 @@ final readonly class RefreshEnrollmentProgressAction
 
         dispatch(new SyncLmsEightProgressJob($enrollment->id));
 
-        return [
-            'message'  => __('messages.enrollment.progress_refresh_dispatched'),
-            'provider' => 'lms_eight',
-        ];
+        return new EnrollmentProgressRefreshData(
+            message: __('messages.enrollment.progress_refresh_dispatched'),
+            provider: ProvisioningProviderEnum::LMS_EIGHT,
+        );
     }
 }

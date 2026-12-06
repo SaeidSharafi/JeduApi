@@ -13,6 +13,8 @@ use App\Data\Provisioning\References\LmsEightProvisioningReference;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
+use App\Exceptions\Integrations\RecoverableProvisioningException;
+use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\ProviderIdentity;
@@ -168,6 +170,10 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         $request   = $requestId ?? $this->requestId($enrollment, 'provision');
 
         if ($requested === EnrollmentStatusEnum::ACTIVE->value) {
+            if ($this->resolveIdentity($enrollment->customer)->key !== $reference->lms_username) {
+                throw new UnrecoverableProvisioningException(__('messages.provisioning.provider_identity_drift', ['provider' => 'lms_eight']));
+            }
+
             $this->lmsEight->grantCourseAccess(
                 $reference->lms_username,
                 (string) $reference->lms_course_id,
@@ -183,7 +189,7 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
             );
         }
 
-        if (in_array($requested, [
+        if (($context['repair_only'] ?? false) !== true && in_array($requested, [
             EnrollmentStatusEnum::SUSPENDED->value,
             EnrollmentStatusEnum::EXPIRED->value,
             EnrollmentStatusEnum::CANCELLED->value,
@@ -260,7 +266,15 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
 
     private function resolveCourseUrl(string $username, int $courseId, string $requestId): ?string
     {
-        foreach ($this->lmsEight->listActiveCourses($username, $requestId) as $course) {
+        try {
+            $courses = $this->lmsEight->listActiveCourses($username, $requestId);
+        } catch (RecoverableProvisioningException|UnrecoverableProvisioningException|ResourceNotProvisionedException) {
+            // The grant has already been acknowledged. Optional link discovery must not
+            // prevent the job from persisting the identifiers needed for revocation.
+            return null;
+        }
+
+        foreach ($courses as $course) {
             if ((string) ($course['id'] ?? '') !== (string) $courseId) {
                 continue;
             }

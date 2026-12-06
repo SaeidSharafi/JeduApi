@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Jobs\Provisioning;
 
-use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Data\Provisioning\References\LmsEightProvisioningReference;
+use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Helpers\NumberHelper;
 use App\Models\Enrollment;
@@ -66,6 +66,15 @@ final class SyncLmsEightProgressJob implements ShouldQueue
             // The provider's ordinary "no live access" answer while reading
             // modules or progress. Results are unavailable; provisioning is not.
             return;
+        } catch (RecoverableProvisioningException $exception) {
+            $retryAfter = $exception->metaData['retry_after'] ?? null;
+            if (! is_int($retryAfter) || $retryAfter < 1 || $this->attempts() >= $this->tries) {
+                throw $exception;
+            }
+
+            $this->release($retryAfter);
+
+            return;
         }
 
         // An empty body is not progress data; keeping the last good sync is
@@ -85,9 +94,6 @@ final class SyncLmsEightProgressJob implements ShouldQueue
         $enrollment->forceFill([
             'provisioning_data->providers->lms_eight->sync' => $syncData,
         ])->saveQuietly();
-
-        // A synced quiz attempt changes the student's quiz list.
-        app(ForgetStudentQuizCacheAction::class)->handle($enrollment->customer_id);
     }
 
     /**
@@ -109,6 +115,11 @@ final class SyncLmsEightProgressJob implements ShouldQueue
         RateLimiter::clear(self::throttleKey($this->enrollmentId));
     }
 
+    private static function moduleId(mixed $value): ?string
+    {
+        return is_int($value) || (is_string($value) && $value !== '') ? (string) $value : null;
+    }
+
     /**
      * Join the provider's module list onto its per-module progress.
      *
@@ -123,11 +134,12 @@ final class SyncLmsEightProgressJob implements ShouldQueue
     {
         $states = [];
         foreach ((array) ($progress['modules'] ?? []) as $module) {
-            if (! is_array($module) || ! isset($module['id'])) {
+            $id = is_array($module) ? self::moduleId($module['id'] ?? null) : null;
+            if ($id === null) {
                 continue;
             }
 
-            $states[(string) $module['id']] = $module;
+            $states[$id] = $module;
         }
 
         $rows = [];
@@ -137,8 +149,8 @@ final class SyncLmsEightProgressJob implements ShouldQueue
                 continue;
             }
 
-            $id = (string) ($module['id'] ?? '');
-            if ($id === '' || isset($seen[$id])) {
+            $id = self::moduleId($module['id'] ?? null);
+            if ($id === null || isset($seen[$id])) {
                 continue;
             }
 
@@ -151,7 +163,7 @@ final class SyncLmsEightProgressJob implements ShouldQueue
                 continue;
             }
 
-            $rows[] = $this->moduleRow($id, [], $state);
+            $rows[] = $this->moduleRow((string) $id, [], $state);
         }
 
         return $rows;

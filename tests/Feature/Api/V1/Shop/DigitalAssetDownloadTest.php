@@ -45,7 +45,11 @@ it('returns 404 when digital asset does not belong to enrollment productable', f
     $digitalAsset   = DigitalAsset::factory()->create();
     $unrelatedAsset = DigitalAsset::factory()->create();
     $enrollment     = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.digital-assets.download', [
         'enrollment'   => $enrollment->uuid,
@@ -53,11 +57,15 @@ it('returns 404 when digital asset does not belong to enrollment productable', f
     ]))->assertNotFound();
 });
 
-it('streams file for owner with active enrollment and attached main media', function (): void {
+it('streams file for an owner with an effective window despite stale expiry status', function (): void {
     $this->fakeMedia();
     $digitalAsset = DigitalAsset::factory()->withFile()->create();
     $enrollment   = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::EXPIRED,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.digital-assets.download', [
         'enrollment'   => $enrollment->uuid,
@@ -73,7 +81,11 @@ it('redirects an enrolled buyer to a temporary URL for a named S3 disk', functio
     $digitalAsset = DigitalAsset::factory()->create();
     $digitalAsset->attachMedia($media, MediaTagEnum::MAIN->value);
     $enrollment = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $this->get(route('api.v1.shop.student.digital-assets.download', [
         'enrollment'   => $enrollment->uuid,
@@ -84,7 +96,11 @@ it('redirects an enrolled buyer to a temporary URL for a named S3 disk', functio
 it('returns 404 when no downloadable media file exists for digital asset', function (): void {
     $digitalAsset = DigitalAsset::factory()->create(); // no media attached
     $enrollment   = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.digital-assets.download', [
         'enrollment'   => $enrollment->uuid,
@@ -105,7 +121,11 @@ it('returns 404 when productable is Course but digital asset not attached', func
         'product_id'       => $product->id,
     ]);
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, deliveryOption: $deliveryOption);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.digital-assets.download', [
         'enrollment'   => $enrollment->uuid,
@@ -130,7 +150,11 @@ it('streams file when productable is Course with attached digital asset', functi
         'product_id'       => $product->id,
     ]);
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, deliveryOption: $deliveryOption);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.digital-assets.download', [
         'enrollment'   => $enrollment->uuid,
@@ -142,7 +166,11 @@ it('returns 404 when media record exists but file is missing from storage', func
     $this->fakeMedia();
     $digitalAsset = DigitalAsset::factory()->withFile()->create();
     $enrollment   = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     // Delete the actual file from storage to simulate missing file
     $media = $digitalAsset->getMedia(MediaTagEnum::MAIN->value)->first();
@@ -158,7 +186,11 @@ it('redirects to S3 temporaryUrl with 302 for s3 disk', function (): void {
     $this->fakeMedia();
     $digitalAsset = DigitalAsset::factory()->withFile()->create();
     $enrollment   = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $media       = $digitalAsset->getMedia(MediaTagEnum::MAIN->value)->first();
     $media->disk = 's3';
@@ -178,13 +210,18 @@ it('redirects to S3 temporaryUrl with 302 for s3 disk', function (): void {
         ->and($response->headers->get('Location'))->toContain('https://s3.example.com/'.$media->getDiskPath());
 });
 
-it('caps S3 expiry at 7 days when config exceeds max', function (): void {
+it('caps S3 expiry at the earlier of the signing limit and the enrollment end', function (bool $endsToday): void {
+    $this->travelTo('2026-06-15 12:00:00');
     config(['filesystems.disks.s3.temporary_url_expiry_days' => 30]);
 
     $this->fakeMedia();
     $digitalAsset = DigitalAsset::factory()->withFile()->create();
     $enrollment   = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
-    $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => $endsToday ? '2026-06-15' : '2026-07-15',
+    ])->saveQuietly();
 
     $media       = $digitalAsset->getMedia(MediaTagEnum::MAIN->value)->first();
     $media->disk = 's3';
@@ -204,12 +241,15 @@ it('caps S3 expiry at 7 days when config exceeds max', function (): void {
         'digitalAsset' => $digitalAsset->uuid,
     ]))->assertRedirect();
 
-    expect($capturedExpiration)->not->toBeNull();
-    // Allow 1s tolerance — diffInDays truncates, so use hours
-    $diffHours = now()->diffInHours($capturedExpiration, false);
-    expect($diffHours)->toBeGreaterThanOrEqual(167)
-        ->and($diffHours)->toBeLessThanOrEqual(169);
-});
+    $expectedExpiry = $endsToday
+        ? Carbon\CarbonImmutable::parse('2026-06-15 23:59:59', 'Asia/Tehran')
+        : now()->addDays(7);
+
+    expect($capturedExpiration?->getTimestamp())->toBe($expectedExpiry->getTimestamp());
+})->with([
+    'configured expiry exceeds seven days'     => [false],
+    'enrollment ends before the signing limit' => [true],
+]);
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 

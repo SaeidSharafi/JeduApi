@@ -27,5 +27,6 @@ final class DeliveryAccessData extends Data
         public ?string $player_url = null,
         public ?string $address = null,
         public ?string $map_url = null,
+        public ?AccessWindowData $confirmed_access = null,
     ) {}
 }

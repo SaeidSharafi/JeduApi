@@ -549,6 +549,7 @@ return [
         'learner_key_missing'           => 'A learner username cannot be built because the customer civil ID or its type is missing.',
         'invalid_access_window'         => 'The enrollment access window ends before it starts.',
         'profile_requirement_missing'   => 'The learner profile is missing required information (:field); manual action is required.',
+        'reconciliation_stale'          => 'Access changed after this reconciliation was queued; no provider changes were made.',
         'reconciliation_not_supported'  => 'The provider has no supported access-reconciliation API; reconcile access manually.',
         'provider_reference_missing'    => 'The provider did not return a usable provisioning reference (:provider).',
         'provider_identity_drift'       => 'The recorded provider identity does not match the identity the shop builds today (:provider); grant manually instead of creating a second learner account.',

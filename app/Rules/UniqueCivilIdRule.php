@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Rules;
 
 use App\Enums\User\CivilIdTypeEnum;
+use App\Helpers\CanonicalCivilId;
 use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Validation\DataAwareRule;
@@ -40,7 +41,7 @@ final class UniqueCivilIdRule implements DataAwareRule, ValidationRule
     {
         $idTypeInput = $this->data['civil_id_type'] ?? null;
 
-        if (is_null($idTypeInput) || empty($value)) {
+        if (! is_string($idTypeInput) || ! is_string($value) || $value === '') {
             // This rule shouldn't run if the type is missing.
             // The 'required' rule on id_type should catch this, but this makes our rule robust.
             return;
@@ -68,7 +69,8 @@ final class UniqueCivilIdRule implements DataAwareRule, ValidationRule
 
         if (
             User::query()
-                ->where('civil_id', $value)
+                ->whereNotNull('civil_id')
+                ->whereRaw('jedu_canonical_civil_id(civil_id) = ?', [CanonicalCivilId::normalize($value)])
                 ->where('civil_id_type', $idTypeEnum->value)
                 ->when($userId, fn ($query) => $query->whereNot('id', $userId))
                 ->exists()

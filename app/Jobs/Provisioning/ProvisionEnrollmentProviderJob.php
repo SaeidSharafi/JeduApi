@@ -14,13 +14,19 @@ use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProviderIdentityService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
+use App\Services\Provisioning\ProvisioningReferenceFactory;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use InvalidArgumentException;
+use RuntimeException;
 use Throwable;
+use TypeError;
 
 final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
 {
@@ -55,11 +61,19 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         }
 
         try {
-            $window   = $windows->for($attempt->enrollment);
-            $provider = $providers->resolve($attempt->provider);
-            $this->assertProfileRequirements($attempt->enrollment, $provider);
+            $provider    = $providers->resolve($attempt->provider);
             $reconciling = $this->shouldReconcile($attempt, $provider);
-            $identity    = $reconciling
+            if ($reconciling) {
+                $attempt->setRelation('enrollment', $attempt->enrollment->fresh(['customer', 'productDeliveryOption']));
+            }
+            $window = $windows->for($attempt->enrollment);
+            if ($reconciling) {
+                $this->assertCurrentReconciliation($attempt, $window);
+            }
+            if (! $reconciling || data_get($attempt->failure_metadata, 'requested_status') === EnrollmentStatusEnum::ACTIVE->value) {
+                $this->assertProfileRequirements($attempt->enrollment, $provider);
+            }
+            $identity = $reconciling
                 ? null
                 : $this->recordResolvedIdentity($identities, $provider, $attempt->enrollment);
             $reference = $reconciling
@@ -80,12 +94,16 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
             $this->fail($exception);
             throw $exception;
         } catch (RecoverableProvisioningException $exception) {
+            if ($this->attempts() >= $this->tries) {
+                $attempts->fail($attempt, $exception, false, $exception->metaData);
+
+                throw $exception;
+            }
+
             $attempts->scheduleRetry($attempt);
             $retryAfter = $exception->metaData['retry_after'] ?? null;
 
             if ($retryAfter !== null) {
-                // A rate limit is not a failure: wait exactly as long as the
-                // provider asked instead of spending the job's retry budget.
                 $this->release(max(1, (int) $retryAfter));
 
                 return;
@@ -101,6 +119,22 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
             }
             throw $exception;
         }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $attempt = ProvisioningAttempt::query()->find($this->attemptId);
+        if ($attempt === null) {
+            return;
+        }
+
+        $exception ??= new RuntimeException('Provisioning job failed before it could record an outcome.');
+        app(ProvisioningAttemptService::class)->fail(
+            $attempt,
+            $exception,
+            metadata: property_exists($exception, 'metaData') ? $exception->metaData : [],
+            terminalQueueFailure: true,
+        );
     }
 
     /**
@@ -165,6 +199,43 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         $identity = $provider->identityFromReference($enrollment, $reference);
         if ($identity !== null) {
             $identities->record($enrollment->customer, $providerKey, $identity);
+        }
+    }
+
+    private function assertCurrentReconciliation(ProvisioningAttempt $attempt, AccessWindow $window): void
+    {
+        $context = $attempt->failure_metadata;
+        if (($context['requested_status'] ?? null) !== EnrollmentStatusEnum::ACTIVE->value) {
+            return;
+        }
+
+        $enrollment = $attempt->enrollment;
+        $provider   = $attempt->provider->value;
+        $outcome    = data_get($enrollment->provisioning_data, "providers.{$provider}", []);
+        $repairOnly = ($context['repair_only'] ?? false) === true;
+        if ((! $repairOnly && $enrollment->enrollment_status !== EnrollmentStatusEnum::ACTIVE)
+            || $enrollment->revocation_status !== null) {
+            throw new UnrecoverableProvisioningException(__('messages.provisioning.reconciliation_stale'));
+        }
+
+        if (! $repairOnly) {
+            return;
+        }
+
+        if (! app(EnrollmentAccessState::class)->hasEffectiveAccess($enrollment)
+            || data_get($enrollment->provisioning_data, "revocation.providers.{$provider}.status") !== null
+            || ($outcome['status'] ?? null)                                                        !== 'success'
+            || (int) ($outcome['attempt_sequence'] ?? 0)                                           !== (int) ($context['expected_grant_sequence'] ?? -1)
+            || data_get($context, 'expected_window.start')                                         !== $window->start?->toISOString()
+            || data_get($context, 'expected_window.end')                                           !== $window->end?->toISOString()
+        ) {
+            throw new UnrecoverableProvisioningException(__('messages.provisioning.reconciliation_stale'));
+        }
+
+        try {
+            ProvisioningReferenceFactory::fromArray($attempt->provider, $outcome['data'] ?? []);
+        } catch (InvalidArgumentException|TypeError $exception) {
+            throw new UnrecoverableProvisioningException(__('messages.provisioning.reconciliation_stale'), previous: $exception);
         }
     }
 

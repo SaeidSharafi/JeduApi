@@ -23,7 +23,9 @@ final readonly class ManualProvisioningRecoveryAction
     public function resolve(Enrollment $enrollment, ManualProvisioningResolutionData $data, int $staffId): Enrollment
     {
         $this->assertProvider($enrollment, $data->provider);
-        $reference = $this->reference($data->provider, $data->references);
+        $reference = $this->reference($data->provider, array_replace($data->references, [
+            'provisioned_at' => now()->toISOString(),
+        ]));
         $this->attempts->manuallyResolve($enrollment, $data->provider, $reference, $data->reason, $staffId);
 
         return $this->freshEnrollment($enrollment);

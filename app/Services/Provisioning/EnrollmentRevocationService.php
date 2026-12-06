@@ -202,11 +202,18 @@ final class EnrollmentRevocationService
         ProvisioningAttempt $attempt,
         Throwable $exception,
         bool $manualAction = false,
-        array $metadata = []
+        array $metadata = [],
+        bool $terminalQueueFailure = false,
     ): void {
-        DB::transaction(function () use ($attempt, $exception, $manualAction, $metadata): void {
+        DB::transaction(function () use ($attempt, $exception, $manualAction, $metadata, $terminalQueueFailure): void {
             $locked = ProvisioningAttempt::query()->lockForUpdate()->find($attempt->id);
-            if (! $locked || $locked->status !== ProvisioningAttemptStatusEnum::RUNNING) {
+            if (! $locked || $locked->trigger !== ProvisioningTriggerEnum::REVOCATION || (
+                $locked->status !== ProvisioningAttemptStatusEnum::RUNNING
+                && ! ($terminalQueueFailure && in_array($locked->status, [
+                    ProvisioningAttemptStatusEnum::QUEUED,
+                    ProvisioningAttemptStatusEnum::RETRY_SCHEDULED,
+                ], true))
+            )) {
                 return;
             }
 

@@ -1,6 +1,8 @@
 {
+  "message": "Operation successful.",
   "data": {
     "url": "https://apiwindow.eight.ir/api/shop/v1/sso/consume/example-one-time-ticket",
     "expires_at": "1405-09-15 15:30:00"
-  }
+  },
+  "metadata": []
 }

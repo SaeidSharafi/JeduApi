@@ -38,7 +38,7 @@ it('reports lms_eight ready once the provider is enabled and configured', functi
     Setting::query()->updateOrCreate(
         ['key' => SettingKeyEnum::LMS_EIGHT->value],
         [
-            'value' => ['enabled' => true, 'base_url' => 'https://lmseight.test', 'api_key' => 'test-key', 'origin' => 'https://api.eight.ir', 'timeout' => 15],
+            'value' => ['enabled' => true, 'base_url' => 'https://apiwindow.eight.ir/api/shop/v1', 'api_key' => 'test-key', 'origin' => 'https://api.eight.ir', 'timeout' => 15],
             'type'  => 'json',
             'group' => 'integrations',
         ],

@@ -129,7 +129,7 @@ it('propagates a provider outage so the queue can retry it', function (): void {
         ->and(data_get($enrollment->provisioning_data, 'providers.lms_eight.status'))->toBe('success');
 });
 
-it('joins a module row without progress and appends a progress-only module', function (): void {
+it('joins numeric module ids and appends a numeric progress-only module', function (): void {
     $enrollment = createLmsEightEnrollmentForSync();
 
     $client = $this->mock(LmsEightClientContract::class);
@@ -139,12 +139,12 @@ it('joins a module row without progress and appends a progress-only module', fun
         'completed'        => false,
         'grade_percent'    => null,
         'modules'          => [
-            ['id' => 'lesson_1', 'type' => 'video', 'status' => 'in_progress', 'progress_percent' => 50.0, 'grade_percent' => null],
-            ['id' => 'project_7', 'type' => 'project', 'status' => 'attempted', 'progress_percent' => 10.0, 'grade_percent' => null],
+            ['id' => 1, 'type' => 'video', 'status' => 'in_progress', 'progress_percent' => 50.0, 'grade_percent' => null],
+            ['id' => '7', 'type' => 'project', 'status' => 'attempted', 'progress_percent' => 10.0, 'grade_percent' => null],
         ],
     ]);
     $client->shouldReceive('listCourseModules')->once()->andReturn([
-        ['id' => 'lesson_1', 'type' => 'lesson', 'title' => 'Lesson 1', 'url' => 'https://window.eight.ir/learn/88/lesson_1'],
+        ['id' => '1', 'type' => 'lesson', 'title' => 'Lesson 1', 'url' => 'https://window.eight.ir/learn/88/lesson_1'],
         ['id' => 'quiz_2', 'type' => 'quiz', 'title' => 'Quiz 2', 'url' => null],
     ]);
 
@@ -155,7 +155,7 @@ it('joins a module row without progress and appends a progress-only module', fun
 
     expect($modules)->toHaveCount(3)
         ->and($modules[0])->toMatchArray([
-            'id'               => 'lesson_1',
+            'id'               => '1',
             'type'             => 'lesson',
             'title'            => 'Lesson 1',
             'status'           => 'in_progress',
@@ -168,7 +168,7 @@ it('joins a module row without progress and appends a progress-only module', fun
             'url'    => null,
         ])
         ->and($modules[2])->toMatchArray([
-            'id'     => 'project_7',
+            'id'     => '7',
             'type'   => 'project',
             'title'  => '',
             'status' => 'attempted',
@@ -196,24 +196,40 @@ it('keeps the previous sync when the provider returns an empty progress body', f
     expect(data_get($enrollment->provisioning_data, 'providers.lms_eight.sync'))->toBe($previous);
 });
 
-it('drops the student quiz list after a successful sync', function (): void {
+it('leaves the Moodle quiz cache intact after an Eight sync', function (): void {
     $enrollment = createLmsEightEnrollmentForSync();
     $cache      = app(CacheStore::class);
     $cache->put(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id], ['stale']);
 
     (new SyncLmsEightProgressJob($enrollment->id))->handle(new FakeLmsEightService());
 
-    expect($cache->get(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id]))->toBeNull();
+    expect($cache->get(CacheKey::StudentQuizzes, ['userId' => $enrollment->customer_id]))->toBe(['stale']);
 });
 
-it('returns the configured backoff values', function (): void {
-    expect((new SyncLmsEightProgressJob(1))->backoff())->toBe([60, 180]);
+it('releases progress at the advertised delay when another attempt is available', function (): void {
+    $enrollment = createLmsEightEnrollmentForSync();
+    $client     = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isReady')->once()->andReturnTrue();
+    $client->shouldReceive('getCourseProgress')->once()->andThrow(
+        new RecoverableProvisioningException('Rate limited.', 429, null, ['retry_after' => 42])
+    );
+    $client->shouldNotReceive('listCourseModules');
+
+    $job = (new SyncLmsEightProgressJob($enrollment->id))->withFakeQueueInteractions();
+    $job->handle($client);
+
+    $job->assertReleased(42);
+    expect(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync'))->toBeNull();
 });
 
-it('clears the same throttle key used at dispatch when it finally fails', function (): void {
-    RateLimiter::shouldReceive('clear')->once()->with(SyncLmsEightProgressJob::throttleKey(42));
+it('clears the panel throttle when sync finally fails', function (): void {
+    $key = SyncLmsEightProgressJob::throttleKey(42);
+    RateLimiter::hit($key, 300);
+    expect(RateLimiter::tooManyAttempts($key, 1))->toBeTrue();
 
     (new SyncLmsEightProgressJob(42))->failed(new RuntimeException('sync failed'));
+
+    expect(RateLimiter::tooManyAttempts($key, 1))->toBeFalse();
 });
 
 // ─── Helper ───────────────────────────────────────────────────────────────────

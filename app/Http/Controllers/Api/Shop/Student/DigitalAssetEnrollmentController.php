@@ -10,6 +10,8 @@ use App\Enums\MediaTagEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Http\Controllers\Controller;
+use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentAccessState;
 
 /**
  * @group Shop - Student - Digital Assets
@@ -26,7 +28,7 @@ final class DigitalAssetEnrollmentController extends Controller
      *
      * @responseFile 200 resources/responses/shop/enrollments/digital-assets-index.json
      */
-    public function __invoke(): ApiResponseInterface
+    public function __invoke(EnrollmentAccessState $accessState): ApiResponseInterface
     {
         $perPage = max(1, request()->integer('per_page', config('app.page_size')));
 
@@ -50,7 +52,7 @@ final class DigitalAssetEnrollmentController extends Controller
             ->paginate($perPage)
             ->withQueryString();
 
-        $data = $enrollments->getCollection()->map(function ($enrollment) {
+        $data = $enrollments->getCollection()->map(function (Enrollment $enrollment) use ($accessState): StudentDigitalAssetData {
             $asset = $enrollment->productDeliveryOption->product->productable;
             $media = $asset->getMedia(MediaTagEnum::MAIN->value)->first();
 
@@ -65,11 +67,11 @@ final class DigitalAssetEnrollmentController extends Controller
                 file_type_label: $media?->extension !== null ? mb_strtoupper($media->extension) : null,
                 size_bytes: $sizeBytes,
                 size_label: formatFileSize($sizeBytes),
-                download_url: route(
+                download_url: $accessState->hasEffectiveAccess($enrollment) ? route(
                     'api.v1.shop.student.digital-assets.download',
                     ['enrollment' => $enrollment->uuid, 'digitalAsset' => $asset->uuid],
                     absolute: true
-                ),
+                ) : null,
             );
         });
 

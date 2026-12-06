@@ -17,6 +17,6 @@ final class StudentDigitalAssetData extends Data
         public ?string $file_type_label,
         public ?int $size_bytes,
         public ?string $size_label,
-        public string $download_url,
+        public ?string $download_url,
     ) {}
 }

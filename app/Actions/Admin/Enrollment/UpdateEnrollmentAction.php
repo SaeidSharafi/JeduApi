@@ -9,6 +9,7 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Models\Enrollment;
 use App\Services\Enrollment\EnrollmentAccessState;
 use App\Services\Provisioning\ProvisioningAttemptService;
+use Illuminate\Support\Facades\DB;
 
 final readonly class UpdateEnrollmentAction
 {
@@ -22,42 +23,39 @@ final readonly class UpdateEnrollmentAction
      */
     public function handle(Enrollment $enrollment, EnrollmentUpdateData $data): Enrollment
     {
-        $enrollment->update([
-            'access_start_date' => $data->access_start_date,
-            'access_end_date'   => $data->access_end_date,
-            'notes'             => $data->notes,
-        ]);
-        $accessDatesChanged = $enrollment->wasChanged(['access_start_date', 'access_end_date']);
+        DB::transaction(function () use ($enrollment, $data): void {
+            $current = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            $current->fill([
+                'access_start_date' => $data->access_start_date,
+                'access_end_date'   => $data->access_end_date,
+                'notes'             => $data->notes,
+            ]);
+            $accessDatesChanged = $current->isDirty(['access_start_date', 'access_end_date']);
+            $staffId            = auth('staff')->id();
 
-        if ($data->reason !== null && $data->reason !== '') {
-            $timestamp = now()->format('Y-m-d H:i:s');
-            $staffId   = auth('staff')->id();
-            $auditNote = "[{$timestamp}] Access dates changed by staff {$staffId}: {$data->reason}";
-            $enrollment->update(['notes' => mb_trim(($enrollment->notes ?? '').PHP_EOL.$auditNote)]);
-        }
-
-        if ($accessDatesChanged) {
-            $requestedStatus = $enrollment->enrollment_status;
-
-            // An extension that grants access now re-opens an expired row; the
-            // reconciliation must then re-grant as ACTIVE so the job records the
-            // new window instead of skipping it.
-            if ($requestedStatus === EnrollmentStatusEnum::EXPIRED
-                && $this->accessState->hasEffectiveAccess($enrollment)
-            ) {
-                $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
-                $requestedStatus = EnrollmentStatusEnum::ACTIVE;
+            if ($data->reason !== null && $data->reason !== '') {
+                $timestamp      = now()->format('Y-m-d H:i:s');
+                $auditNote      = "[{$timestamp}] Access dates changed by staff {$staffId}: {$data->reason}";
+                $current->notes = mb_trim(($current->notes ?? '').PHP_EOL.$auditNote);
             }
 
-            $this->attempts->recordAccessReconciliation(
-                $enrollment,
-                ['reason'               => $data->reason ?? 'Enrollment access dates changed.',
+            // A valid future window is active entitlement, even though entry is
+            // not permitted yet. Send its dates rather than revoking the grant.
+            $requestedStatus = $accessDatesChanged ? $this->accessState->status($current) : null;
+            if ($current->enrollment_status === EnrollmentStatusEnum::EXPIRED && $requestedStatus === EnrollmentStatusEnum::ACTIVE) {
+                $current->enrollment_status = EnrollmentStatusEnum::ACTIVE;
+            }
+            $current->save();
+
+            if ($requestedStatus !== null && $current->revocation_status === null) {
+                $this->attempts->recordAccessReconciliation($current, [
+                    'reason'            => $data->reason ?? 'Enrollment access dates changed.',
                     'status'            => $requestedStatus->value,
-                    'access_start_date' => $data->access_start_date, 'access_end_date' => $data->access_end_date,
-                ],
-                auth('staff')->id(),
-            );
-        }
+                    'access_start_date' => $data->access_start_date,
+                    'access_end_date'   => $data->access_end_date,
+                ], $staffId);
+            }
+        });
 
         return $enrollment->fresh();
     }

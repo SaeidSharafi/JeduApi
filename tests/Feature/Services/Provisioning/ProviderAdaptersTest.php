@@ -324,6 +324,21 @@ it('re-grants Moodle course access with the resolved window during active reconc
     ], adapterAccessWindow('2026-01-02', '2026-01-31'))->toArray())->toMatchArray($references);
 });
 
+it('does not create or grant a missing Moodle learner during report repair', function (): void {
+    $references = ['moodle_user_id' => 42, 'moodle_username' => 'nc0012345678', 'moodle_course_id' => 99];
+    $enrollment = Enrollment::factory()->create(['provisioning_data' => ['providers' => ['moodle' => ['data' => $references]]]]);
+    $enrollment->customer->update(['civil_id' => '0012345678', 'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE]);
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('findUsernameById')->once()->with(42)->andReturnNull();
+    $client->shouldNotReceive('findOrCreateUser');
+    $client->shouldNotReceive('enrollUser');
+    $client->shouldNotReceive('unenrollUser');
+
+    expect(fn () => (new MoodleAdapter($client))->reconcileAccess($enrollment, [
+        'requested_status' => 'active', 'repair_only' => true,
+    ], adapterAccessWindow()))->toThrow(UnrecoverableProvisioningException::class);
+});
+
 it('verifies recorded Moodle learners before granting and recovers only confirmed missing IDs', function (string $path, string $outcome): void {
     $provider   = $path === 'quiz' ? 'moodle_quiz' : 'moodle';
     $enrollment = adapterEnrollment($provider, [$provider.'_course_id' => 99]);

@@ -64,6 +64,11 @@ it('returns flat row with file metadata and human labels', function (): void {
     $this->fakeMedia();
     $asset      = App\Models\DigitalAsset::factory()->withFile()->create();
     $enrollment = createEnrollmentForAsset($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, $asset);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
 
     $response = $this->getJson(route('api.v1.shop.student.digital-assets.index'));
 
@@ -80,6 +85,21 @@ it('returns flat row with file metadata and human labels', function (): void {
         ->and($row['size_label'])->toBe(formatFileSize((int) $media?->size))
         ->and($row['download_url'])->toContain($enrollment->uuid)
         ->and($row['download_url'])->toContain($asset->uuid);
+});
+
+it('keeps an expired purchase visible without offering its download link', function (): void {
+    $asset      = App\Models\DigitalAsset::factory()->create();
+    $enrollment = createEnrollmentForAsset($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, $asset);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subMonth()->toDateString(),
+        'access_end_date'   => now()->subDay()->toDateString(),
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.digital-assets.index'))
+        ->assertOk()
+        ->assertJsonPath('data.data.0.enrollment_uuid', $enrollment->uuid)
+        ->assertJsonPath('data.data.0.download_url', null);
 });
 
 it('requires authentication', function (): void {

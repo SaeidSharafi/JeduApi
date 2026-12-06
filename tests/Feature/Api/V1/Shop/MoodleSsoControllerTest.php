@@ -89,11 +89,13 @@ describe('Student Moodle SSO', function (): void {
             ->assertJsonFragment(['message' => __('messages.enrollments.moodle_provisioning_incomplete')]);
     });
 
-    it('returns 422 when the student course has no Moodle course id', function (): void {
+    it('returns 422 when the stored Moodle reference has no Moodle course id', function (): void {
         $enrollment = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
-        $enrollment->productDeliveryOption->update(['details_json' => []]);
         $enrollment->update(['provisioning_data' => [
-            'providers' => ['moodle' => ['data' => ['moodle_username' => 'student_name']]],
+            'providers' => ['moodle' => ['status' => 'success', 'data' => [
+                'moodle_user_id'  => 42,
+                'moodle_username' => 'student_name',
+            ]]],
         ]]);
 
         $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
@@ -104,7 +106,7 @@ describe('Student Moodle SSO', function (): void {
     it('returns sso url with default course wantsurl for valid moodle enrollment', function (): void {
         $pdo = ProductDeliveryOption::factory()->create([
             'delivery_method' => DeliveryMethodEnum::LMS_MOODLE,
-            'details_json'    => ['moodle_course_id' => 101],
+            'details_json'    => ['moodle_course_id' => 202],
         ]);
 
         $enrollment = grantActiveMoodleAccess(Enrollment::factory()->create([
@@ -114,7 +116,7 @@ describe('Student Moodle SSO', function (): void {
                 'providers' => [
                     'moodle' => [
                         'status' => 'success',
-                        'data'   => ['moodle_username' => 'testuser'],
+                        'data'   => ['moodle_username' => 'testuser', 'moodle_user_id' => 42, 'moodle_course_id' => 101],
                     ],
                 ],
             ],
@@ -143,7 +145,7 @@ describe('Student Moodle SSO', function (): void {
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_username' => 'testuser'],
+                    'data'   => ['moodle_username' => 'testuser', 'moodle_user_id' => 42, 'moodle_course_id' => 101],
                 ],
             ],
         ];
@@ -198,7 +200,7 @@ describe('Student Moodle SSO', function (): void {
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_username' => 'testuser'],
+                    'data'   => ['moodle_username' => 'testuser', 'moodle_user_id' => 42, 'moodle_course_id' => 101],
                 ],
             ],
         ];

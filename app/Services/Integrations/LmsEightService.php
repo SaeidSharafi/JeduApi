@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\Integrations\LmsEightClientContract;
+use App\Data\Admin\Settings\Provisioning\LmsEightProviderSettingData;
 use App\Data\Integrations\LmsEightLoginUrlData;
 use App\Enums\System\SettingKeyEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
@@ -12,8 +13,11 @@ use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Services\Provisioning\AccessWindow;
 use Carbon\CarbonImmutable;
+use DateTimeImmutable;
+use DateTimeZone;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
@@ -139,12 +143,13 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
 
         $response = $this->request('POST', '/sso/login-url', $payload, $requestId);
 
-        $url = (string) data_get($response->json(), 'data.url');
+        $rawUrl = data_get($response->json(), 'data.url');
+        $url    = is_string($rawUrl) ? $rawUrl : '';
         $this->assertAllowedLink($url);
 
         return new LmsEightLoginUrlData(
             url: $url,
-            expires_at: (string) data_get($response->json(), 'data.expires_at'),
+            expires_at: $this->validateLoginExpiry(data_get($response->json(), 'data.expires_at')),
         );
     }
 
@@ -161,9 +166,7 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     protected function validateConfig(): bool
     {
         // Deliberately does NOT throw — just returns false. assertConfigured() throws.
-        return ! empty($this->config['base_url'])
-            && ! empty($this->config['api_key'])
-            && ! empty($this->config['origin']);
+        return LmsEightProviderSettingData::isConfigured($this->config);
     }
 
     /**
@@ -188,6 +191,7 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
 
         $http = Http::baseUrl(mb_rtrim((string) $this->config['base_url'], '/'))
             ->timeout((int) ($this->config['timeout'] ?? 15))
+            ->withoutRedirecting()
             ->acceptJson()
             ->withHeaders($headers);
 
@@ -266,33 +270,47 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
      */
     private function consumeRateLimit(string $endpoint): void
     {
-        if (RateLimiter::tooManyAttempts(self::RATE_LIMIT_KEY, self::RATE_LIMIT_PER_MINUTE)) {
+        $bucket = self::RATE_LIMIT_KEY.':'.hash('sha256', $this->config['api_key']);
+        $lock   = Cache::store(config('cache.limiter'))->lock($bucket.':reserve', 5);
+
+        // The lock spans only the shared check and reservation, never the HTTP call.
+        $retryAfter = $lock->get(static function () use ($bucket): int {
+            if (RateLimiter::tooManyAttempts($bucket, self::RATE_LIMIT_PER_MINUTE)) {
+                return max(1, RateLimiter::availableIn($bucket));
+            }
+
+            RateLimiter::hit($bucket, 60);
+
+            return 0;
+        });
+
+        if ($retryAfter !== 0) {
             throw new RecoverableProvisioningException(
                 __('messages.integration.http_error', ['status' => 429, 'endpoint' => $endpoint]),
                 429,
                 null,
                 [
                     'endpoint'    => $endpoint,
-                    'retry_after' => max(1, RateLimiter::availableIn(self::RATE_LIMIT_KEY)),
+                    'retry_after' => $retryAfter === false ? 1 : $retryAfter,
                 ],
             );
         }
-
-        RateLimiter::hit(self::RATE_LIMIT_KEY, 60);
     }
 
-    /**
-     * The response header block carries Retry-After, so read it defensively:
-     * a non-numeric value (an HTTP date) is ignored rather than cast to zero.
-     */
     private function retryAfter(Response $response): ?int
     {
-        $value = $response->header('Retry-After');
-        if (! is_string($value) || ! is_numeric($value)) {
+        $value = mb_trim($response->header('Retry-After') ?? '');
+        if (ctype_digit($value)) {
+            return max(1, (int) $value);
+        }
+
+        $format = 'D, d M Y H:i:s \\G\\M\\T';
+        $date   = DateTimeImmutable::createFromFormat($format, $value, new DateTimeZone('UTC'));
+        if ($date === false || $date->format($format) !== $value) {
             return null;
         }
 
-        return max(1, (int) $value);
+        return max(1, $date->getTimestamp() - now()->getTimestamp());
     }
 
     /**
@@ -334,7 +352,38 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     {
         $data = data_get($response->json(), 'data');
 
-        return is_array($data) ? array_values(array_filter($data, 'is_array')) : [];
+        if (! is_array($data)) {
+            return [];
+        }
+
+        return array_values(array_map(static function (array $row): array {
+            $url = $row['url'] ?? null;
+            if (! is_string($url) || ! LmsEightHostPolicy::allowsLearningLink($url)) {
+                unset($row['url']);
+            }
+
+            return $row;
+        }, array_filter($data, 'is_array')));
+    }
+
+    private function validateLoginExpiry(mixed $value): string
+    {
+        if (is_string($value)
+            && preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})\z/', $value) === 1
+        ) {
+            $parsed = date_parse($value);
+            if ($parsed['warning_count'] === 0 && $parsed['error_count'] === 0
+                                               && CarbonImmutable::parse($value)->isFuture()) {
+                return $value;
+            }
+        }
+
+        throw new UnrecoverableProvisioningException(
+            __('messages.integration.http_error', ['status' => 502, 'endpoint' => '/sso/login-url']),
+            502,
+            null,
+            ['errorcode' => 'invalid_sso_expiry'],
+        );
     }
 
     private function assertAllowedLink(string $url): void

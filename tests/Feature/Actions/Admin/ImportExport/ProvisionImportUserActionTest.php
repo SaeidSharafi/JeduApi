@@ -137,7 +137,7 @@ it('creates standalone accounts on the other supported providers', function (Use
     'Skyroom user account' => [UserProvisioningProviderEnum::SKYROOM, App\Contracts\Integrations\SkyroomClientContract::class, 'findOrCreateUser', ['skyroom_user_id' => 7]],
 ]);
 
-it('stops an import whose recorded derived key no longer matches the user', function (): void {
+it('stops an import whose recorded derived key no longer matches the user', function (string $status): void {
     $user = User::factory()->create([
         'civil_id'      => '0012345678',
         'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
@@ -147,7 +147,7 @@ it('stops an import whose recorded derived key no longer matches the user', func
         'key'         => 'nc9999999999',
         'external_id' => '42',
         'key_source'  => App\Enums\ProviderKeySourceEnum::DERIVED,
-        'status'      => 'pending',
+        'status'      => $status,
     ]);
     $run = ImportRun::factory()->create(['approved_at' => now()]);
     $row = ImportRunRow::factory()->for($run)->create([
@@ -165,7 +165,7 @@ it('stops an import whose recorded derived key no longer matches the user', func
         ->and($recorded->fresh()->key)->toBe('nc9999999999')
         ->and($recorded->fresh()->external_id)->toBe('42')
         ->and($recorded->fresh()->status)->toBe('failed');
-});
+})->with(['pending', 'succeeded']);
 
 it('does not repeat a successful account creation in another import run', function (): void {
     $user = User::factory()->create();
@@ -250,7 +250,8 @@ it('writes its provider outcome on the identity row a purchase already recorded'
     $client = $this->mock(MoodleClientContract::class);
     $client->shouldReceive('isEnabled')->once()->andReturnTrue();
     $client->shouldReceive('assertConfigured')->once();
-    $client->shouldReceive('findOrCreateUser')->once()->andReturn([42, 'nc0012345678']);
+    $client->shouldReceive('findUsernameById')->with(42)->once()->andReturn('nc0012345678');
+    $client->shouldNotReceive('findOrCreateUser');
 
     $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
 
@@ -261,6 +262,38 @@ it('writes its provider outcome on the identity row a purchase already recorded'
         ->and($identity->key)->toBe('nc0012345678')
         ->and($identity->external_id)->toBe('42');
 });
+
+it('rejects a remotely renamed Moodle account instead of creating another learner', function (string $status): void {
+    $user = User::factory()->create([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::NATIONAL_CODE->value,
+    ]);
+    $recorded = App\Models\ProviderIdentity::factory()->for($user)->create([
+        'provider'    => 'moodle',
+        'key'         => 'nc0012345678',
+        'external_id' => '42',
+        'key_source'  => App\Enums\ProviderKeySourceEnum::DERIVED,
+        'status'      => $status,
+    ]);
+    $run = ImportRun::factory()->create(['approved_at' => now()]);
+    $row = ImportRunRow::factory()->for($run)->create([
+        'local_resource_id' => (string) $user->id,
+        'providers'         => ['moodle' => ['status' => 'queued', 'message' => null]],
+    ]);
+    $client = $this->mock(MoodleClientContract::class);
+    $client->shouldReceive('isEnabled')->once()->andReturnTrue();
+    $client->shouldReceive('assertConfigured')->once();
+    $client->shouldReceive('findUsernameById')->with(42)->once()->andReturn('renamed-account');
+    $client->shouldNotReceive('findOrCreateUser');
+
+    $this->app->call([new ProvisionImportUserProviderJob($row->id, UserProvisioningProviderEnum::MOODLE), 'handle']);
+
+    expect($row->fresh()->providers['moodle'])->toMatchArray([
+        'status' => 'failed', 'message' => __('imports.provider_results.manual_verification'),
+    ])->and($recorded->fresh()->only(['key', 'external_id', 'status']))->toBe([
+        'key' => 'nc0012345678', 'external_id' => '42', 'status' => 'failed',
+    ]);
+})->with(['pending', 'succeeded']);
 
 it('records the imported identity the shop addresses each learner by', function (
     UserProvisioningProviderEnum $provider,

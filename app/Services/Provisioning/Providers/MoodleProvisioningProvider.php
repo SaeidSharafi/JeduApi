@@ -139,12 +139,18 @@ final readonly class MoodleProvisioningProvider implements ProvisioningProvider,
     public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
     {
         $requestedStatus = $context['requested_status'] ?? null;
+        $repairOnly      = ($context['repair_only'] ?? false) === true;
+
+        if ($repairOnly && $requestedStatus !== EnrollmentStatusEnum::ACTIVE->value) {
+            throw new UnrecoverableProvisioningException(__('messages.provisioning.reconciliation_not_supported'));
+        }
 
         if ($requestedStatus === EnrollmentStatusEnum::ACTIVE->value) {
             $reference           = $this->storedReference($enrollment);
             [$userId, $username] = $this->learner->resolveForGrant(
                 $enrollment->customer,
                 $this->identityFromReference($enrollment, $reference),
+                allowCreate: ! $repairOnly,
             );
             $this->enroll($userId, $reference->moodle_course_id, $window);
 

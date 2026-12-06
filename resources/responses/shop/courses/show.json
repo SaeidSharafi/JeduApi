@@ -44,6 +44,7 @@
                 "ends_at": "1403-12-30 00:00:00",
                 "is_unlimited": false
             },
+            "confirmed_access": null,
             "session_label": null,
             "join_url_path": null,
             "course_url": null,

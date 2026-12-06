@@ -144,16 +144,35 @@ it('returns 422 for an enrollment that is not delivered by lms eight', function 
         ->assertJsonFragment(['message' => __('messages.enrollments.not_lms_eight')]);
 });
 
-it('only sends a stored course url on the learning host as the redirect', function (
-    ?string $courseUrl,
-    ?string $redirect,
-): void {
-    $enrollment = lmsEightSsoEnrollment($this->user, [], ['course_url' => $courseUrl]);
+it('looks up an active course destination when a future-start grant had no stored course URL', function (?string $storedUrl): void {
+    $enrollment = lmsEightSsoEnrollment($this->user, [], ['course_url' => $storedUrl]);
 
-    $this->mock(LmsEightClientContract::class, function ($mock) use ($redirect): void {
+    $this->mock(LmsEightClientContract::class, function ($mock): void {
+        $mock->shouldReceive('listActiveCourses')->once()->with('nc0012345678', Mockery::type('string'))->andReturn([
+            ['id' => 10, 'url' => 'https://window.eight.ir/learn/10'],
+            ['id' => '88', 'url' => 'https://window.eight.ir/learn/88?section=intro'],
+        ]);
+        $mock->shouldReceive('createLoginUrl')->once()->with('nc0012345678', '/learn/88?section=intro', Mockery::type('string'))
+            ->andReturn(new LmsEightLoginUrlData('https://apiwindow.eight.ir/api/shop/v1/sso/consume/ticket', '2026-12-06T12:00:00+00:00'));
+    });
+
+    $this->postJson(route('api.v1.shop.student.courses.lms-eight.sso', ['enrollment' => $enrollment->uuid]))->assertOk();
+})->with([
+    'retired host'          => ['https://lms.eight.ir/learn/88'],
+    'untrusted host'        => ['https://evil.example/learn/88'],
+    'no stored destination' => [null],
+]);
+
+it('mints a ticket without a redirect when no safe course destination exists', function (): void {
+    $enrollment = lmsEightSsoEnrollment($this->user, [], ['course_url' => null]);
+
+    $this->mock(LmsEightClientContract::class, function ($mock): void {
+        $mock->shouldReceive('listActiveCourses')->once()->andReturn([
+            ['id' => 88, 'url' => 'https://lms.eight.ir/learn/88'],
+        ]);
         $mock->shouldReceive('createLoginUrl')
             ->once()
-            ->with('nc0012345678', $redirect, Mockery::type('string'))
+            ->with('nc0012345678', null, Mockery::type('string'))
             ->andReturn(new LmsEightLoginUrlData(
                 'https://apiwindow.eight.ir/api/shop/v1/sso/consume/ticket',
                 '2026-12-06T12:00:00+00:00',
@@ -162,12 +181,46 @@ it('only sends a stored course url on the learning host as the redirect', functi
 
     $this->postJson(route('api.v1.shop.student.courses.lms-eight.sso', ['enrollment' => $enrollment->uuid]))
         ->assertOk();
-})->with([
-    'learning host path' => ['https://window.eight.ir/learn/88', '/learn/88'],
-    'retired lms host'   => ['https://lms.eight.ir/learn/88', null],
-    'foreign host'       => ['https://evil.example/learn/88', null],
-    'no stored url'      => [null, null],
-]);
+});
+
+it('mints a ticket when the optional course lookup fails', function (): void {
+    $enrollment = lmsEightSsoEnrollment($this->user, [], ['course_url' => null]);
+
+    $this->mock(LmsEightClientContract::class, function ($mock): void {
+        $mock->shouldReceive('listActiveCourses')->once()->andThrow(
+            new App\Exceptions\Integrations\RecoverableProvisioningException('No request budget.', 429),
+        );
+        $mock->shouldReceive('createLoginUrl')
+            ->once()
+            ->with('nc0012345678', null, Mockery::type('string'))
+            ->andReturn(new LmsEightLoginUrlData(
+                'https://apiwindow.eight.ir/api/shop/v1/sso/consume/ticket',
+                '2026-12-06T12:00:00+00:00',
+            ));
+    });
+
+    $this->postJson(route('api.v1.shop.student.courses.lms-eight.sso', ['enrollment' => $enrollment->uuid]))
+        ->assertOk();
+});
+
+it('does not request a ticket for an intended extension whose confirmed grant has lapsed', function (): void {
+    $this->travelTo('2026-06-15 12:00:00');
+    $enrollment                                       = lmsEightSsoEnrollment($this->user);
+    $provisioning                                     = $enrollment->provisioning_data;
+    $provisioning['providers']['lms_eight']['window'] = [
+        'start' => '2025-12-31T20:30:00Z',
+        'end'   => '2026-02-01T20:29:59Z',
+    ];
+    $enrollment->forceFill(['provisioning_data' => $provisioning])->saveQuietly();
+
+    $this->mock(LmsEightClientContract::class, function ($mock): void {
+        $mock->shouldNotReceive('createLoginUrl');
+        $mock->shouldNotReceive('listActiveCourses');
+    });
+
+    $this->postJson(route('api.v1.shop.student.courses.lms-eight.sso', ['enrollment' => $enrollment->uuid]))
+        ->assertUnprocessable();
+});
 
 /**
  * A provisioned LMS Eight enrollment whose stored reference is complete.

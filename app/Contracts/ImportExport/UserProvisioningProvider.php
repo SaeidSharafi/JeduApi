@@ -12,9 +12,10 @@ interface UserProvisioningProvider
 {
     /**
      * Ensure the standalone account exists and return the identity it established,
-     * which is recorded on the same row a purchase writes.
+     * which is recorded on the same row a purchase writes. An adapter that
+     * can verify the recorded account should do so before creating another.
      */
-    public function ensureUser(User $user): ?ProviderIdentityData;
+    public function ensureUser(User $user, ?ProviderIdentityData $recorded = null): ?ProviderIdentityData;
 
     /**
      * The key today's User data derives for this provider, or null when the

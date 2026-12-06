@@ -7,14 +7,15 @@ namespace App\Services\Fakes;
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Data\Integrations\LmsEightLoginUrlData;
 use App\Services\Provisioning\AccessWindow;
+use Closure;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
  * The deterministic LMS Eight client used by the E2E environment.
  *
- * It keeps the granted courses in memory so provisioning, revocation and the
- * panel read paths behave like the real provider within one E2E run, without
- * ever reaching the network.
+ * The resettable E2E cache shares grants between the app, queue and CLI. Tests
+ * outside E2E keep isolated in-memory grants and no provider calls hit the network.
  *
  * @codeCoverageIgnore
  */
@@ -56,23 +57,35 @@ final class FakeLmsEightService implements LmsEightClientContract
         AccessWindow $window,
         string $requestId,
     ): void {
-        $this->grants[$username][$courseId] = [
-            'id'    => (string) $courseId,
-            'slug'  => 'course-'.$courseId,
-            'title' => 'LMS Eight course '.$courseId,
-            'role'  => 'student',
-            'url'   => 'https://window.eight.ir/learn/'.$courseId,
-        ];
+        $this->changeGrants($username, static function (array $grants) use ($courseId): array {
+            $grants[$courseId] = [
+                'id'    => $courseId,
+                'slug'  => 'course-'.$courseId,
+                'title' => 'LMS Eight course '.$courseId,
+                'role'  => 'student',
+                'url'   => 'https://window.eight.ir/learn/'.$courseId,
+            ];
+
+            return $grants;
+        });
     }
 
     public function revokeCourseAccess(string $username, string $courseId, string $requestId): void
     {
-        unset($this->grants[$username][$courseId]);
+        $this->changeGrants($username, static function (array $grants) use ($courseId): array {
+            unset($grants[$courseId]);
+
+            return $grants;
+        });
     }
 
     public function listActiveCourses(string $username, string $requestId): array
     {
-        return array_values($this->grants[$username] ?? []);
+        $grants = app()->environment('e2e')
+            ? Cache::store('e2e')->get($this->grantKey($username), [])
+            : ($this->grants[$username] ?? []);
+
+        return array_values($grants);
     }
 
     public function listCourseModules(string $courseId, string $username, ?string $type, string $requestId): array
@@ -120,5 +133,26 @@ final class FakeLmsEightService implements LmsEightClientContract
             url: 'https://apiwindow.eight.ir/api/shop/v1/sso/consume/'.Str::uuid(),
             expires_at: now()->addMinute()->toISOString(),
         );
+    }
+
+    /** @param Closure(array<string, array<string, mixed>>): array<string, array<string, mixed>> $change */
+    private function changeGrants(string $username, Closure $change): void
+    {
+        if (! app()->environment('e2e')) {
+            $this->grants[$username] = $change($this->grants[$username] ?? []);
+
+            return;
+        }
+
+        $key   = $this->grantKey($username);
+        $cache = Cache::store('e2e');
+        $cache->lock($key.':write', 5)->block(2, static function () use ($cache, $key, $change): void {
+            $cache->forever($key, $change($cache->get($key, [])));
+        });
+    }
+
+    private function grantKey(string $username): string
+    {
+        return 'fake-lms-eight:grants:'.hash('sha256', $username);
     }
 }

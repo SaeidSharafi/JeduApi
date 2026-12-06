@@ -95,6 +95,25 @@ it('does not touch an enrollment with a revocation in progress', function (): vo
     expect($enrollment->fresh()->enrollment_status)->toBe(EnrollmentStatusEnum::ACTIVE);
 });
 
+it('does not overwrite a date or lifecycle change made while sweeping the same batch', function (array $interveningChange): void {
+    $trigger = expiringEnrollment();
+    $target  = expiringEnrollment();
+
+    Enrollment::updated(function (Enrollment $enrollment) use ($trigger, $target, $interveningChange): void {
+        if ($enrollment->is($trigger)) {
+            $target->updateQuietly($interveningChange);
+        }
+    });
+
+    artisan('enrollments:expire-access')->assertExitCode(0);
+
+    expect($trigger->fresh()->enrollment_status)->toBe(EnrollmentStatusEnum::EXPIRED)
+        ->and($target->fresh()->enrollment_status)->toBe($interveningChange['enrollment_status'] ?? EnrollmentStatusEnum::ACTIVE);
+})->with([
+    'extension' => [['access_end_date' => '2026-12-31']],
+    'refund'    => [['enrollment_status' => EnrollmentStatusEnum::CANCELLED, 'revocation_status' => EnrollmentRevocationStatusEnum::REVOKED]],
+]);
+
 it('is idempotent', function (): void {
     $enrollment = expiringEnrollment();
 

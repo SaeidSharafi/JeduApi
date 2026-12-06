@@ -8,6 +8,7 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Models\Enrollment;
 use App\Services\Enrollment\EnrollmentAccessState;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Persists the expiry the read path already derives.
@@ -18,7 +19,7 @@ use Illuminate\Console\Command;
  */
 final class ExpireEnrollmentsCommand extends Command
 {
-    protected $signature = 'enrollments:expire-access {--limit=1000 : Maximum enrollments to inspect in one run}';
+    protected $signature = 'enrollments:expire-access {--limit=1000 : Maximum enrollments to expire in one run}';
 
     protected $description = 'Move active enrollments whose access window has passed to expired';
 
@@ -42,12 +43,34 @@ final class ExpireEnrollmentsCommand extends Command
                 continue;
             }
 
-            $enrollment->update(['enrollment_status' => EnrollmentStatusEnum::EXPIRED]);
-            $expired++;
+            $expired += (int) $this->expireIfStillEligible($enrollment->id, $accessState);
         }
 
         $this->info("Expired {$expired} enrollment(s).");
 
         return self::SUCCESS;
+    }
+
+    private function expireIfStillEligible(int $enrollmentId, EnrollmentAccessState $accessState): bool
+    {
+        return DB::transaction(function () use ($enrollmentId, $accessState): bool {
+            $current = Enrollment::query()->lockForUpdate()->find($enrollmentId);
+            if ($current === null
+                || $current->enrollment_status !== EnrollmentStatusEnum::ACTIVE
+                || $current->revocation_status !== null) {
+                return false;
+            }
+
+            // Duration can affect the decision when no explicit end is stored.
+            if ($current->access_start_date !== null && $current->access_end_date === null) {
+                $current->setRelation('productDeliveryOption', $current->productDeliveryOption()->sharedLock()->first());
+            }
+
+            if ($accessState->status($current) !== EnrollmentStatusEnum::EXPIRED) {
+                return false;
+            }
+
+            return $current->update(['enrollment_status' => EnrollmentStatusEnum::EXPIRED]);
+        }, attempts: 3);
     }
 }

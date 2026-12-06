@@ -37,7 +37,7 @@ final class RefreshEnrollmentProgressController extends Controller
 
         return apiResponse()->success(
             data: $result,
-            message: $result['message'],
+            message: $result->message,
         );
     }
 }

@@ -97,9 +97,11 @@ it('shows no access end when the access window is unlimited', function (): void 
         ->assertJsonPath('data.delivery_access.access.is_unlimited', true);
 });
 
-it('shows the last confirmed window after the provider rejects an extension', function (): void {
+it('distinguishes the intended extension from its lapsed confirmed window', function (): void {
+    $this->travelTo('2026-02-15 12:00:00');
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
     $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
         'access_start_date' => '2026-01-01',
         'access_end_date'   => '2026-03-01',
         'provisioning_data' => [
@@ -121,12 +123,12 @@ it('shows the last confirmed window after the provider rejects an extension', fu
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
-        // The root dates and the nested block are one window: the stored grant wins
-        // over the local enrollment dates, so they can never disagree.
         ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
-        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', verta(Carbon\Carbon::parse('2026-03-01'))->format('Y-m-d H:i:s'))
         ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
-        ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', verta(Carbon\Carbon::parse('2026-03-01'))->format('Y-m-d H:i:s'))
+        ->assertJsonPath('data.delivery_access.confirmed_access.ends_at', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.is_ready', false)
         ->assertJsonPath('data.delivery_access.access.is_unlimited', false);
 });
 
@@ -265,7 +267,13 @@ it('keeps unlimited provider-window delivery access ready', function (DeliveryMe
         'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
         'access_start_date' => '2026-01-01',
         'access_end_date'   => null,
-        'provisioning_data' => ['providers' => [$provider => ['status' => 'success']]],
+        'provisioning_data' => ['providers' => [$provider => [
+            'status' => 'success',
+            'data'   => $provider === 'moodle'
+                ? ['moodle_user_id' => 42, 'moodle_username' => 'nc0012345678', 'moodle_course_id' => 99]
+                : ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+            'window' => ['start' => '2025-12-31T20:30:00Z', 'end' => null],
+        ]]],
     ])->saveQuietly();
 
     $this->travelTo('2036-01-01 12:00:00');
@@ -975,6 +983,7 @@ it('shows lms eight progress, completion, grade and modules from the stored sync
         ->assertJsonPath('data.delivery_access.modules.1.id', 'quiz_1')
         ->assertJsonPath('data.delivery_access.modules.1.status', 'attempted')
         ->assertJsonPath('data.delivery_access.modules.1.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.modules.1.grade_percent', 65.0)
         ->assertJsonPath('data.delivery_access.modules.1.url', 'https://window.eight.ir/learn/88/quiz_1');
 });
 
@@ -1077,11 +1086,43 @@ it('redacts every lms eight course result while the survey locks results', funct
         ->assertJsonPath('data.delivery_access.progress_percent', null)
         ->assertJsonPath('data.delivery_access.modules', null);
 
+    $list = $this->getJson(route('api.v1.shop.student.courses.index'))->assertOk();
+    expect($list->json('data.data.0.provisioning_data.providers.lms_eight'))->not->toHaveKey('sync');
+
+    $enrollment->forceFill(['survey_completed_at' => now()])->saveQuietly();
+    $this->getJson(route('api.v1.shop.student.courses.index'))
+        ->assertOk()
+        ->assertJsonPath('data.data.0.provisioning_data.providers.lms_eight.sync.modules.0.grade_percent', 65);
+
     // Redaction is a read-time concern: the stored sync block is untouched.
     expect(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync.progress_percent'))
         ->toBe(42.5)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync.modules.0.id'))
         ->toBe('quiz_1');
+});
+
+it('withholds expired SpotPlayer credentials from the course detail and list', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subMonth()->toDateString(),
+        'access_end_date'   => now()->subDay()->toDateString(),
+        'provisioning_data' => ['providers' => ['spotplayer' => [
+            'status' => 'success',
+            'data'   => ['spot_id' => 'spot-course', 'license_key' => 'secret', 'player_url' => 'https://app.spotplayer.ir/license'],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.delivery_access.license_key', null)
+        ->assertJsonPath('data.delivery_access.player_url', null);
+
+    $list = $this->getJson(route('api.v1.shop.student.courses.index'))->assertOk();
+    expect($list->json('data.data.0.provisioning_data.providers.spotplayer.data'))
+        ->not->toHaveKey('license_key')
+        ->not->toHaveKey('player_url');
 });
 
 it('show returns spotplayer delivery_access for video_platform_spotplayer enrollment', function (): void {

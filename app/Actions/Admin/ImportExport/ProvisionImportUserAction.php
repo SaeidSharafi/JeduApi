@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\ImportExport;
 
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Enums\ImportExport\ImportRunStatusEnum;
 use App\Enums\ImportExport\ProviderOutcomeStatusEnum;
 use App\Enums\ImportExport\UserProvisioningProviderEnum;
+use App\Enums\ProviderKeySourceEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\ImportRun;
@@ -47,13 +49,24 @@ final readonly class ProvisionImportUserAction
 
                 return;
             }
-            if ($account->status !== 'succeeded' && ($row->providers[$provider->value]['attempts'] ?? 0) >= self::MAX_ATTEMPTS) {
+            // An import replay must not trust the local success marker when a
+            // known Moodle account can be verified by its numeric ID.
+            $needsProvider = $account->status !== 'succeeded'
+                || ($provider === UserProvisioningProviderEnum::MOODLE && $account->external_id !== null);
+            if ($needsProvider && ($row->providers[$provider->value]['attempts'] ?? 0) >= self::MAX_ATTEMPTS) {
                 $this->record($row, $provider, $adapter->canReplay() ? 'retryable_failed' : 'failed', __('imports.provider_results.failed'));
 
                 return;
             }
-            if ($account->status !== 'succeeded' && $account->key !== null) {
-                $expectedKey = $adapter->expectedKey($user);
+            if ($account->key !== null) {
+                try {
+                    $expectedKey = $adapter->expectedKey($user);
+                } catch (UnrecoverableProvisioningException) {
+                    $this->identities->record($user, $provider->value, null, 'failed');
+                    $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
+
+                    return;
+                }
                 if ($expectedKey !== null && $account->key !== $expectedKey) {
                     // The recorded key and today's derivation disagree, so the
                     // provider would address a second account. Stop and let staff
@@ -65,12 +78,21 @@ final readonly class ProvisionImportUserAction
                 }
             }
             $this->record($row, $provider, 'processing', null, true);
-            if ($account->status !== 'succeeded') {
+            if ($needsProvider) {
                 $this->identities->record($user, $provider->value, null, 'processing');
                 try {
-                    $identity = $adapter->ensureUser($user);
+                    $recorded = $provider === UserProvisioningProviderEnum::MOODLE && ($account->key !== null || $account->external_id !== null)
+                        ? new ProviderIdentityData($account->key, $account->external_id, $account->key_source ?? ProviderKeySourceEnum::DERIVED)
+                        : null;
+                    $identity = $adapter->ensureUser($user, $recorded);
                     $this->identities->record($user, $provider->value, $identity, 'succeeded');
                 } catch (Throwable $exception) {
+                    if ($exception instanceof UnrecoverableProvisioningException && ($exception->metaData['identity_drift'] ?? false)) {
+                        $this->identities->record($user, $provider->value, null, 'failed');
+                        $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
+
+                        return;
+                    }
                     $transient = $exception instanceof RecoverableProvisioningException || $exception instanceof ConnectionException;
                     $retryable = $transient              && $adapter->canReplay();
                     $ambiguous = ! $adapter->canReplay() && (! ($exception instanceof UnrecoverableProvisioningException) || ($exception->metaData['ambiguous_outcome'] ?? false));

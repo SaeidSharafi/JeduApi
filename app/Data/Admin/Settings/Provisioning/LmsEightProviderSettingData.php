@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Settings\Provisioning;
 
+use App\Services\Integrations\LmsEightHostPolicy;
+use Closure;
+
 /**
  * The flat LMS Eight provider settings the panel edits.
  *
@@ -62,16 +65,35 @@ final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<string|Closure>>
      */
     public static function rules(): array
     {
         return [
             'enabled'  => self::enabledRule(),
-            'base_url' => ['nullable', 'url'],
-            'api_key'  => ['nullable', 'string'],
-            'origin'   => ['nullable', 'url'],
-            'timeout'  => ['nullable', 'integer', 'min:1'],
+            'base_url' => ['bail', 'nullable', 'string', static function (string $attribute, string $value, Closure $fail): void {
+                if (! LmsEightHostPolicy::allowsApiBaseUrl($value)) {
+                    $fail('validation.url')->translate();
+                }
+            }],
+            'api_key' => ['nullable', 'string'],
+            'origin'  => ['bail', 'nullable', 'string', static function (string $attribute, string $value, Closure $fail): void {
+                if (! LmsEightHostPolicy::allowsOrigin($value)) {
+                    $fail('validation.url')->translate();
+                }
+            }],
+            'timeout' => ['nullable', 'integer', 'min:1'],
         ];
+    }
+
+    /** @param  array<string, mixed>  $settings */
+    protected static function hasValidConnection(array $settings): bool
+    {
+        return is_string($settings['api_key'])
+            && mb_trim($settings['api_key']) !== ''
+            && is_string($settings['base_url'])
+            && LmsEightHostPolicy::allowsApiBaseUrl($settings['base_url'])
+            && is_string($settings['origin'])
+            && LmsEightHostPolicy::allowsOrigin($settings['origin']);
     }
 }

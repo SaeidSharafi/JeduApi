@@ -230,6 +230,30 @@ describe('identity matching', function (): void {
         $response->assertJsonPath('data.rows.1.errors.*.code', ['duplicate_identity', 'required']);
     });
 
+    it('rejects a type-only update whose resulting civil ID belongs to another user', function (): void {
+        $this->authorized_user([PermissionEnum::IMPORT_PREVIEW]);
+        User::factory()->create([
+            'civil_id'      => '0012-345678',
+            'civil_id_type' => CivilIdTypeEnum::PASSPORT->value,
+        ]);
+        $target = User::factory()->create([
+            'civil_id'      => '0012345678',
+            'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
+        ]);
+
+        $response = postImportPreview($this, userImportFile([userImportRow([
+            'phone'         => $target->phone,
+            'email'         => $target->email,
+            'civil_id'      => '',
+            'civil_id_type' => CivilIdTypeEnum::PASSPORT->value,
+        ])]));
+
+        $response->assertSuccessful();
+        $response->assertJsonPath('data.summary.valid_rows', 0);
+        $response->assertJsonPath('data.rows.0.errors.0.field', 'civil_id');
+        $response->assertJsonPath('data.rows.0.errors.0.code', 'identity_conflict');
+    });
+
     it('rejects an identity conflicting with another existing user', function (): void {
         $this->authorized_user([PermissionEnum::IMPORT_PREVIEW]);
         User::factory()->create(['email' => 'taken@example.com']);
@@ -380,7 +404,7 @@ describe('file shape', function (): void {
 
         $response = $this->post(
             route('api.v1.admin.imports.preview', ['resource' => 'users', 'identity_key' => 'phone']),
-            ['file'   => UploadedFile::fake()->createWithContent('users.csv', "first_name\nAli\n")],
+            ['file' => UploadedFile::fake()->createWithContent('users.csv', "first_name\nAli\n")],
             ['Accept' => 'application/json'],
         );
 
@@ -402,7 +426,7 @@ describe('file shape', function (): void {
 
         $response = $this->post(
             route('api.v1.admin.imports.preview', ['resource' => 'users']),
-            ['file'   => userImportFile([userImportRow()])],
+            ['file' => userImportFile([userImportRow()])],
             ['Accept' => 'application/json'],
         );
 
@@ -425,7 +449,7 @@ describe('file shape', function (): void {
 
         $response = $this->post(
             route('api.v1.admin.imports.preview', ['resource' => 'unknown_resource']),
-            ['file'   => userImportFile([userImportRow()])],
+            ['file' => userImportFile([userImportRow()])],
             ['Accept' => 'application/json'],
         );
 

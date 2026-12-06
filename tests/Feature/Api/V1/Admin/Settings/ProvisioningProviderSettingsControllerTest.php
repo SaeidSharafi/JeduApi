@@ -76,7 +76,7 @@ function provisioningProviderPayload(string $provider, array $overrides = []): a
         ],
         ProvisioningProviderSettingsEnum::LMS_EIGHT->value => [
             'enabled'  => true,
-            'base_url' => 'https://lmseight.test',
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
             'api_key'  => 'lms-eight-key',
             'origin'   => 'https://api.eight.ir',
         ],
@@ -351,11 +351,27 @@ describe('index', function (): void {
 
         $this->putJson(provisioningProviderUrl('update', ['provider' => ProvisioningProviderSettingsEnum::LMS_EIGHT->value]), [
             'enabled'  => true,
-            'base_url' => 'https://lmseight.test',
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
             'api_key'  => 'lms-eight-key',
         ])->assertUnprocessable()
             ->assertJsonValidationErrors(['origin']);
     });
+
+    it('rejects invalid lms eight connection URLs', function (string $field, string $url): void {
+        $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
+
+        $this->putJson(provisioningProviderUrl('update', ['provider' => ProvisioningProviderSettingsEnum::LMS_EIGHT->value]), array_replace([
+            'enabled'  => true,
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
+            'api_key'  => 'lms-eight-key',
+            'origin'   => 'https://shop.example.ir',
+        ], [$field => $url]))->assertUnprocessable()
+            ->assertJsonValidationErrors([$field]);
+    })->with([
+        'retired base'     => ['base_url', 'https://lms.eight.ir/api/shop/v1'],
+        'cleartext origin' => ['origin', 'http://shop.example.ir'],
+        'origin path'      => ['origin', 'https://shop.example.ir/path'],
+    ]);
 
     it('resolves spot player defaults from the seeded row and the provisioning config', function (): void {
         $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);

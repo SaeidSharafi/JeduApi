@@ -27,9 +27,11 @@ files remain the contract this integration was written against.
 No endpoint of this API connects to `lms.eight.ir`. It is not a legacy base URL
 and must never be configured, stored, emitted in a link, or put in a fixture.
 The host policy lives in one class, `App\Services\Integrations\LmsEightHostPolicy`:
-`LmsEightService::createLoginUrl()` rejects any issued URL whose host is not
-`apiwindow.eight.ir` or `window.eight.ir`, and the entry action only forwards a
-stored course URL whose host is `window.eight.ir`.
+the client only sends requests to a configured HTTPS `apiwindow.eight.ir` base,
+does not follow redirects, and rejects issued URLs outside HTTPS on
+`apiwindow.eight.ir` or `window.eight.ir`. Course and module URLs must use the
+HTTPS learning host. If a valid stored destination is missing, entry looks up
+the enrolled course before asking for a ticket.
 
 ## Request rules
 
@@ -59,8 +61,9 @@ learner to that account.
 ## Rate limit
 
 **60 requests / minute / API key.** A `429` carries `Retry-After`; the shop
-releases the attempt for exactly that delay. The budget is spent per outgoing
-call inside `LmsEightService::request()` (key `lms-eight-api`), because one
+releases the attempt for that delay while queue deliveries remain. The budget is
+reserved atomically per outgoing call inside `LmsEightService::request()`, using
+an API-key fingerprint rather than the credential itself, because one
 provisioning flow makes up to three calls (user sync, grant, active-course read).
 Exhausting it raises a recoverable failure with `retry_after` instead of
 sleeping; single purchases, reconciliation, revocation and

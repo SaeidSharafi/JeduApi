@@ -95,6 +95,30 @@ it('clears the cached tokenable when the customer profile is updated', function 
     ]))->toBeNull();
 });
 
+it('rejects a passport already owned under a different canonical spelling', function (): void {
+    App\Models\User::factory()->create([
+        'civil_id'      => ' Ab-۰۰١۲۳۴ ',
+        'civil_id_type' => App\Enums\User\CivilIdTypeEnum::PASSPORT->value,
+    ]);
+    $user = App\Models\User::factory()->create(['civil_id' => null, 'civil_id_type' => null]);
+
+    $this->customer($user)->putJson(route('api.v1.shop.profile.update'), [
+        'first_name'       => 'John',
+        'last_name'        => 'Doe',
+        'email'            => 'canonical-profile@example.com',
+        'civil_id'         => 'aB001234',
+        'civil_id_type'    => App\Enums\User\CivilIdTypeEnum::PASSPORT->value,
+        'date_of_birth'    => '1402-01-01',
+        'father_name'      => 'Father Name',
+        'gender'           => App\Enums\User\GenderEnum::MALE->value,
+        'education_level'  => App\Enums\User\EducationLevelEnum::BACHELOR->value,
+        'field_of_study'   => 'Computer Science',
+        'education_status' => App\Enums\User\EducationStatusEnum::GRADUATED->value,
+    ])->assertUnprocessable()->assertJsonValidationErrors('civil_id');
+
+    expect($user->fresh()->civil_id)->toBeNull();
+});
+
 it('update all fields on newly created profile', function (): void {
     $user = App\Models\User::create([
         'phone' => '09123456789',

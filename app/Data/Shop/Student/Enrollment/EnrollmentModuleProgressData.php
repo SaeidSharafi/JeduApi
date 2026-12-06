@@ -21,5 +21,6 @@ final class EnrollmentModuleProgressData extends Data
         public string $status,
         public ?float $progress_percent = null,
         public ?string $url = null,
+        public ?float $grade_percent = null,
     ) {}
 }

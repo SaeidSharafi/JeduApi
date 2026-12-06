@@ -862,7 +862,7 @@ it('keeps local access authoritative when reconciliation fails', function (): vo
         ->and(data_get($enrollment->fresh()->provisioning_data, 'reconciliation.status'))->toBe('failed');
 });
 
-it('keeps the confirmed Moodle grant after a failed extension and lets a waiting refund revoke it', function (): void {
+it('does not re-grant an extension queued before a refund and lets the refund revoke the confirmed grant', function (): void {
     Queue::fake([ProvisionEnrollmentProviderJob::class, RevokeEnrollmentProviderJob::class]);
     $enrollment = enrollmentWithConfirmedMoodleWindow();
     $confirmed  = data_get($enrollment->provisioning_data, 'providers.moodle');
@@ -881,10 +881,8 @@ it('keeps the confirmed Moodle grant after a failed extension and lets a waiting
     $client = $this->mock(MoodleClientContract::class);
     $client->shouldReceive('isEnabled')->andReturnTrue();
     $client->shouldReceive('assertConfigured');
-    $client->shouldReceive('findUsernameById')->once()->with(42)->andReturn('nc0012345678');
-    $client->shouldReceive('getDefaultRoleId')->andReturn(5);
-    $client->shouldReceive('enrollUser')->once()->with(42, 99, 1767213000, 1772310599, 5)
-        ->andThrow(new UnrecoverableProvisioningException('Moodle rejected the extension', 422, metaData: ['provider_trace_id' => 'trace-42']));
+    $client->shouldNotReceive('findUsernameById');
+    $client->shouldNotReceive('enrollUser');
     $client->shouldReceive('unenrollUser')->once()->with(42, 99);
 
     expect(fn () => (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
@@ -892,14 +890,13 @@ it('keeps the confirmed Moodle grant after a failed extension and lets a waiting
         app(ProvisioningProviderRegistry::class),
         app(AccessWindowResolver::class),
         app(ProviderIdentityService::class),
-    ))->toThrow(UnrecoverableProvisioningException::class, 'Moodle rejected the extension');
+    ))->toThrow(UnrecoverableProvisioningException::class, __('messages.provisioning.reconciliation_stale'));
 
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED);
     expect($attempt->failure_metadata)->toMatchArray([
-        'kind'              => 'access_reconciliation',
-        'requested_status'  => 'active',
-        'access_end_date'   => '2026-02-28',
-        'provider_trace_id' => 'trace-42',
+        'kind'             => 'access_reconciliation',
+        'requested_status' => 'active',
+        'access_end_date'  => '2026-02-28',
     ]);
     $enrollment->refresh();
     expect($enrollment->provisioning_status)->toBe(ProvisioningStatusEnum::HEALTHY);
@@ -1341,6 +1338,11 @@ it('releases a rate-limited attempt for the advertised delay instead of failing 
     {
         public ?int $released = null;
 
+        public function attempts(): int
+        {
+            return 1;
+        }
+
         public function release(int $delay = 0): void
         {
             $this->released = $delay;
@@ -1357,6 +1359,49 @@ it('releases a rate-limited attempt for the advertised delay instead of failing 
 
     expect($queueJob->released)->toBe(42)
         ->and($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::RETRY_SCHEDULED);
+});
+
+it('settles an exhausted provider attempt and completes a refund when there was no grant', function (): void {
+    Queue::fake();
+    $enrollment = lmsEightJobEnrollment();
+    $attempts   = app(ProvisioningAttemptService::class);
+    $attempt    = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+    $attempts->start($attempt->id);
+    $attempts->scheduleRetry($attempt);
+    app(EnrollmentRevocationService::class)->begin($enrollment);
+
+    (new ProvisionEnrollmentProviderJob($attempt->id))->failed(new RecoverableProvisioningException('Retry budget exhausted.'));
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::FAILED)
+        ->and($attempt->retryable)->toBeTrue()
+        ->and($enrollment->refresh()->isRevocationComplete())->toBeTrue();
+});
+
+it('keeps the revocable grant when Eight course link discovery fails', function (): void {
+    $enrollment = lmsEightJobEnrollment();
+    $enrollment->update(['access_start_date' => '2026-01-01', 'access_end_date' => '2026-02-01']);
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once();
+    $client->shouldReceive('grantCourseAccess')->once();
+    $client->shouldReceive('listActiveCourses')->once()->andThrow(new RecoverableProvisioningException('No request budget.', 429));
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(ProviderIdentityService::class),
+    );
+
+    $outcome = data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight');
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED)
+        ->and(data_get($outcome, 'data.lms_username'))->toBe('nc0012345678')
+        ->and(data_get($outcome, 'data.lms_course_id'))->toBe(88)
+        ->and(data_get($outcome, 'data.course_url'))->toBeNull()
+        ->and(data_get($outcome, 'window.start'))->not->toBeNull();
 });
 
 it('provisions an lms eight purchase through the attempt seam and stores its typed reference', function (): void {

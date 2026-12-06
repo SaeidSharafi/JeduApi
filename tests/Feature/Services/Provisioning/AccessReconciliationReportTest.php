@@ -9,6 +9,7 @@ use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\ProvisioningProviderEnum;
+use App\Enums\User\CivilIdTypeEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -426,9 +427,9 @@ it('produces the same report twice without writing anything', function (): void 
         ->and($enrollment->provisioningAttempts()->count())->toBe(0);
 });
 
-it('repairs idempotent window drift and leaves the second report clean', function (): void {
+it('repairs only the inspected provider and leaves its second report clean', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
-    seedLmsEightGrant();
+    $fake       = seedLmsEightGrant();
     $enrollment = reconcileAccessEnrollment(
         ProvisioningProviderEnum::LMS_EIGHT,
         EnrollmentStatusEnum::ACTIVE,
@@ -437,15 +438,24 @@ it('repairs idempotent window drift and leaves the second report clean', functio
         CarbonImmutable::parse('2026-01-01 00:00:00', 'Asia/Tehran'),
         CarbonImmutable::parse('2026-01-10 23:59:59', 'Asia/Tehran'),
     );
+    $enrollment->customer->updateQuietly(['civil_id' => '1234567890', 'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE]);
+    $fake->grantCourseAccess('nc1234567890', '55', new AccessWindow(null, null), 'seed');
+    $outcomes                                                   = $enrollment->provisioning_data;
+    $outcomes['providers']['lms_eight']['data']['lms_username'] = 'nc1234567890';
+    $plan                                                       = $enrollment->provisioning_plan;
+    $plan['providers'][]                                        = ['provider' => 'ims', 'applicable' => true, 'readiness' => 'ready'];
+    $enrollment->forceFill(['provisioning_plan' => $plan, 'provisioning_data' => $outcomes])->saveQuietly();
     $report = app(AccessReconciliationReport::class);
 
-    $repaired = $report->run(repair: true);
+    $repaired = $report->run(provider: ProvisioningProviderEnum::LMS_EIGHT, repair: true);
 
     expect($repaired->entries[0]->repaired)->toBeTrue()
         ->and($enrollment->provisioningAttempts()->count())->toBe(1);
 
     $attempt = $enrollment->provisioningAttempts()->sole();
-    expect(data_get($attempt->failure_metadata, 'kind'))->toBe('access_reconciliation')
+    expect($attempt->provider)->toBe(ProvisioningProviderEnum::LMS_EIGHT)
+        ->and(data_get($attempt->failure_metadata, 'repair_only'))->toBeTrue()
+        ->and(data_get($attempt->failure_metadata, 'kind'))->toBe('access_reconciliation')
         ->and(data_get($attempt->failure_metadata, 'requested_status'))->toBe(EnrollmentStatusEnum::ACTIVE->value)
         ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.window.end'))
         ->toBe(CarbonImmutable::parse('2026-03-01', 'Asia/Tehran')->endOfDay()->toISOString());
@@ -455,4 +465,87 @@ it('repairs idempotent window drift and leaves the second report clean', functio
     expect($second->entries[0]->direction)->toBeNull()
         ->and($second->entries[0]->unknown)->toBeFalse()
         ->and($enrollment->provisioningAttempts()->count())->toBe(1);
+});
+
+it('filters by provider before applying the enrollment limit', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    $start = CarbonImmutable::parse('2026-01-01', 'Asia/Tehran');
+    reconcileAccessEnrollment(ProvisioningProviderEnum::MOODLE, EnrollmentStatusEnum::ACTIVE, '2026-01-01', '2026-03-01', $start, null);
+    $eight = reconcileAccessEnrollment(ProvisioningProviderEnum::LMS_EIGHT, EnrollmentStatusEnum::ACTIVE, '2026-01-01', '2026-03-01', $start, null);
+
+    $result = app(AccessReconciliationReport::class)->run(provider: ProvisioningProviderEnum::LMS_EIGHT, limit: 1);
+
+    expect($result->truncated)->toBeFalse()
+        ->and($result->entries)->toHaveCount(1)
+        ->and($result->entries[0]->enrollmentUuid)->toBe($eight->uuid);
+});
+
+it('reports missing live membership without repairing it', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    $fake = seedLmsEightGrant();
+    $fake->revokeCourseAccess('reconcile_user', '55', 'seed');
+    $enrollment = reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::ACTIVE,
+        '2026-01-01',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-03-01', 'Asia/Tehran')->endOfDay(),
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run(repair: true)->entries[0];
+
+    expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_ENDS_EARLIER)
+        ->and($entry->note)->toBe('provider_membership_missing')
+        ->and($entry->repairable)->toBeFalse()
+        ->and($enrollment->provisioningAttempts()->count())->toBe(0);
+});
+
+it('reports a grant still present after revocation even though the dates cover today', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    seedLmsEightGrant();
+    $enrollment = reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::ACTIVE,
+        '2026-01-01',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-01-10', 'Asia/Tehran')->endOfDay(),
+        providerRevocation: EnrollmentRevocationStatusEnum::REVOKED,
+    );
+
+    $entry = app(AccessReconciliationReport::class)->run(repair: true)->entries[0];
+
+    expect($entry->direction)->toBe(AccessDriftDirectionEnum::PROVIDER_STILL_ALLOWS_AFTER_EXPIRY)
+        ->and($entry->note)->toBe('provider_access_present_despite_revocation')
+        ->and($entry->repairable)->toBeFalse()
+        ->and($enrollment->provisioningAttempts()->count())->toBe(0);
+});
+
+it('skips repair if the enrollment was suspended during provider inspection', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-02-01 12:00:00', 'Asia/Tehran'));
+    $enrollment = reconcileAccessEnrollment(
+        ProvisioningProviderEnum::LMS_EIGHT,
+        EnrollmentStatusEnum::ACTIVE,
+        '2026-01-01',
+        '2026-03-01',
+        CarbonImmutable::parse('2026-01-01', 'Asia/Tehran'),
+        CarbonImmutable::parse('2026-01-10', 'Asia/Tehran')->endOfDay(),
+    );
+    $this->mock(LmsEightClientContract::class, function ($mock) use ($enrollment): void {
+        $mock->shouldReceive('isEnabled')->andReturn(true);
+        $mock->shouldReceive('isReady')->andReturn(true);
+        $mock->shouldReceive('listActiveCourses')->once()->andReturnUsing(function () use ($enrollment): array {
+            $enrollment->updateQuietly(['enrollment_status' => EnrollmentStatusEnum::SUSPENDED]);
+
+            return [['id' => '55', 'role' => 'student']];
+        });
+    });
+
+    $entry = app(AccessReconciliationReport::class)->run(repair: true)->entries[0];
+
+    expect($entry->repaired)->toBeFalse()
+        ->and($entry->note)->toBe('repair_skipped_stale_or_busy')
+        ->and($enrollment->provisioningAttempts()->count())->toBe(0);
 });

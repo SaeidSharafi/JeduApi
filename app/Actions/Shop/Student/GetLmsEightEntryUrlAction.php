@@ -8,11 +8,14 @@ use App\Contracts\Integrations\LmsEightClientContract;
 use App\Data\Provisioning\References\LmsEightProvisioningReference;
 use App\Data\Shop\Student\CourseEntryUrlData;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\ProvisioningOutcomeStatusEnum;
+use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Enrollment\EnrollmentAccessState;
 use App\Services\Integrations\LmsEightHostPolicy;
 use Carbon\CarbonImmutable;
+use Throwable;
 
 /**
  * Mints the one-time LMS Eight entry URL for a provisioned enrollment.
@@ -26,6 +29,7 @@ final readonly class GetLmsEightEntryUrlAction
     public function __construct(
         private LmsEightClientContract $lmsEight,
         private EnrollmentAccessState $accessState,
+        private GetConfirmedCourseAccessAction $confirmedAccess,
     ) {}
 
     public function handle(Enrollment $enrollment): CourseEntryUrlData
@@ -38,12 +42,43 @@ final readonly class GetLmsEightEntryUrlAction
         // window before the provider is asked for one.
         $this->accessState->assertCanEnter($enrollment);
 
-        $reference = $this->storedReference($enrollment);
+        $provider  = ProvisioningProviderEnum::LMS_EIGHT;
+        $reference = LmsEightProvisioningReference::fromEnrollment($enrollment);
+        if ($reference === null
+            || data_get($enrollment->provisioning_data, 'providers.lms_eight.status') !== ProvisioningOutcomeStatusEnum::SUCCESS->value
+            || ! $this->confirmedAccess->allowsEntry($enrollment, $provider, $this->confirmedAccess->handle($enrollment, $provider))
+        ) {
+            throw new UnrecoverableProvisioningException(__('messages.enrollments.provisioning_incomplete'));
+        }
+
+        $requestId = 'enrollment:'.$enrollment->uuid.':entry';
+        $redirect  = $this->redirectPath($reference->course_url);
+
+        // A destination is optional: the provider accepts a bare ticket and
+        // falls back to its own panel. Never let a missing (or rate-limited)
+        // course lookup turn a real grant into a dead end.
+        if ($redirect === null) {
+            try {
+                foreach ($this->lmsEight->listActiveCourses($reference->lms_username, $requestId) as $course) {
+                    if ((string) ($course['id'] ?? '') === (string) $reference->lms_course_id
+                        && ($course['role'] ?? null) !== 'teacher'
+                        && is_string($course['url'] ?? null)
+                    ) {
+                        $redirect = $this->redirectPath($course['url']);
+                        if ($redirect !== null) {
+                            break;
+                        }
+                    }
+                }
+            } catch (Throwable) {
+                // The destination is best-effort; a ticket without one is still entry.
+            }
+        }
 
         $loginUrl = $this->lmsEight->createLoginUrl(
             $reference->lms_username,
-            $this->redirectPath($reference->course_url),
-            'enrollment:'.$enrollment->uuid.':entry',
+            $redirect,
+            $requestId,
         );
 
         return new CourseEntryUrlData(
@@ -57,30 +92,13 @@ final readonly class GetLmsEightEntryUrlAction
     }
 
     /**
-     * The stored grant reference, or an incomplete-provisioning failure.
-     *
-     * A reference that cannot be rebuilt has lost the learner username or the
-     * course reference, so no entry ticket can be addressed to it.
-     */
-    private function storedReference(Enrollment $enrollment): LmsEightProvisioningReference
-    {
-        return LmsEightProvisioningReference::fromEnrollment($enrollment)
-            ?? throw new UnrecoverableProvisioningException(__('messages.enrollments.provisioning_incomplete'));
-    }
-
-    /**
      * The provider accepts an absolute URL on its learning host or a safe
      * relative path. A stored course URL on any other host — the retired LMS
      * host included — is never forwarded as a redirect target.
      */
     private function redirectPath(?string $courseUrl): ?string
     {
-        if ($courseUrl === null || $courseUrl === '') {
-            return null;
-        }
-
-        $host = parse_url($courseUrl, PHP_URL_HOST);
-        if (! LmsEightHostPolicy::isLearningHost(is_string($host) ? $host : null)) {
+        if ($courseUrl === null || ! LmsEightHostPolicy::allowsLearningLink($courseUrl)) {
             return null;
         }
 
@@ -89,6 +107,8 @@ final readonly class GetLmsEightEntryUrlAction
             return null;
         }
 
-        return $path;
+        $query = parse_url($courseUrl, PHP_URL_QUERY);
+
+        return is_string($query) && $query !== '' ? $path.'?'.$query : $path;
     }
 }

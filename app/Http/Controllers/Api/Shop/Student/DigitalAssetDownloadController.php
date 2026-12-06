@@ -14,6 +14,7 @@ use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\DigitalAsset;
 use App\Models\Enrollment;
+use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Enrollment\EnrollmentAccessState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -36,11 +37,14 @@ final class DigitalAssetDownloadController extends Controller
      *
      * @responseFile 403 resources/responses/403.json
      * @responseFile 404 resources/responses/404.json
+     *
+     * @response 422 {"message": "The enrollment access window has expired or has not started."}
      */
     public function __invoke(
         Enrollment $enrollment,
         DigitalAsset $digitalAsset,
         EnrollmentAccessState $accessState,
+        AccessWindowResolver $windows,
     ): ApiResponseInterface|StreamedResponse|RedirectResponse {
         $user = auth()->user();
 
@@ -49,8 +53,12 @@ final class DigitalAssetDownloadController extends Controller
             return apiResponse()->forbidden(__('messages.digital_asset.no_access'));
         }
 
-        // 2. Verify enrollment is ACTIVE
-        if ($enrollment->enrollment_status !== EnrollmentStatusEnum::ACTIVE) {
+        // Preserve the existing forbidden response for non-window lifecycle states.
+        if (in_array($enrollment->enrollment_status, [
+            EnrollmentStatusEnum::AWAITING_PAYMENT,
+            EnrollmentStatusEnum::SUSPENDED,
+            EnrollmentStatusEnum::CANCELLED,
+        ], true)) {
             return apiResponse()->forbidden(__('messages.digital_asset.enrollment_not_active'));
         }
 
@@ -104,6 +112,10 @@ final class DigitalAssetDownloadController extends Controller
             $expiryDays = (int) config("filesystems.disks.{$media->disk}.temporary_url_expiry_days", 7);
             $expiryDays = max(1, min($expiryDays, 7));
             $expiresAt  = now()->addDays($expiryDays);
+            $windowEnd  = $windows->for($enrollment)->end;
+            if ($windowEnd !== null && $windowEnd->lessThan($expiresAt)) {
+                $expiresAt = $windowEnd;
+            }
 
             $url = $disk->temporaryUrl($path, $expiresAt, [
                 'ResponseContentType'        => $media->mime_type,

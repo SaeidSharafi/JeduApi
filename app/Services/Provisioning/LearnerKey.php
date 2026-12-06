@@ -6,11 +6,11 @@ namespace App\Services\Provisioning;
 
 use App\Enums\User\CivilIdTypeEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
-use App\Helpers\PersianDigitHelper;
+use App\Helpers\CanonicalCivilId;
 use App\Models\User;
 
 /**
- * Derives the single username every provider that names learners must use.
+ * Derives the shared username for providers that address learners by civil ID.
  *
  * The key is a lowercase civil-ID-type prefix plus the normalized civil ID, so a
  * national code, a foreigner code and a passport number can never collide into
@@ -28,21 +28,13 @@ final class LearnerKey
     public static function for(User $user): string
     {
         $type    = self::typeOf($user);
-        $civilId = self::normalize($user->civil_id);
+        $civilId = CanonicalCivilId::normalize($user->civil_id);
 
         if ($type === null || $civilId === '') {
             throw new UnrecoverableProvisioningException(__('messages.provisioning.learner_key_missing'));
         }
 
         return self::PREFIXES[$type->value].$civilId;
-    }
-
-    private static function normalize(?string $civilId): string
-    {
-        $normalized = mb_trim(PersianDigitHelper::toAscii($civilId));
-        $normalized = str_replace('-', '', $normalized);
-
-        return mb_strtolower(mb_trim($normalized));
     }
 
     /**

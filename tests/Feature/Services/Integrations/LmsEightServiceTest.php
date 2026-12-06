@@ -11,27 +11,35 @@ use App\Services\Integrations\LmsEightService;
 use App\Services\Provisioning\AccessWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 
 mutates(LmsEightService::class);
 
 beforeEach(function (): void {
-    RateLimiter::clear(LmsEightService::RATE_LIMIT_KEY);
+    RateLimiter::clear(lmsEightTestBucket('test-key'));
+    RateLimiter::clear(lmsEightTestBucket('other-key'));
 });
 
-function lmsEightService(): LmsEightService
+function lmsEightTestBucket(string $key): string
+{
+    return LmsEightService::RATE_LIMIT_KEY.':'.hash('sha256', $key);
+}
+
+/** @param array<string, mixed> $overrides */
+function lmsEightService(array $overrides = []): LmsEightService
 {
     Setting::query()->updateOrCreate(
         ['key' => 'lms_eight'],
         [
-            'value' => [
+            'value' => array_replace([
                 'enabled'  => true,
                 'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
                 'api_key'  => 'test-key',
                 'origin'   => 'https://api.eight.ir',
                 'timeout'  => 15,
-            ],
+            ], $overrides),
             'type'  => 'json',
             'group' => 'integrations',
         ],
@@ -153,6 +161,8 @@ it('treats a 403 course_access_denied as a missing resource rather than a config
 });
 
 it('mints one entry url and rejects a link outside the approved hosts', function (string $url, bool $allowed): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-04T12:30:00Z'));
+
     Http::fake([
         '*' => Http::response([
             'data' => ['url' => $url, 'expires_at' => '2026-12-04T12:31:00+00:00'],
@@ -162,7 +172,9 @@ it('mints one entry url and rejects a link outside the approved hosts', function
     $attempt = fn (): LmsEightLoginUrlData => lmsEightService()->createLoginUrl('nc1', '/panel', 'enrollment:uuid:sso');
 
     if ($allowed) {
-        expect($attempt()->url)->toBe($url);
+        $ticket = $attempt();
+        expect($ticket->url)->toBe($url)
+            ->and($ticket->expires_at)->toBe('2026-12-04T12:31:00+00:00');
         Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
             && $request->url()                                             === 'https://apiwindow.eight.ir/api/shop/v1/sso/login-url'
             && $request->data()                                            === ['username' => 'nc1', 'redirect_url' => '/panel']);
@@ -174,6 +186,10 @@ it('mints one entry url and rejects a link outside the approved hosts', function
     'learn host'   => ['https://window.eight.ir/learn/88', true],
     'retired host' => ['https://lms.eight.ir/api/shop/v1/sso/consume/TOKEN', false],
     'other host'   => ['https://example.com/sso/consume/TOKEN', false],
+    'cleartext'    => ['http://apiwindow.eight.ir/sso/consume/TOKEN', false],
+    'relative'     => ['//window.eight.ir/learn/88', false],
+    'other port'   => ['https://window.eight.ir:444/learn/88', false],
+    'credentials'  => ['https://user@window.eight.ir/learn/88', false],
 ]);
 
 it('unwraps the provider data envelope for the read endpoints', function (): void {
@@ -219,7 +235,7 @@ it('spends one per-key token for every outgoing call', function (): void {
     $client->grantCourseAccess('nc1', '88', new AccessWindow(null, null), 'req-b');
     $client->listActiveCourses('nc1', 'req-c');
 
-    expect(RateLimiter::attempts(LmsEightService::RATE_LIMIT_KEY))->toBe(3);
+    expect(RateLimiter::attempts(lmsEightTestBucket('test-key')))->toBe(3);
     Http::assertSentCount(3);
 });
 
@@ -227,7 +243,7 @@ it('refuses the sixty-first call in a minute as recoverable with a retry delay',
     Http::fake();
 
     for ($attempt = 0; $attempt < LmsEightService::RATE_LIMIT_PER_MINUTE; $attempt++) {
-        RateLimiter::hit(LmsEightService::RATE_LIMIT_KEY, 60);
+        RateLimiter::hit(lmsEightTestBucket('test-key'), 60);
     }
 
     try {
@@ -239,4 +255,94 @@ it('refuses the sixty-first call in a minute as recoverable with a retry delay',
     }
 
     Http::assertNothingSent();
+});
+
+it('does not make requests with invalid runtime connection settings', function (array $overrides): void {
+    Http::fake();
+    $client = lmsEightService($overrides);
+
+    expect($client->isReady())->toBeFalse()
+        ->and(fn () => $client->listActiveCourses('nc1', 'req'))->toThrow(UnrecoverableProvisioningException::class);
+    Http::assertNothingSent();
+})->with([
+    'retired base'   => [['base_url' => 'https://lms.eight.ir/api/shop/v1']],
+    'unrelated base' => [['base_url' => 'https://example.com/api/shop/v1']],
+    'cleartext base' => [['base_url' => 'http://apiwindow.eight.ir/api/shop/v1']],
+    'invalid origin' => [['origin' => 'https://api.eight.ir/path']],
+]);
+
+it('fails closed without passing unsafe course and module links through', function (): void {
+    Http::fake(['*' => Http::response(['data' => [['id' => '88', 'url' => 'http://window.eight.ir/learn/88']]])]);
+    $client = lmsEightService();
+
+    expect($client->listActiveCourses('nc1', 'req'))->toBe([['id' => '88']])
+        ->and($client->listCourseModules('88', 'nc1', null, 'req'))->toBe([['id' => '88']]);
+});
+
+it('rejects unusable ticket expiry metadata', function (mixed $expiry): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-04T12:30:00Z'));
+    Http::fake(['*' => Http::response(['data' => [
+        'url'        => 'https://apiwindow.eight.ir/api/shop/v1/sso/consume/ticket',
+        'expires_at' => $expiry,
+    ]], 201)]);
+
+    try {
+        lmsEightService()->createLoginUrl('nc1', null, 'req');
+        $this->fail('Expected invalid expiry to refuse issuance.');
+    } catch (UnrecoverableProvisioningException $exception) {
+        expect($exception->metaData)->toBe(['errorcode' => 'invalid_sso_expiry']);
+    }
+})->with([
+    'missing'    => [null],
+    'relative'   => ['tomorrow'],
+    'tz absent'  => ['2026-12-04T12:31:00'],
+    'impossible' => ['2027-02-31T12:31:00Z'],
+    'expired'    => ['2026-12-04T12:29:00Z'],
+]);
+
+it('honors an HTTP-date retry delay', function (): void {
+    $this->travelTo(CarbonImmutable::parse('2026-12-04T12:30:00Z'));
+    Http::fake(['*' => Http::response([], 429, ['Retry-After' => 'Fri, 04 Dec 2026 12:30:42 GMT'])]);
+
+    try {
+        lmsEightService()->listActiveCourses('nc1', 'req');
+        $this->fail('Expected a recoverable provisioning failure.');
+    } catch (RecoverableProvisioningException $exception) {
+        expect($exception->metaData['retry_after'])->toBe(42);
+    }
+});
+
+it('keeps API-key buckets separate when the first key is exhausted', function (): void {
+    Http::fake();
+    for ($i = 0; $i < LmsEightService::RATE_LIMIT_PER_MINUTE; $i++) {
+        RateLimiter::hit(lmsEightTestBucket('test-key'), 60);
+    }
+
+    expect(fn () => lmsEightService()->listActiveCourses('nc1', 'req'))->toThrow(RecoverableProvisioningException::class);
+    lmsEightService(['api_key' => 'other-key'])->listActiveCourses('nc1', 'req');
+
+    Http::assertSentCount(1);
+    Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer other-key'));
+});
+
+it('defers without spending a token while another worker reserves the budget', function (): void {
+    Http::fake();
+    $bucket = lmsEightTestBucket('test-key');
+    $client = lmsEightService();
+    $lock   = Cache::store(config('cache.limiter'))->lock($bucket.':reserve', 5);
+    expect($lock->get())->toBeTrue();
+
+    try {
+        $client->listActiveCourses('nc1', 'req');
+        $this->fail('Expected a recoverable reservation delay.');
+    } catch (RecoverableProvisioningException $exception) {
+        expect($exception->metaData['retry_after'])->toBe(1);
+        Http::assertNothingSent();
+    } finally {
+        $lock->release();
+    }
+
+    $client->listActiveCourses('nc1', 'req');
+    expect(RateLimiter::attempts($bucket))->toBe(1);
+    Http::assertSentCount(1);
 });
