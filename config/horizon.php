@@ -20,7 +20,9 @@ return [
         'password' => env('HORIZON_PASSWORD'),
     ],
     'waits' => [
-        'redis:default' => 60,
+        'redis:default'       => 60,
+        'redis:notifications' => 60,
+        'redis:provisioning'  => 60,
     ],
     'trim' => [
         'recent'        => 60,
@@ -87,6 +89,9 @@ return [
         'local' => [
             'supervisor-1' => [
                 'maxProcesses' => 3,
+                // Local runs one supervisor; it must cover every queue the app
+                // dispatches to. Production splits these across supervisors.
+                'queue' => ['default', 'notifications', 'provisioning'],
             ],
         ],
     ],
