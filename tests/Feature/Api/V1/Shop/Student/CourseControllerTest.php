@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Shop\Student\ListStudentEnrollmentsAction;
+use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
@@ -28,6 +29,24 @@ it('lists only course enrollments', function (): void {
         ->assertOk()
         ->assertJsonCount(1, 'data.data')
         ->assertJsonPath('data.data.0.uuid', $courseEnrollment->uuid);
+});
+
+it('lists the duration-based end and derived expiry without waiting for the sweep', function (): void {
+    $this->travelTo(now()->setDate(2026, 12, 6)->setTime(12, 0));
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+    $enrollment->productDeliveryOption->update(['access_days' => 3]);
+    $enrollment->update([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-12-01',
+        'access_end_date'   => null,
+    ]);
+
+    $this->getJson(route('api.v1.shop.student.courses.index'))
+        ->assertOk()
+        ->assertJsonPath('data.data.0.enrollment_status.value', 'expired')
+        ->assertJsonPath('data.data.0.access_end_date', fn (string $date): bool => str_starts_with($date, '1405-09-13 '));
+    expect($enrollment->fresh()->enrollment_status)->toBe(EnrollmentStatusEnum::ACTIVE)
+        ->and($enrollment->fresh()->access_end_date)->toBeNull();
 });
 
 it('redacts stored Moodle grades from course enrollment lists while survey results are locked', function (): void {
@@ -107,7 +126,12 @@ it('shows current user specific enrollment details', function (): void {
         ]);
     createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, 5);
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
-    $response   = $this->getJson(route('api.v1.shop.student.courses.show', [
+    $enrollment->update([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addDay()->toDateString(),
+    ]);
+    $response = $this->getJson(route('api.v1.shop.student.courses.show', [
         'enrollment' => $enrollment->uuid,
         'per_page'   => 1,
     ]));

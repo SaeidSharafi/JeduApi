@@ -35,9 +35,9 @@ final class ProvisioningProviderSettingsController extends Controller
      * returns a complete settings object.
      *
      * Each item contains:
-     * - `key` (string): Provider identifier. One of: `ims`, `moodle`, `spotplayer`, `skyroom`, `niliroom`.
+     * - `key` (string): Provider identifier. One of: `ims`, `moodle`, `spotplayer`, `skyroom`, `niliroom`, `lms_eight`.
      * - `label` (string): Localized display label.
-     * - `state` (object): `enabled`, `configured` (every required field is filled) and `ready` (`enabled && configured`).
+     * - `state` (object): `enabled`, `configured` (required connection fields are valid) and `ready` (`enabled && configured`).
      * - `schema` (object): Grouped field definitions. Groups: `general` (the switch and the behaviour defaults) and `connection` (service URL and credentials).
      * - `settings` (object): Effective values. Sensitive fields are always masked.
      *
@@ -63,7 +63,7 @@ final class ProvisioningProviderSettingsController extends Controller
      * the list. Moodle Quiz is not offered at all, so its key and any unknown
      * key are `404`.
      *
-     * @urlParam provider string required The provider key. Enum: `ims`, `moodle`, `spotplayer`, `skyroom`, `niliroom`. Example: ims
+     * @urlParam provider string required The provider key. Enum: `ims`, `moodle`, `spotplayer`, `skyroom`, `niliroom`, `lms_eight`. Example: ims
      *
      * @responseFile 200 resources/responses/admin/settings/provisioning-providers/show.json
      * @responseFile 403 resources/responses/403.json
@@ -82,8 +82,8 @@ final class ProvisioningProviderSettingsController extends Controller
      * The body is flat and uses the same keys as the item's `schema`. Because it
      * is resolved from the route's provider at runtime, no single Data class
      * owns the request, so its parameters are documented here for Scribe. Every
-     * provider accepts `enabled`; `timeout` exists only on `ims`, `moodle` and
-     * `spotplayer`, and the remaining fields depend on the provider. Non-secret
+     * provider accepts `enabled`; `timeout` exists only on `ims`, `moodle`,
+     * `spotplayer` and `lms_eight`, and the remaining fields depend on the provider. Non-secret
      * fields follow full-replace semantics: send the whole object from the form,
      * and any field that is omitted or cleared falls back to its configured
      * default. Sensitive fields — `api_key`, `api_token`, `token` and
@@ -95,13 +95,14 @@ final class ProvisioningProviderSettingsController extends Controller
      * connection fields so it can be staged, but turning it on without every
      * required field is rejected with a `422` naming the offending fields.
      *
-     * @urlParam provider string required The provider key. Enum: `ims`, `moodle`, `spotplayer`, `skyroom`, `niliroom`. Example: ims
+     * @urlParam provider string required The provider key. Enum: `ims`, `moodle`, `spotplayer`, `skyroom`, `niliroom`, `lms_eight`. Example: ims
      *
      * @bodyParam enabled boolean required Whether the provider may be used for provisioning. Example: true
-     * @bodyParam timeout integer nullable Request timeout in seconds. Used by `ims`, `moodle` and `spotplayer`. Example: 15
-     * @bodyParam base_url string nullable Service URL. Required while the provider is enabled by `ims`, `moodle` and `niliroom`, and optional for `skyroom`, which falls back to the shipped Skyroom API endpoint. Example: https://ims.example.ir
+     * @bodyParam timeout integer nullable Request timeout in seconds. Used by `ims`, `moodle`, `spotplayer` and `lms_eight`. Example: 15
+     * @bodyParam base_url string nullable Service URL. Required while the provider is enabled by `ims`, `moodle`, `niliroom` and `lms_eight`. For Eight use `https://apiwindow.eight.ir/api/shop/v1`. Optional for `skyroom`, which falls back to the shipped Skyroom API endpoint. Example: https://ims.example.ir
      * @bodyParam endpoint string nullable Service URL, named `endpoint` rather than `base_url`. Required while the provider is enabled. Used by `spotplayer`. Example: https://panel.spotplayer.ir/license/edit/
-     * @bodyParam api_key string nullable API key. Required while the provider is enabled. Used by `ims`, `spotplayer` and `skyroom`. Example: my-api-key
+     * @bodyParam api_key string nullable API key. Required while the provider is enabled. Used by `ims`, `spotplayer`, `skyroom` and `lms_eight`. Example: my-api-key
+     * @bodyParam origin string nullable HTTPS request origin authorized by LMS Eight, without a path, query or fragment. Required while `lms_eight` is enabled. Example: https://api.eight.ir
      * @bodyParam api_token string nullable Niliroom API token. Required while the provider is enabled. Used by `niliroom`. Example: my-api-token
      * @bodyParam token string nullable Moodle service token, used for the administrative calls (users, courses, enrolments). Required while the provider is enabled. Used by `moodle`. Example: my-service-token
      * @bodyParam auth_userkey_token string nullable Moodle login token, used by `auth_userkey_request_login_url` to mint a customer login URL. Required while the provider is enabled. Used by `moodle`. Example: my-login-token

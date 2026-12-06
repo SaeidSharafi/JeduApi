@@ -58,6 +58,15 @@ final class EnrollmentPolicy
     }
 
     /**
+     * Forcing a progress refresh re-runs an external provider read for
+     * support, the same class of work as a provisioning retry.
+     */
+    public function refreshProgress(Staff $user, Enrollment $enrollment): bool
+    {
+        return $user->can(PermissionEnum::ENROLLMENT_RETRY_PROVISION->value);
+    }
+
+    /**
      * Manual revocation confirmation reuses the provisioning-waive permission;
      * both record that staff resolved an external provider operation by hand.
      */

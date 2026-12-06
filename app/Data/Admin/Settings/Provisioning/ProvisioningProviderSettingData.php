@@ -77,7 +77,7 @@ abstract class ProvisioningProviderSettingData extends Data
             }
         }
 
-        return true;
+        return static::hasValidConnection($settings);
     }
 
     /**
@@ -107,6 +107,12 @@ abstract class ProvisioningProviderSettingData extends Data
         }
 
         return $payload;
+    }
+
+    /** @param  array<string, mixed>  $settings */
+    protected static function hasValidConnection(array $settings): bool
+    {
+        return true;
     }
 
     /**

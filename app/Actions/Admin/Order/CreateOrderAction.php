@@ -19,12 +19,14 @@ use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Product\BundleUnavailableReasonEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
+use App\Events\OrderStatusUpdatedEvent;
 use App\Models\BundleComponent;
 use App\Models\Order;
 use App\Models\ProductDeliveryOption;
 use App\Models\User;
 use App\Services\BundleAvailabilityService;
 use App\Services\Discounts\OrderCalculationService;
+use App\Services\OrderStatusService;
 use App\Services\ProductPriceService;
 use App\Services\ProductReservationService;
 use Illuminate\Support\Collection;
@@ -44,6 +46,7 @@ final readonly class CreateOrderAction
         private SettleCompletedOrderAction $settleCompletedOrder,
         private CreateBundlePurchaseAction $createBundlePurchase,
         private ValidateBundleCompositionAction $validateBundleComposition,
+        private OrderStatusService $orderStatusService,
     ) {}
 
     /**
@@ -229,10 +232,13 @@ final readonly class CreateOrderAction
             // OrderStatusService, so settle its usage counters and rewards here.
             // Both steps are internally idempotent.
             if ($order->status === OrderStatusEnum::COMPLETED) {
+                // An order created directly as COMPLETED also skips the payment
+                // path, so materialize its enrollments before announcing it.
+                $this->orderStatusService->completeItems($order);
+                $order->refresh()->load('items.enrollment');
                 $this->settleCompletedOrder->handle($order);
+                OrderStatusUpdatedEvent::dispatch($order);
             }
-
-            // Enrollments are now created by OrderStatusService after payment.
 
             return $order->fresh();
 

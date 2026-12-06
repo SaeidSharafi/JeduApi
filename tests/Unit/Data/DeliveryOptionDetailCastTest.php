@@ -67,21 +67,15 @@ it('return LmsMoodleDetailsData if delivery_method is LMS_MOODLE', function (): 
     $properties['fulfillment_type'] = App\Enums\Product\FulfillmentTypeEnum::ONLINE_SERVICE;
     $properties['delivery_method']  = App\Enums\Product\DeliveryMethodEnum::LMS_MOODLE;
     $details                        = [
-        'moodle_course_id'      => 120,
-        'ims_course_code'       => 'course123',
-        'activity_id'           => 1,
-        'enrollment_start_date' => '2023-12-01 00:00:00',
-        'enrollment_end_date'   => '2023-12-31 23:59:59',
+        'moodle_course_id' => 120,
+        'ims_course_code'  => 'course123',
+        'activity_id'      => 1,
     ];
     $delivery_option = $caster->cast($this->mockProperty, $details, $properties, $this->mockContext);
     expect($delivery_option)
         ->toBeInstanceOf(App\Data\Admin\ProductDeliveryOption\DetailsData\LmsMoodleDetailsData::class)
         ->and($delivery_option->moodle_course_id)->toBe($details['moodle_course_id'])
-        ->and($delivery_option->activity_id)->toBe($details['activity_id'])
-        ->and($delivery_option->enrollment_start_date->format('Y-m-d H:i:s'))
-        ->toBe(verta($details['enrollment_start_date'])->format('Y-m-d H:i:s'))
-        ->and($delivery_option->enrollment_end_date->format('Y-m-d H:i:s'))
-        ->toBe(verta($details['enrollment_end_date'])->format('Y-m-d H:i:s'));
+        ->and($delivery_option->activity_id)->toBe($details['activity_id']);
 });
 
 it('return LiveSessionNiliroomDetailsData if delivery_method is LIVE_SESSION_NILIROOM', function (): void {

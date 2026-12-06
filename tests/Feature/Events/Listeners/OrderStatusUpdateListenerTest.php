@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Listeners;
 
+use App\Contracts\Integrations\LmsEightClientContract;
+use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\System\SettingKeyEnum;
+use App\Enums\User\CivilIdTypeEnum;
 use App\Events\EnrollmentStatusChanged;
 use App\Events\OrderStatusUpdatedEvent;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
@@ -17,7 +20,12 @@ use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
 use App\Models\Setting;
+use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Enrollment\ProvisioningPlanResolver;
+use App\Services\Fakes\FakeLmsEightService;
+use App\Services\Provisioning\ProviderIdentityService;
+use App\Services\Provisioning\ProvisioningAttemptService;
+use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
@@ -99,7 +107,7 @@ describe('OrderStatusUpdateListener', function (): void {
         OrderItem::factory()->for($order)->create();
         $event = new OrderStatusUpdatedEvent($order);
 
-        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(\App\Services\Provisioning\ProvisioningAttemptService::class)))->handle($event);
+        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(ProvisioningAttemptService::class)))->handle($event);
 
         Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 7);
     });
@@ -120,7 +128,7 @@ describe('OrderStatusUpdateListener', function (): void {
         ]);
         Enrollment::factory()->for($item)->create();
 
-        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(\App\Services\Provisioning\ProvisioningAttemptService::class)))
+        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(ProvisioningAttemptService::class)))
             ->handle(new OrderStatusUpdatedEvent($order));
 
         Queue::assertNotPushed(ProvisionEnrollmentProviderJob::class);
@@ -130,7 +138,7 @@ describe('OrderStatusUpdateListener', function (): void {
         $order = Order::factory()->create(['status' => OrderStatusEnum::COMPLETED]);
 
         $event = new OrderStatusUpdatedEvent($order);
-        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(\App\Services\Provisioning\ProvisioningAttemptService::class)))->handle($event);
+        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(ProvisioningAttemptService::class)))->handle($event);
 
         $this->assertTrue(true);
     });
@@ -140,7 +148,7 @@ describe('OrderStatusUpdateListener', function (): void {
         $order = new Order(); // A fake payment object in memory without a real order
         $event = new OrderStatusUpdatedEvent($order);
 
-        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(\App\Services\Provisioning\ProvisioningAttemptService::class)))->handle($event);
+        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(ProvisioningAttemptService::class)))->handle($event);
 
         $this->assertTrue(true);
     });
@@ -166,8 +174,66 @@ describe('OrderStatusUpdateListener', function (): void {
         Enrollment::factory()->for($item)->create();
 
         $event = new OrderStatusUpdatedEvent($order);
-        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(\App\Services\Provisioning\ProvisioningAttemptService::class)))->handle($event);
+        (new OrderStatusUpdateListener(app(ProvisioningPlanResolver::class), app(ProvisioningAttemptService::class)))->handle($event);
 
         Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 2);
+    });
+
+    it('provisions lms eight from the completed-order path and grants the course', function (): void {
+        Event::fake([
+            EnrollmentStatusChanged::class,
+        ]);
+        Setting::setValue(SettingKeyEnum::LMS_EIGHT, [
+            'enabled'  => true,
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
+            'api_key'  => 'test-key',
+            'origin'   => 'https://api.eight.ir',
+            'timeout'  => 15,
+        ], 'json', 'integrations');
+        $fake = new FakeLmsEightService();
+        app()->instance(LmsEightClientContract::class, $fake);
+
+        $order = Order::factory()->create(['status' => OrderStatusEnum::COMPLETED]);
+        Payment::factory()->for($order)->create(['status' => 'completed']);
+        $order->customer->forceFill([
+            'civil_id'      => '0012345678',
+            'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE->value,
+        ])->save();
+
+        $item = OrderItem::factory()->for($order)->create([
+            'product_delivery_option_id' => ProductDeliveryOption::factory()
+                ->create([
+                    'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+                    'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_EIGHT),
+                    'details_json'     => ['lms_course_id' => 88],
+                ])->id,
+        ]);
+        $enrollment = Enrollment::factory()->for($item)->create([
+            'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+            'access_start_date' => '2026-01-01',
+            'access_end_date'   => null,
+        ]);
+
+        (new OrderStatusUpdateListener(
+            app(ProvisioningPlanResolver::class),
+            app(ProvisioningAttemptService::class),
+        ))->handle(new OrderStatusUpdatedEvent($order));
+
+        // Run the job the listener dispatched, as the queue worker would.
+        $job = Queue::pushed(ProvisionEnrollmentProviderJob::class)->sole();
+        $job->handle(
+            app(ProvisioningAttemptService::class),
+            app(ProvisioningProviderRegistry::class),
+            app(AccessWindowResolver::class),
+            app(ProviderIdentityService::class),
+        );
+
+        $enrollment->refresh();
+        $username = data_get($enrollment->provisioning_data, 'providers.lms_eight.data.lms_username');
+
+        expect(data_get($enrollment->provisioning_data, 'providers.lms_eight.status'))->toBe('success')
+            ->and($username)->not->toBeNull()
+            ->and($fake->listActiveCourses((string) $username, 'verify'))->toHaveCount(1)
+            ->and($fake->listActiveCourses((string) $username, 'verify')[0]['id'])->toBe('88');
     });
 });

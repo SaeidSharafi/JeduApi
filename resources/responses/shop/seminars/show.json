@@ -39,11 +39,19 @@
         "delivery_access": {
             "type": "live_session_niliroom",
             "is_ready": true,
+            "access": {
+                "starts_at": "1403-01-02 00:00:00",
+                "ends_at": "1403-12-30 00:00:00",
+                "is_unlimited": false
+            },
+            "confirmed_access": null,
             "session_label": "کلاس آنلاین",
             "join_url_path": "/api/v1/shop/student/seminars/01a07b30-3c69-719c-8c81-cda76a3b2575/join",
             "course_url": null,
             "completed": null,
             "course_grade": null,
+            "modules": null,
+            "progress_percent": null,
             "license_key": null,
             "player_url": null,
             "address": null,

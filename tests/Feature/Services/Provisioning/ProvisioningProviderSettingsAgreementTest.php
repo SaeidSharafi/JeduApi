@@ -62,8 +62,9 @@ function providerAgreementValues(ProvisioningProviderSettingsEnum $provider, str
             'api_token' => 'niliroom-token',
         ],
         ProvisioningProviderSettingsEnum::LMS_EIGHT => [
-            'base_url' => 'https://lmseight.test',
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
             'api_key'  => 'lms-eight-key',
+            'origin'   => 'https://api.eight.ir',
         ],
     };
 

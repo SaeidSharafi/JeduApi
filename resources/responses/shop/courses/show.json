@@ -39,11 +39,19 @@
         "delivery_access": {
             "type": "lms_moodle",
             "is_ready": false,
+            "access": {
+                "starts_at": "1403-01-02 00:00:00",
+                "ends_at": "1403-12-30 00:00:00",
+                "is_unlimited": false
+            },
+            "confirmed_access": null,
             "session_label": null,
             "join_url_path": null,
             "course_url": null,
             "completed": false,
             "course_grade": null,
+            "modules": null,
+            "progress_percent": null,
             "license_key": null,
             "player_url": null,
             "address": null,

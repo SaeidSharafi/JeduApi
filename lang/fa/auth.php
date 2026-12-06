@@ -62,6 +62,7 @@ return [
             'file'                     => 'فایل‌های خصوصی',
             'category'                 => 'دسته‌بندی‌ها',
             'staff'                    => 'کارکنان',
+            'custom_permission'        => 'دسترسی‌های سفارشی',
         ],
         'action' => [
             'view_any'     => 'مشاهده همه',

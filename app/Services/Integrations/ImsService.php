@@ -7,6 +7,7 @@ namespace App\Services\Integrations;
 use App\Contracts\Integrations\ImsClientContract;
 use App\Enums\System\SettingKeyEnum;
 use App\Enums\User\CivilIdTypeEnum;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
 
@@ -47,13 +48,22 @@ final class ImsService extends AbstractIntegrationService implements ImsClientCo
     {
         $this->assertConfigured();
 
+        $endpoint = '/api/v2/enrollment';
         $response = Http::baseUrl($this->config['base_url'])
             ->timeout((int) ($this->config['timeout'] ?? 15))
             ->acceptJson()
             ->withToken($this->config['api_key'])
-            ->post('/api/v2/enrollment/', $payload);
+            ->post($endpoint.'/', $payload);
 
-        $this->handleHttpErrors($response, '/api/v2/enrollment');
+        if ($response->status() === 404 && $response->json('code') === 'student_not_found') {
+            throw UnrecoverableProvisioningException::unknownLearner('IMS enrollment student was not found.', 404, [
+                'http_status' => 404,
+                'endpoint'    => $endpoint,
+                'errorcode'   => 'student_not_found',
+            ]);
+        }
+
+        $this->handleHttpErrors($response, $endpoint);
 
         $result = (array) ($response->json() ?? []);
 

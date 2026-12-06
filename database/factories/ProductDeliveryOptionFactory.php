@@ -43,10 +43,8 @@ final class ProductDeliveryOptionFactory extends Factory
         $prepaymentAvailable = $this->faker->boolean();
         $detials             = match ($pdoType) {
             DeliveryMethodEnum::LMS_MOODLE => [
-                'moodle_course_id'      => $this->faker->randomNumber(),
-                'activity_id'           => null,
-                'enrollment_start_date' => Carbon::now()->addDays(5),
-                'enrollment_end_date'   => Carbon::now()->addDays(30),
+                'moodle_course_id' => $this->faker->randomNumber(),
+                'activity_id'      => null,
             ],
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER => [
                 'spot_id' => 'SPOT-'.$this->faker->unique()->randomNumber(),

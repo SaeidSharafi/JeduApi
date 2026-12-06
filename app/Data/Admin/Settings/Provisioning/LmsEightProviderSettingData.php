@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Settings\Provisioning;
 
+use App\Services\Integrations\LmsEightHostPolicy;
+use Closure;
+
 /**
  * The flat LMS Eight provider settings the panel edits.
  *
  * Required fields follow the adapter's own readiness check: an enabled LMS
- * Eight provider needs both a base URL and an API key. The provider has not
- * published its API yet, so the panel can stage credentials but the enrollment
- * adapter stays unimplemented until that contract arrives.
+ * Eight provider needs a base URL, an API key and the request Origin the
+ * provider uses to authorize the shop's source.
  */
 final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
 {
@@ -18,6 +20,7 @@ final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
         public bool $enabled,
         public ?string $base_url = null,
         public ?string $api_key = null,
+        public ?string $origin = null,
         public ?int $timeout = null,
     ) {}
 
@@ -51,20 +54,46 @@ final class LmsEightProviderSettingData extends ProvisioningProviderSettingData
                     'required'  => true,
                     'sensitive' => true,
                 ],
+                [
+                    'key'      => 'origin',
+                    'type'     => 'url',
+                    'label'    => __('provisioning.fields.origin'),
+                    'required' => true,
+                ],
             ],
         ];
     }
 
     /**
-     * @return array<string, list<string>>
+     * @return array<string, list<string|Closure>>
      */
     public static function rules(): array
     {
         return [
             'enabled'  => self::enabledRule(),
-            'base_url' => ['nullable', 'url'],
-            'api_key'  => ['nullable', 'string'],
-            'timeout'  => ['nullable', 'integer', 'min:1'],
+            'base_url' => ['bail', 'nullable', 'string', static function (string $attribute, string $value, Closure $fail): void {
+                if (! LmsEightHostPolicy::allowsApiBaseUrl($value)) {
+                    $fail('validation.url')->translate();
+                }
+            }],
+            'api_key' => ['nullable', 'string'],
+            'origin'  => ['bail', 'nullable', 'string', static function (string $attribute, string $value, Closure $fail): void {
+                if (! LmsEightHostPolicy::allowsOrigin($value)) {
+                    $fail('validation.url')->translate();
+                }
+            }],
+            'timeout' => ['nullable', 'integer', 'min:1'],
         ];
+    }
+
+    /** @param  array<string, mixed>  $settings */
+    protected static function hasValidConnection(array $settings): bool
+    {
+        return is_string($settings['api_key'])
+            && mb_trim($settings['api_key']) !== ''
+            && is_string($settings['base_url'])
+            && LmsEightHostPolicy::allowsApiBaseUrl($settings['base_url'])
+            && is_string($settings['origin'])
+            && LmsEightHostPolicy::allowsOrigin($settings['origin']);
     }
 }

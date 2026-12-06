@@ -24,7 +24,9 @@ final readonly class ChangeEnrollmentStatusAction
             EnrollmentStatusEnum::SUSPENDED->value => [
                 EnrollmentStatusEnum::ACTIVE, EnrollmentStatusEnum::CANCELLED,
             ],
-            EnrollmentStatusEnum::EXPIRED->value   => [],
+            EnrollmentStatusEnum::EXPIRED->value => [
+                EnrollmentStatusEnum::ACTIVE,
+            ],
             EnrollmentStatusEnum::CANCELLED->value => [],
         ];
 

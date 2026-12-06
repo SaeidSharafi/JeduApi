@@ -33,6 +33,33 @@ it('records a staff-attributed manual provider resolution', function (): void {
         ->and(ProvisioningAttempt::query()->where('staff_id', $staff->id)->where('provider', 'skyroom')->exists())->toBeTrue();
 });
 
+it('stamps manual references with the server time instead of the submitted timestamp', function (ProvisioningProviderEnum $provider, array $references): void {
+    $this->freezeTime();
+    $enrollment = Enrollment::factory()->create(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
+    $enrollment->updateQuietly(['provisioning_plan' => ['version' => 1, 'providers' => [[
+        'provider' => $provider->value, 'applicable' => true, 'readiness' => 'ready',
+    ]], 'status' => 'manual_action_required']]);
+
+    $result = app(ManualProvisioningRecoveryAction::class)->resolve(
+        $enrollment,
+        new ManualProvisioningResolutionData($provider, $references, 'Verified by staff'),
+        Staff::factory()->create()->id,
+    );
+
+    expect(data_get($result->provisioning_data, "providers.{$provider->value}.data.provisioned_at"))
+        ->toBe(now()->toISOString());
+})->with([
+    'Moodle with a supplied value' => [ProvisioningProviderEnum::MOODLE, [
+        'moodle_user_id' => 1, 'moodle_course_id' => 2, 'moodle_username' => 'nc0012345678', 'provisioned_at' => 'not a date',
+    ]],
+    'IMS without a supplied value' => [ProvisioningProviderEnum::IMS, [
+        'ims_student_id' => 1, 'ims_enrollment_id' => 2, 'course_code' => 'C-1',
+    ]],
+    'Eight with a structured supplied value' => [ProvisioningProviderEnum::LMS_EIGHT, [
+        'lms_username' => 'nc0012345678', 'lms_course_id' => 2, 'provisioned_at' => ['unexpected'],
+    ]],
+]);
+
 it('waives a provider and activates only after all requirements are resolved', function (): void {
     $enrollment = Enrollment::factory()->create(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
     $enrollment->update([

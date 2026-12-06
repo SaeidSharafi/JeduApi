@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\ImportExport;
 
+use App\Data\Provisioning\ProviderIdentityData;
 use App\Enums\ImportExport\ImportRunStatusEnum;
 use App\Enums\ImportExport\ProviderOutcomeStatusEnum;
 use App\Enums\ImportExport\UserProvisioningProviderEnum;
+use App\Enums\ProviderKeySourceEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\ImportRun;
 use App\Models\ImportRunRow;
 use App\Models\User;
-use App\Models\UserProviderAccount;
 use App\Services\ImportExport\UserProviderRegistry;
+use App\Services\Provisioning\ProviderIdentityService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\MaxAttemptsExceededException;
@@ -25,7 +27,10 @@ final readonly class ProvisionImportUserAction
 {
     public const int MAX_ATTEMPTS = 3;
 
-    public function __construct(private UserProviderRegistry $providers) {}
+    public function __construct(
+        private UserProviderRegistry $providers,
+        private ProviderIdentityService $identities,
+    ) {}
 
     public function handle(int $rowId, UserProvisioningProviderEnum $provider): void
     {
@@ -37,32 +42,61 @@ final readonly class ProvisionImportUserAction
                 return;
             }
             $user    = User::query()->findOrFail($row->local_resource_id);
-            $account = UserProviderAccount::query()->firstOrCreate(
-                ['idempotency_key' => $idempotencyKey],
-                ['user_id' => $user->id, 'provider' => $provider, 'status' => 'pending'],
-            );
+            $account = $this->identities->record($user, $provider->value, null, null, $idempotencyKey);
             $adapter = $this->providers->resolve($provider);
             if (in_array($account->status, ['processing', 'ambiguous'], true) && ! $adapter->canReplay()) {
                 $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
 
                 return;
             }
-            if ($account->status !== 'succeeded' && ($row->providers[$provider->value]['attempts'] ?? 0) >= self::MAX_ATTEMPTS) {
+            // An import replay must not trust the local success marker when a
+            // known Moodle account can be verified by its numeric ID.
+            $needsProvider = $account->status !== 'succeeded'
+                || ($provider === UserProvisioningProviderEnum::MOODLE && $account->external_id !== null);
+            if ($needsProvider && ($row->providers[$provider->value]['attempts'] ?? 0) >= self::MAX_ATTEMPTS) {
                 $this->record($row, $provider, $adapter->canReplay() ? 'retryable_failed' : 'failed', __('imports.provider_results.failed'));
 
                 return;
             }
-            $this->record($row, $provider, 'processing', null, true);
-            if ($account->status !== 'succeeded') {
-                $account->update(['status' => 'processing']);
+            if ($account->key !== null) {
                 try {
-                    $adapter->ensureUser($user);
-                    $account->update(['status' => 'succeeded']);
+                    $expectedKey = $adapter->expectedKey($user);
+                } catch (UnrecoverableProvisioningException) {
+                    $this->identities->record($user, $provider->value, null, 'failed');
+                    $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
+
+                    return;
+                }
+                if ($expectedKey !== null && $account->key !== $expectedKey) {
+                    // The recorded key and today's derivation disagree, so the
+                    // provider would address a second account. Stop and let staff
+                    // reconcile it instead of overwriting the recorded identity.
+                    $this->identities->record($user, $provider->value, null, 'failed');
+                    $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
+
+                    return;
+                }
+            }
+            $this->record($row, $provider, 'processing', null, true);
+            if ($needsProvider) {
+                $this->identities->record($user, $provider->value, null, 'processing');
+                try {
+                    $recorded = $provider === UserProvisioningProviderEnum::MOODLE && ($account->key !== null || $account->external_id !== null)
+                        ? new ProviderIdentityData($account->key, $account->external_id, $account->key_source ?? ProviderKeySourceEnum::DERIVED)
+                        : null;
+                    $identity = $adapter->ensureUser($user, $recorded);
+                    $this->identities->record($user, $provider->value, $identity, 'succeeded');
                 } catch (Throwable $exception) {
+                    if ($exception instanceof UnrecoverableProvisioningException && ($exception->metaData['identity_drift'] ?? false)) {
+                        $this->identities->record($user, $provider->value, null, 'failed');
+                        $this->record($row, $provider, 'failed', __('imports.provider_results.manual_verification'));
+
+                        return;
+                    }
                     $transient = $exception instanceof RecoverableProvisioningException || $exception instanceof ConnectionException;
                     $retryable = $transient              && $adapter->canReplay();
                     $ambiguous = ! $adapter->canReplay() && (! ($exception instanceof UnrecoverableProvisioningException) || ($exception->metaData['ambiguous_outcome'] ?? false));
-                    $account->update(['status' => $ambiguous ? 'ambiguous' : 'pending']);
+                    $this->identities->record($user, $provider->value, null, $ambiguous ? 'ambiguous' : 'pending');
                     if ($retryable && $row->providers[$provider->value]['attempts'] < self::MAX_ATTEMPTS) {
                         $this->record($row, $provider, 'queued', __('imports.provider_results.retrying'));
 

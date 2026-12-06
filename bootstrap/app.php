@@ -92,6 +92,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('enrollments:notify-expiring')
             ->dailyAt('09:00')
             ->withoutOverlapping();
+
+        // Persist the expiry the panel already derives from the access window.
+        $schedule->command('enrollments:expire-access')
+            ->hourly()
+            ->onOneServer()
+            ->withoutOverlapping();
     })
     ->withRouting(
         commands: __DIR__.'/../routes/console.php',

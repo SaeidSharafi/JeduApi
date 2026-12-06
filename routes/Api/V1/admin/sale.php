@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\ProvisioningProviderEnum;
 use App\Http\Controllers\Api\Admin\Enrollment\AdvancedProvisioningDiagnosticsController;
 use App\Http\Controllers\Api\Admin\Enrollment\ChangeEnrollmentStatusController;
 use App\Http\Controllers\Api\Admin\Enrollment\ConfirmEnrollmentRevocationController;
 use App\Http\Controllers\Api\Admin\Enrollment\EnrollmentController;
 use App\Http\Controllers\Api\Admin\Enrollment\ProvisioningDiagnosticsController;
 use App\Http\Controllers\Api\Admin\Enrollment\ProvisioningPlanController;
+use App\Http\Controllers\Api\Admin\Enrollment\RefreshEnrollmentProgressController;
 use App\Http\Controllers\Api\Admin\Enrollment\ResolveProvisioningController;
 use App\Http\Controllers\Api\Admin\Enrollment\RetryEnrollmentRevocationController;
 use App\Http\Controllers\Api\Admin\Enrollment\RetryProvisioningController;
@@ -92,9 +94,12 @@ Route::post('enrollments/{enrollment}/retry-provisioning', RetryProvisioningCont
     ->name('enrollments.retry-provisioning');
 Route::post('enrollments/{enrollment}/retry-provisioning/{provider}', RetryProvisioningController::class)
     ->name('enrollments.retry-provisioning.provider')
-    ->whereIn('provider', ['ims', 'moodle', 'spotplayer', 'skyroom', 'moodle_quiz']);
+    ->whereIn('provider', ProvisioningProviderEnum::getAllValues());
 Route::post('enrollments/{enrollment}/retry-revocation', RetryEnrollmentRevocationController::class)
     ->name('enrollments.retry-revocation')
+    ->whereNumber('enrollment');
+Route::post('enrollments/{enrollment}/refresh-progress', RefreshEnrollmentProgressController::class)
+    ->name('enrollments.refresh-progress')
     ->whereNumber('enrollment');
 Route::post('enrollments/{enrollment}/confirm-revocation', ConfirmEnrollmentRevocationController::class)
     ->name('enrollments.confirm-revocation')

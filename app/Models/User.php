@@ -123,12 +123,21 @@ final class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Payment::class, 'customer_id');
     }
 
+    /**
+     * @return HasMany<ProviderIdentity, $this>
+     */
+    public function providerIdentities(): HasMany
+    {
+        return $this->hasMany(ProviderIdentity::class);
+    }
+
     public function profileCompleted(): bool
     {
         return $this->first_name    !== null
             && $this->last_name     !== null
             && $this->email         !== null
             && $this->civil_id      !== null
+            && $this->civil_id_type !== null
             && $this->date_of_birth !== null
             && $this->father_name   !== null;
     }
@@ -178,6 +187,21 @@ final class User extends Authenticatable implements MustVerifyEmail
     {
         return Attribute::make(
             set: fn (?string $value): ?string => $value === null ? null : PhoneNumberHelper::normalize($value),
+        );
+    }
+
+    /**
+     * Civil IDs are stored in a stable presentation form: surrounding
+     * whitespace is dropped and ASCII letters are uppercased. Passport
+     * numbers are case-insensitive by rule, so storing the submitted case
+     * would otherwise make the same document look like two values.
+     *
+     * @return Attribute<never, ?string>
+     */
+    protected function civilId(): Attribute
+    {
+        return Attribute::make(
+            set: fn (?string $value): ?string => $value === null ? null : mb_strtoupper(mb_trim($value)),
         );
     }
 

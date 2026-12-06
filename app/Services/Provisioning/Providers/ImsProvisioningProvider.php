@@ -6,12 +6,21 @@ namespace App\Services\Provisioning\Providers;
 
 use App\Contracts\Integrations\ImsClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\ProviderIdentityData;
+use App\Data\Provisioning\References\ImsProvisioningReference;
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentStatusEnum;
+use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Models\Payment;
+use App\Models\ProviderIdentity;
+use App\Models\User;
+use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\ProviderCapabilities;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use InvalidArgumentException;
@@ -25,13 +34,60 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         return ProvisioningProviderEnum::IMS;
     }
 
-    public function supportsAccessReconciliation(): bool
+    public function identityProvider(): string
     {
-        return false;
+        return 'ims';
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function capabilities(): ProviderCapabilities
     {
+        // IMS creates a fresh enrollment on every call and exposes no window,
+        // revocation, or reconciliation API.
+        return new ProviderCapabilities(
+            window: false,
+            revocation: false,
+            reconciliation: false,
+            idempotentGrant: false,
+        );
+    }
+
+    public function profileRequirements(): array
+    {
+        // IMS has always provisioned without a local profile precondition; adding
+        // one would turn a previously working enrollment into a manual action.
+        return [];
+    }
+
+    public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ProviderIdentityData
+    {
+        // IMS assigns the student id itself; the shop addresses the learner by
+        // civil ID, so there is no locally derived key to compare.
+        return new ProviderIdentityData(
+            key: null,
+            externalId: $recorded?->external_id,
+            source: ProviderKeySourceEnum::ASSIGNED,
+        );
+    }
+
+    public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ProviderIdentityData
+    {
+        if (! $reference instanceof ImsProvisioningReference) {
+            throw new InvalidArgumentException('IMS provisioning reference expected.');
+        }
+
+        return new ProviderIdentityData(
+            key: null,
+            externalId: (string) $reference->ims_student_id,
+            source: ProviderKeySourceEnum::ASSIGNED,
+        );
+    }
+
+    public function provision(
+        Enrollment $enrollment,
+        AccessWindow $window,
+        ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
+    ): ProvisioningReference {
         if (! $this->ims->isEnabled()) {
             throw new UnrecoverableProvisioningException('IMS provider is disabled.');
         }
@@ -46,9 +102,54 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         if (! $payment) {
             throw new UnrecoverableProvisioningException(__('messages.provisioning.completed_payment_required'));
         }
-        $customer = $enrollment->customer;
+        $customer              = $enrollment->customer;
+        $usedRecordedStudentId = is_numeric($identity?->externalId);
+        $recordedStudentId     = $usedRecordedStudentId ? (int) $identity->externalId : null;
+        if ($recordedStudentId === null) {
+            $recordedStudentId = $this->requiredExternalId(
+                data_get($this->createStudent($customer), 'data.student_id')
+            );
+        }
         try {
-            $student = $this->ims->storeStudent([
+            $result = $this->storeEnrollment($enrollment, $customer, $code, $payment);
+        } catch (UnrecoverableProvisioningException $exception) {
+            if (! $usedRecordedStudentId || ! $exception->isUnknownLearner()) {
+                throw $exception;
+            }
+            // IMS enrolls by typed civil ID, not the cached student ID. Re-establish
+            // that learner once, then retry the same enrollment and retain the new ID.
+            $recordedStudentId = $this->requiredExternalId(
+                data_get($this->createStudent($customer), 'data.student_id')
+            );
+            $result = $this->storeEnrollment($enrollment, $customer, $code, $payment);
+        }
+
+        return new ImsProvisioningReference(
+            course_code: $code,
+            ims_student_id: $recordedStudentId,
+            ims_enrollment_id: $this->requiredExternalId(data_get($result, 'data.enrollment_id')),
+            provisioned_at: Carbon::now()->toISOString(),
+        );
+    }
+
+    /** @param  array<string, mixed>  $context */
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
+    {
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.reconciliation_not_supported')
+        );
+    }
+
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
+    {
+        throw new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported'));
+    }
+
+    /** @return array<string, mixed> */
+    private function createStudent(User $customer): array
+    {
+        try {
+            return $this->ims->storeStudent([
                 'first_name'       => $customer->first_name,
                 'last_name'        => $customer->last_name,
                 'phone'            => $customer->phone,
@@ -67,6 +168,11 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
             throw new UnrecoverableProvisioningException('IMS student outcome is ambiguous; manual verification required.',
                 0, $exception, array_merge($exception->metaData, ['ambiguous_outcome' => true]));
         }
+    }
+
+    /** @return array<string, mixed> */
+    private function storeEnrollment(Enrollment $enrollment, User $customer, string $code, Payment $payment): array
+    {
         try {
             $orderItem = $enrollment->orderItem;
             $bundle    = $orderItem?->bundlePurchase;
@@ -81,7 +187,7 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
                 ]).PHP_EOL : '')
                 .$enrollment->notes;
 
-            $result = $this->ims->storeEnrollment($customer, [
+            return $this->ims->storeEnrollment($customer, [
                 'civil_id' => $customer->civil_id, 'civil_id_type' => $customer->civil_id_type, 'course_code' => $code,
                 'payment'  => [
                     'amount'          => $orderItem?->paid_amount ?? 0,
@@ -104,13 +210,6 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
             throw new UnrecoverableProvisioningException('IMS outcome is ambiguous; manual verification required.', 0,
                 $exception, array_merge($exception->metaData, ['ambiguous_outcome' => true]));
         }
-
-        return [
-            'course_code'       => $code,
-            'ims_student_id'    => data_get($student, 'data.student_id'),
-            'ims_enrollment_id' => $this->normalizeExternalId(data_get($result, 'data.enrollment_id')),
-            'provisioned_at'    => Carbon::now()->toISOString(),
-        ];
     }
 
     /**
@@ -130,10 +229,15 @@ final readonly class ImsProvisioningProvider implements ProvisioningProvider
         return $createdAt?->toDateString();
     }
 
-    private function normalizeExternalId(mixed $value): ?int
+    private function requiredExternalId(mixed $value): int
     {
-        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($id === false) {
+            throw new UnrecoverableProvisioningException(
+                __('messages.provisioning.provider_reference_missing', ['provider' => $this->provider()->value])
+            );
+        }
 
-        return $id === false ? null : $id;
+        return $id;
     }
 }

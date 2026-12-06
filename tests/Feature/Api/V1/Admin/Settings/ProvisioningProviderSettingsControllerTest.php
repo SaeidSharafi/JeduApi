@@ -74,6 +74,12 @@ function provisioningProviderPayload(string $provider, array $overrides = []): a
             'base_url'  => 'https://niliroom.test',
             'api_token' => 'niliroom-token',
         ],
+        ProvisioningProviderSettingsEnum::LMS_EIGHT->value => [
+            'enabled'  => true,
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
+            'api_key'  => 'lms-eight-key',
+            'origin'   => 'https://api.eight.ir',
+        ],
     };
 
     return array_merge($base, $overrides);
@@ -308,6 +314,65 @@ describe('index', function (): void {
         ]);
     });
 
+    it('returns the lms eight provider with its required origin beside base url and key', function (): void {
+        $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
+        app()->setLocale('fa');
+
+        $response = $this->getJson(provisioningProviderUrl('index'));
+
+        $response->assertOk()
+            ->assertJsonPath('data.5.key', ProvisioningProviderSettingsEnum::LMS_EIGHT->value)
+            ->assertJsonPath('data.5.label', 'ال‌ام‌اس ایت')
+            ->assertJsonPath('data.5.state', ['enabled' => false, 'configured' => false, 'ready' => false])
+            ->assertJsonPath('data.5.settings', [
+                'enabled'  => false,
+                'base_url' => null,
+                'api_key'  => SettingSecretRedactor::REDACTED,
+                'origin'   => 'https://api.eight.ir',
+                'timeout'  => 15,
+            ]);
+
+        expect($response->json('data.5.schema'))->toBe([
+            'general' => [
+                ['key' => 'enabled', 'type' => 'boolean', 'label' => 'فعال', 'required' => true, 'default' => false],
+                ['key' => 'timeout', 'type' => 'number', 'label' => 'مهلت (ثانیه)', 'required' => false, 'default' => 15],
+            ],
+            'connection' => [
+                ['key' => 'base_url', 'type' => 'url', 'label' => 'آدرس سرویس', 'required' => true],
+                ['key' => 'api_key', 'type' => 'password', 'label' => 'کلید API', 'required' => true, 'sensitive' => true],
+                ['key' => 'origin', 'type' => 'url', 'label' => 'مبدأ درخواست', 'required' => true],
+            ],
+        ]);
+    });
+
+    it('rejects enabling lms eight without its request origin', function (): void {
+        $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
+        config()->set('provisioning.providers.lms_eight.origin', null);
+
+        $this->putJson(provisioningProviderUrl('update', ['provider' => ProvisioningProviderSettingsEnum::LMS_EIGHT->value]), [
+            'enabled'  => true,
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
+            'api_key'  => 'lms-eight-key',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors(['origin']);
+    });
+
+    it('rejects invalid lms eight connection URLs', function (string $field, string $url): void {
+        $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
+
+        $this->putJson(provisioningProviderUrl('update', ['provider' => ProvisioningProviderSettingsEnum::LMS_EIGHT->value]), array_replace([
+            'enabled'  => true,
+            'base_url' => 'https://apiwindow.eight.ir/api/shop/v1',
+            'api_key'  => 'lms-eight-key',
+            'origin'   => 'https://shop.example.ir',
+        ], [$field => $url]))->assertUnprocessable()
+            ->assertJsonValidationErrors([$field]);
+    })->with([
+        'retired base'     => ['base_url', 'https://lms.eight.ir/api/shop/v1'],
+        'cleartext origin' => ['origin', 'http://shop.example.ir'],
+        'origin path'      => ['origin', 'https://shop.example.ir/path'],
+    ]);
+
     it('resolves spot player defaults from the seeded row and the provisioning config', function (): void {
         $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
         $this->seed(SettingsSeeder::class);
@@ -532,7 +597,7 @@ describe('update', function (): void {
             ->assertOk()
             ->assertJsonPath('data.state.enabled', false)
             ->assertJsonPath('data.state.ready', false);
-    })->with(['ims', 'moodle', 'spotplayer', 'skyroom', 'niliroom']);
+    })->with(['ims', 'moodle', 'spotplayer', 'skyroom', 'niliroom', 'lms_eight']);
 
     it('rejects enabling the provider without a base url or an api key', function (): void {
         $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
@@ -594,7 +659,7 @@ describe('update', function (): void {
         $this->putJson(provisioningProviderUrl('update', ['provider' => $provider]), $payload)
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['enabled']);
-    })->with(['ims', 'moodle', 'spotplayer', 'skyroom', 'niliroom']);
+    })->with(['ims', 'moodle', 'spotplayer', 'skyroom', 'niliroom', 'lms_eight']);
 
     it('rejects a non boolean switch', function (string $provider, string $field): void {
         $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
@@ -625,6 +690,8 @@ describe('update', function (): void {
         ['spotplayer', 'api_key'],
         ['skyroom', 'api_key'],
         ['niliroom', 'api_token'],
+        ['lms_eight', 'api_key'],
+        ['lms_eight', 'origin'],
     ]);
 
     it('rejects a service url that is not a url', function (string $provider, string $field): void {
@@ -639,6 +706,7 @@ describe('update', function (): void {
         ['spotplayer', 'endpoint'],
         ['skyroom', 'base_url'],
         ['niliroom', 'base_url'],
+        ['lms_eight', 'base_url'],
     ]);
 
     it('rejects a non numeric field', function (string $provider, string $field): void {
@@ -652,6 +720,7 @@ describe('update', function (): void {
         ['moodle', 'timeout'],
         ['moodle', 'default_role_id'],
         ['spotplayer', 'timeout'],
+        ['lms_eight', 'timeout'],
     ]);
 
     it('rejects a numeric field below its minimum', function (string $provider, string $field): void {
@@ -665,6 +734,7 @@ describe('update', function (): void {
         ['moodle', 'timeout'],
         ['moodle', 'default_role_id'],
         ['spotplayer', 'timeout'],
+        ['lms_eight', 'timeout'],
     ]);
 
     it('ignores unknown body keys and does not persist them', function (): void {

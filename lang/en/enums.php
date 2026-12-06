@@ -370,6 +370,11 @@ return [
         'suspended' => 'Suspended',
         'closed'    => 'Closed',
     ],
+    'LearningPathStepActionStateEnum' => [
+        'coming_soon' => 'Coming soon',
+        'available'   => 'Available',
+        'unavailable' => 'Unavailable',
+    ],
     'ImportIdentityKeyEnum' => [
         'phone' => 'Mobile phone',
         'email' => 'Email',

@@ -14,7 +14,18 @@ interface MoodleClientContract
     /** @return array{0: int, 1: string} */
     public function findOrCreateUser(User $user): array;
 
+    /** Returns null only when Moodle confirms the ID is unknown. */
+    public function findUsernameById(int $moodleUserId): ?string;
+
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool;
+
+    /**
+     * Whether Moodle currently lists the learner as a member of the course.
+     *
+     * Read-only: this is the live half of the access reconciliation report and
+     * must never enroll or unenroll anyone.
+     */
+    public function isUserEnrolledInCourse(int $moodleUserId, int $moodleCourseId): bool;
 
     /** @return array<int, array<string, mixed>> */
     public function getActivityCompletionStatus(int $moodleCourseId, int $moodleUserId): array;

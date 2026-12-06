@@ -11,6 +11,7 @@ use App\Data\Shop\Student\MoodleSsoUrlData;
 use App\Enums\MoodleActivityStateEnum;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Provisioning\LearnerKey;
 use App\Services\SettingsService;
 
 /**
@@ -18,6 +19,8 @@ use App\Services\SettingsService;
  */
 final class FakeMoodleService implements MoodleClientContract
 {
+    private const int USER_ID_OFFSET = 1000;
+
     private string $baseUrl = 'https://moodle.demo.jedushop.ir';
 
     private int $timeout = 30;
@@ -50,14 +53,25 @@ final class FakeMoodleService implements MoodleClientContract
      */
     public function findOrCreateUser(User $user): array
     {
-        $username = $user->civil_id ?? 'demo-user-'.$user->id;
+        return [self::USER_ID_OFFSET + $user->id, LearnerKey::for($user)];
+    }
 
-        return [1000 + $user->id, (string) $username];
+    public function findUsernameById(int $moodleUserId): ?string
+    {
+        $user = User::query()->find($moodleUserId - self::USER_ID_OFFSET);
+
+        return $user === null ? null : LearnerKey::for($user);
     }
 
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool
     {
         return false;
+    }
+
+    public function isUserEnrolledInCourse(int $moodleUserId, int $moodleCourseId): bool
+    {
+        // No-op in demo: enrollment is assumed to succeed.
+        return true;
     }
 
     /**

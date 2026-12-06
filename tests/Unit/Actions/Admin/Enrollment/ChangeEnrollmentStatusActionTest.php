@@ -53,13 +53,26 @@ describe('ChangeEnrollmentStatusAction', function (): void {
             ->and($result->notes)->toContain('Customer requested suspension');
     });
 
+    it('re-opens an expired enrollment by hand', function (): void {
+        $enrollment = Enrollment::factory()->create([
+            'enrollment_status' => EnrollmentStatusEnum::EXPIRED,
+        ]);
+
+        $result = $this->action->handle($enrollment, EnrollmentStatusChangeData::from([
+            'new_status' => EnrollmentStatusEnum::ACTIVE->value,
+            'reason'     => null,
+        ]));
+
+        expect($result->enrollment_status)->toBe(EnrollmentStatusEnum::ACTIVE);
+    });
+
     it('throws validation exception for invalid transition', function (): void {
         $enrollment = Enrollment::factory()->create([
             'enrollment_status' => EnrollmentStatusEnum::EXPIRED,
         ]);
 
         $data = EnrollmentStatusChangeData::from([
-            'new_status' => EnrollmentStatusEnum::ACTIVE->value,
+            'new_status' => EnrollmentStatusEnum::SUSPENDED->value,
             'reason'     => null,
         ]);
 
@@ -67,7 +80,7 @@ describe('ChangeEnrollmentStatusAction', function (): void {
             ->toThrow(ValidationException::class, __('messages.enrollments.invalid_status_transition',
                 [
                     'from' => EnrollmentStatusEnum::EXPIRED->translate(),
-                    'to'   => EnrollmentStatusEnum::ACTIVE->translate(),
+                    'to'   => EnrollmentStatusEnum::SUSPENDED->translate(),
                 ]));
     });
 

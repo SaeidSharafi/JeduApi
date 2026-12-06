@@ -64,14 +64,14 @@ final class CivilIdRule implements DataAwareRule, ValidationRule
 
     private function validateNationalCode(string $value): bool
     {
-        if (preg_match('/^\d{10}$/', $value) !== 1) {
+        if (preg_match('/\A\d{10}\z/', $value) !== 1) {
             return false;
         }
         if (config('app.ignore_national_code_validation')) {
             return true;
         }
         for ($i = 0; $i < 10; $i++) {
-            if (preg_match('/^'.$i.'{10}$/', $value)) {
+            if (preg_match('/\A'.$i.'{10}\z/', $value)) {
                 return false;
             }
         }
@@ -94,7 +94,7 @@ final class CivilIdRule implements DataAwareRule, ValidationRule
      */
     private function validateImmigrantCode(string $value): bool
     {
-        return preg_match('/^\d{8}$|^\d{10}$|^\d{12}$|^\d{14}$/', $value) === 1;
+        return preg_match('/\A\d{8}\z|\A\d{10}\z|\A\d{12}\z|\A\d{14}\z/', $value) === 1;
     }
 
     /**
@@ -103,6 +103,6 @@ final class CivilIdRule implements DataAwareRule, ValidationRule
     private function validatePassport(string $value): bool
     {
         // General rule: 6-20 alphanumeric characters, case-insensitive.
-        return preg_match('/^[A-Z0-9]{6,20}$/i', $value) === 1;
+        return preg_match('/\A[A-Z0-9]{6,20}\z/i', $value) === 1;
     }
 }

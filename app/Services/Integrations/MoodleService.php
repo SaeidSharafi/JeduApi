@@ -15,6 +15,7 @@ use App\Helpers\EmailHelper;
 use App\Helpers\ProvisioningErrorContext;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Provisioning\LearnerKey;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -31,11 +32,8 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
      */
     public function findOrCreateUser(User $user): array
     {
+        $username = LearnerKey::for($user);
         $email    = $user->email ?? EmailHelper::fakeForPhone((string) $user->phone);
-        $username = $user->civil_id;
-        if (! is_string($username) || $username === '') {
-            throw new UnrecoverableProvisioningException(__('messages.integration.moodle.username_missing'));
-        }
 
         $lookup = $this->call('core_user_get_users_by_field', [
             'field'     => 'username',
@@ -53,7 +51,7 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
             'users[0][email]'     => $email,
             'users[0][password]'  => Str::password(16),
             'users[0][phone1]'    => $user->phone,
-            'users[0][idnumber]'  => $user->civil_id,
+            'users[0][idnumber]'  => $username,
         ]);
 
         if (! is_array($created) || ! isset($created[0]['id'])) {
@@ -61,6 +59,26 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
         }
 
         return [(int) $created[0]['id'], $username];
+    }
+
+    public function findUsernameById(int $moodleUserId): ?string
+    {
+        $users = $this->call('core_user_get_users_by_field', [
+            'field'     => 'id',
+            'values[0]' => $moodleUserId,
+        ]);
+
+        if ($users === []) {
+            return null;
+        }
+
+        $id       = filter_var(data_get($users, '0.id'), FILTER_VALIDATE_INT);
+        $username = data_get($users, '0.username');
+        if (! is_array($users) || count($users) !== 1 || $id !== $moodleUserId || ! is_string($username) || mb_trim($username) === '') {
+            throw new UnrecoverableProvisioningException('Moodle returned an invalid learner record for the ID lookup.');
+        }
+
+        return $username;
     }
 
     public function isCourseCompleted(int $moodleCourseId, int $moodleUserId): bool
@@ -80,6 +98,24 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
             }
             throw $exception;
         }
+    }
+
+    public function isUserEnrolledInCourse(int $moodleUserId, int $moodleCourseId): bool
+    {
+        $courses = $this->call('core_enrol_get_users_courses', ['userid' => $moodleUserId]);
+        if (! is_array($courses)) {
+            return false;
+        }
+
+        foreach ($courses as $course) {
+            if (! is_array($course) || (int) ($course['id'] ?? 0) !== $moodleCourseId) {
+                continue;
+            }
+
+            return ! array_key_exists('visible', $course) || (bool) $course['visible'];
+        }
+
+        return false;
     }
 
     /**
@@ -592,6 +628,10 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
             }
 
             throw new UnrecoverableProvisioningException($message, 0, null, $context);
+        }
+
+        if ($function === 'core_user_get_users_by_field' && ! is_array(json_decode($response->body()))) {
+            throw new UnrecoverableProvisioningException('Moodle returned an invalid learner lookup response.');
         }
 
         return $json;

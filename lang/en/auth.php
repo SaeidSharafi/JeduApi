@@ -25,6 +25,7 @@ return [
             'audits'                   => 'Audits',
             'blog_categories'          => 'Blog Categories',
             'blog_posts'               => 'Blog Posts',
+            'bundles'                  => 'Bundles',
             'categories'               => 'Categories',
             'collaboration_requests'   => 'Collaboration Requests',
             'contact_us_requests'      => 'Contact Us Requests',

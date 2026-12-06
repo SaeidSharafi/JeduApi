@@ -18,6 +18,7 @@ use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Events\OrderCreatedEvent;
+use App\Events\OrderStatusUpdatedEvent;
 use App\Models\Bundle;
 use App\Models\DiscountCoupon;
 use App\Models\DiscountPromotion;
@@ -1055,6 +1056,38 @@ describe('CreateOrderAction', function (): void {
         // all-lines total still decided the threshold.
         expect($order->discount_amount)->toBe(0)
             ->and($order->grand_total)->toBe(90000);
+    });
+
+    it('creates enrollments when the order is created as completed', function (): void {
+        Event::fake([OrderCreatedEvent::class, OrderStatusUpdatedEvent::class]);
+
+        $user           = User::factory()->create();
+        $product        = Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
+        $deliveryOption = ProductDeliveryOption::factory()->create([
+            'product_id'              => $product->id,
+            'status'                  => PublicationStatusEnum::PUBLISHED,
+            'price'                   => 50000,
+            'is_prepayment_available' => false,
+        ]);
+
+        $order = app(CreateOrderAction::class)->handle(new OrderCreateData(
+            status: OrderStatusEnum::COMPLETED->value,
+            customer_id: $user->id,
+            items: [
+                new OrderItemCreateData(
+                    product_delivery_option_id: $deliveryOption->id,
+                    payment_type: OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+                    qty_ordered: 1,
+                ),
+            ],
+        ));
+
+        $item = $order->fresh()->items->first();
+
+        expect($item->status)->toBe(OrderItemStatusEnum::COMPLETED)
+            ->and($item->enrollment)->not->toBeNull()
+            ->and($item->enrollment->enrollment_status)->toBe(EnrollmentStatusEnum::ACTIVE);
+        Event::assertDispatched(OrderStatusUpdatedEvent::class);
     });
 
     it('does not create enrollments', function (): void {

@@ -52,6 +52,24 @@ it('creates an lms_eight delivery option under either fulfillment type', functio
     'offline fulfillment' => [FulfillmentTypeEnum::OFFLINE_SERVICE->value],
 ]);
 
+it('accepts a course slug for an lms_eight delivery option', function (): void {
+    $this->authorized_user([PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE->value]);
+
+    $this->postJson(
+        route('api.v1.admin.delivery-options.store', ['product' => $this->product->id]),
+        array_merge($this->payload, [
+            'fulfillment_type' => FulfillmentTypeEnum::ONLINE_SERVICE->value,
+            'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT->value,
+            'details'          => ['lms_course_id' => 'test-provisioning'],
+        ]),
+    )
+        ->assertCreated()
+        ->assertJsonPath('data.details.lms_course_id', 'test-provisioning');
+
+    expect(ProductDeliveryOption::query()->latest('id')->firstOrFail()->details_json['lms_course_id'])
+        ->toBe('test-provisioning');
+});
+
 it('requires the lms course id for an lms_eight delivery option', function (): void {
     $this->authorized_user([PermissionEnum::PRODUCT_DELIVERY_OPTION_CREATE->value]);
 

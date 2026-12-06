@@ -62,7 +62,7 @@ final class CategoryController extends Controller
         $action->handle($data);
 
         return apiResponse()->created(
-            __('catalog.category.message.crated'),
+            __('messages.created', ['model' => __('messages.models.category')]),
         );
     }
 
@@ -99,7 +99,7 @@ final class CategoryController extends Controller
 
         return apiResponse()->success(
             ShowCategoryData::from($category),
-            __('catalog.category.message.updated')
+            __('messages.updated', ['model' => __('messages.models.category')])
         );
     }
 

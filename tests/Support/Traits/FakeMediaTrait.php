@@ -11,8 +11,18 @@ use Plank\Mediable\Facades\MediaUploader;
 
 trait FakeMediaTrait
 {
+    private bool $fakeMediaStoreInitialized = false;
+
     protected function fakeMedia(): void
     {
+        // The suite runs in parallel and these fixtures use static filenames.
+        // Keep every test on its own public disk so a delete/write in one worker
+        // cannot race another worker's download fixture.
+        if (! $this->fakeMediaStoreInitialized) {
+            Storage::fake('public');
+            $this->fakeMediaStoreInitialized = true;
+        }
+
         $videoPath       = base_path().'/resources/seed-media/placeholder.mp4';
         $coverPath       = base_path().'/resources/seed-media/fake-cover.svg';
         $galleryPath     = base_path().'/resources/seed-media/fake-gallery.svg';

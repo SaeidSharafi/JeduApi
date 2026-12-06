@@ -281,7 +281,8 @@ describe('SeminarController', function (): void {
             ],
         ]);
 
-        $response->assertCreated();
+        $response->assertCreated()
+            ->assertJsonPath('message', __('messages.created', ['model' => __('messages.models.seminar')]));
         $seminar = App\Models\Seminar::first();
         $this->assertDatabaseCount('seminars', 1);
         $this->assertDatabaseHas('seminars', [
@@ -401,6 +402,7 @@ describe('SeminarController', function (): void {
         ]);
 
         $response->assertOk()
+            ->assertJsonPath('message', __('messages.updated', ['model' => __('messages.models.seminar')]))
             ->assertJsonFragment(['full_name' => 'Updated Seminar Name'])
             ->assertJsonFragment(['short_name' => 'Updated Short Name']);
 

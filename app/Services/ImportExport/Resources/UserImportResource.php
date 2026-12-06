@@ -257,7 +257,13 @@ final readonly class UserImportResource implements ImportResourceContract
         $existing = $identity === null ? null : $this->findExistingUser($identityKey, $identity);
         $isCreate = $existing === null;
 
-        $data   = $this->buildRowData($values, $isCreate);
+        $data = $this->buildRowData($values, $isCreate);
+        // Validate the resulting pair even when the spreadsheet updates only one
+        // half, without introducing the other half into the committed payload.
+        if ($existing !== null && (isset($values['civil_id']) || isset($values['civil_id_type']))) {
+            $values['civil_id']      ??= $existing->civil_id;
+            $values['civil_id_type'] ??= $existing->getRawOriginal('civil_id_type');
+        }
         $errors = $this->validateValues($values, $identityKey, $existing, $isCreate);
 
         if ($errors !== []) {

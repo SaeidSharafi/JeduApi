@@ -29,6 +29,7 @@ return [
         'base_url'                      => 'آدرس سرویس',
         'endpoint'                      => 'آدرس سرویس',
         'api_key'                       => 'کلید API',
+        'origin'                        => 'مبدأ درخواست',
         'api_token'                     => 'توکن API',
         'service_token'                 => 'توکن سرویس',
         'login_token'                   => 'توکن ورود',

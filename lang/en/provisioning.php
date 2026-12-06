@@ -29,6 +29,7 @@ return [
         'base_url'                      => 'Service URL',
         'endpoint'                      => 'Service URL',
         'api_key'                       => 'API Key',
+        'origin'                        => 'Request Origin',
         'api_token'                     => 'API Token',
         'service_token'                 => 'Service Token',
         'login_token'                   => 'Login Token',

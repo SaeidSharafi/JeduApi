@@ -9,9 +9,13 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Enums\MediaTagEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Exceptions\BundleStructuralInvariantException;
+use App\Exceptions\EnrollmentAccessDeniedException;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\DigitalAsset;
 use App\Models\Enrollment;
+use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Enrollment\EnrollmentAccessState;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -33,9 +37,15 @@ final class DigitalAssetDownloadController extends Controller
      *
      * @responseFile 403 resources/responses/403.json
      * @responseFile 404 resources/responses/404.json
+     *
+     * @response 422 {"message": "The enrollment access window has expired or has not started."}
      */
-    public function __invoke(Enrollment $enrollment, DigitalAsset $digitalAsset): ApiResponseInterface|StreamedResponse|RedirectResponse
-    {
+    public function __invoke(
+        Enrollment $enrollment,
+        DigitalAsset $digitalAsset,
+        EnrollmentAccessState $accessState,
+        AccessWindowResolver $windows,
+    ): ApiResponseInterface|StreamedResponse|RedirectResponse {
         $user = auth()->user();
 
         // 1. Verify ownership
@@ -43,9 +53,21 @@ final class DigitalAssetDownloadController extends Controller
             return apiResponse()->forbidden(__('messages.digital_asset.no_access'));
         }
 
-        // 2. Verify enrollment is ACTIVE
-        if ($enrollment->enrollment_status !== EnrollmentStatusEnum::ACTIVE) {
+        // Preserve the existing forbidden response for non-window lifecycle states.
+        if (in_array($enrollment->enrollment_status, [
+            EnrollmentStatusEnum::AWAITING_PAYMENT,
+            EnrollmentStatusEnum::SUSPENDED,
+            EnrollmentStatusEnum::CANCELLED,
+        ], true)) {
             return apiResponse()->forbidden(__('messages.digital_asset.enrollment_not_active'));
+        }
+
+        // 2.4 A stored ACTIVE row can still be past its window before the
+        // sweep runs; a download is access, so it obeys the same guard as entry.
+        try {
+            $accessState->assertCanEnter($enrollment);
+        } catch (EnrollmentAccessDeniedException|UnrecoverableProvisioningException $e) {
+            return apiResponse()->validationError($e->getMessage());
         }
 
         // 2.5 Defensive seam: a structural Bundle PDO has no downloadable
@@ -90,6 +112,10 @@ final class DigitalAssetDownloadController extends Controller
             $expiryDays = (int) config("filesystems.disks.{$media->disk}.temporary_url_expiry_days", 7);
             $expiryDays = max(1, min($expiryDays, 7));
             $expiresAt  = now()->addDays($expiryDays);
+            $windowEnd  = $windows->for($enrollment)->end;
+            if ($windowEnd !== null && $windowEnd->lessThan($expiresAt)) {
+                $expiresAt = $windowEnd;
+            }
 
             $url = $disk->temporaryUrl($path, $expiresAt, [
                 'ResponseContentType'        => $media->mime_type,

@@ -417,20 +417,10 @@ final class ProductDeliveryOptionUpdateData extends Data
                 'required'    => false,
                 'example'     => 5,
             ],
-            'details.enrollment_start_date' => [
-                'description' => 'For `lms_moodle`. Jalali date (Y-m-d) when the Moodle enrollment becomes active.',
-                'required'    => false,
-                'example'     => '1404-06-15',
-            ],
-            'details.enrollment_end_date' => [
-                'description' => 'For `lms_moodle`. Jalali date (Y-m-d) when the Moodle enrollment expires.',
-                'required'    => false,
-                'example'     => '1404-12-31',
-            ],
 
             // ── lms_eight ─────────────────────────────────────────────────────
             'details.lms_course_id' => [
-                'description' => 'For `lms_eight` (**required**). The LMS Eight course ID students are enrolled into. Accepted under both `online_service` and `offline_service`; provisioning stays pending until the provider API is connected.',
+                'description' => 'For `lms_eight` (**required**). The LMS Eight course reference students are enrolled into: the numeric course ID or its slug (e.g. `test-provisioning`). Accepted under both `online_service` and `offline_service`; provisioning grants the resolved access window at the provider.',
                 'required'    => false,
                 'example'     => 88,
             ],

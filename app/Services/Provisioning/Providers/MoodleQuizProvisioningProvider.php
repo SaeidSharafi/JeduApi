@@ -6,28 +6,83 @@ namespace App\Services\Provisioning\Providers;
 
 use App\Contracts\Integrations\MoodleClientContract;
 use App\Contracts\Provisioning\ProvisioningProvider;
-use App\Contracts\Provisioning\RevocationProvider;
+use App\Contracts\Provisioning\ProvisioningReference;
+use App\Data\Provisioning\ProviderIdentityData;
+use App\Data\Provisioning\References\MoodleQuizProvisioningReference;
+use App\Enums\ProviderKeySourceEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
+use App\Models\ProviderIdentity;
+use App\Models\User;
+use App\Services\Provisioning\AccessWindow;
+use App\Services\Provisioning\DerivedProviderIdentity;
+use App\Services\Provisioning\MoodleLearner;
+use App\Services\Provisioning\ProviderCapabilities;
 use Illuminate\Support\Carbon;
+use InvalidArgumentException;
 
-final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvider, RevocationProvider
+final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvider
 {
-    public function __construct(private MoodleClientContract $moodle) {}
+    private MoodleLearner $learner;
+
+    public function __construct(private MoodleClientContract $moodle)
+    {
+        $this->learner = new MoodleLearner($moodle);
+    }
 
     public function provider(): ProvisioningProviderEnum
     {
         return ProvisioningProviderEnum::MOODLE_QUIZ;
     }
 
-    public function supportsAccessReconciliation(): bool
+    public function identityProvider(): string
     {
-        return false;
+        // A quiz grant is another course enrolment on the same Moodle learner.
+        return 'moodle';
     }
 
-    public function provision(Enrollment $enrollment): array
+    public function capabilities(): ProviderCapabilities
     {
+        // Quizzes are granted as a plain Moodle course enrolment with no access
+        // window, and the quiz grant is moved only by re-provisioning.
+        return new ProviderCapabilities(
+            window: false,
+            revocation: true,
+            reconciliation: false,
+            idempotentGrant: true,
+        );
+    }
+
+    public function profileRequirements(): array
+    {
+        return ['civil_id', 'civil_id_type'];
+    }
+
+    public function resolveIdentity(User $user, ?ProviderIdentity $recorded = null): ProviderIdentityData
+    {
+        return DerivedProviderIdentity::fromLearnerKey($user, $recorded, 'moodle');
+    }
+
+    public function identityFromReference(Enrollment $enrollment, ProvisioningReference $reference): ProviderIdentityData
+    {
+        if (! $reference instanceof MoodleQuizProvisioningReference) {
+            throw new InvalidArgumentException('Moodle quiz provisioning reference expected.');
+        }
+
+        return new ProviderIdentityData(
+            key: $reference->moodle_username,
+            externalId: (string) $reference->moodle_user_id,
+            source: ProviderKeySourceEnum::DERIVED,
+        );
+    }
+
+    public function provision(
+        Enrollment $enrollment,
+        AccessWindow $window,
+        ?ProviderIdentityData $identity = null,
+        ?string $requestId = null,
+    ): ProvisioningReference {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');
         }
@@ -41,19 +96,26 @@ final readonly class MoodleQuizProvisioningProvider implements ProvisioningProvi
         if (! is_numeric($courseId)) {
             throw new UnrecoverableProvisioningException(__('messages.provisioning.moodle_quiz_course_id_missing'));
         }
-        $courseId = (int) $courseId;
-
-        [$moodleUserId, $moodleUsername] = $this->moodle->findOrCreateUser($enrollment->customer);
+        $courseId                  = (int) $courseId;
+        [$moodleUserId, $username] = $this->learner->resolveForGrant($enrollment->customer, $identity);
         $this->moodle->enrollUser($moodleUserId, $courseId, null, null, $this->moodle->getDefaultRoleId());
 
-        return [
-            'moodle_user_id'   => $moodleUserId,
-            'moodle_username'  => $moodleUsername,
-            'moodle_course_id' => $courseId,
-        ];
+        return new MoodleQuizProvisioningReference(
+            moodle_user_id: $moodleUserId,
+            moodle_username: $username,
+            moodle_course_id: $courseId,
+        );
     }
 
-    public function revoke(Enrollment $enrollment): array
+    /** @param  array<string, mixed>  $context */
+    public function reconcileAccess(Enrollment $enrollment, array $context, AccessWindow $window, ?string $requestId = null): ProvisioningReference
+    {
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.reconciliation_not_supported')
+        );
+    }
+
+    public function revoke(Enrollment $enrollment, ?string $requestId = null): array
     {
         if (! $this->moodle->isEnabled()) {
             throw new UnrecoverableProvisioningException('Moodle provider is disabled.');

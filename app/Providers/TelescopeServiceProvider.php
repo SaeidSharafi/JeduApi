@@ -19,7 +19,7 @@ final class TelescopeServiceProvider extends TelescopeApplicationServiceProvider
     {
         // Telescope::night();
 
-        Telescope::hideResponseParameters(['data.survey_block.url']);
+        Telescope::hideResponseParameters(['data.survey_block.url', 'data.url']);
         $this->hideSensitiveRequestDetails();
 
         $isLocal = $this->app->environment('local');

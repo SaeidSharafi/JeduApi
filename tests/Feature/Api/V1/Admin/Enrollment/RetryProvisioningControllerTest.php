@@ -175,6 +175,33 @@ describe('RetryProvisioningController', function (): void {
         Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 1);
     });
 
+    it('retries the requested lms eight provider through the provider route', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
+        $pdo = ProductDeliveryOption::factory()->create([
+            'delivery_method' => DeliveryMethodEnum::LMS_EIGHT,
+            'details_json'    => ['lms_course_id' => 88],
+        ]);
+        $enrollment = Enrollment::factory()->create([
+            'product_delivery_option_id' => $pdo->id,
+            'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+            'provisioning_plan'          => ['version' => 1, 'providers' => [
+                ['provider' => 'lms_eight', 'applicable' => true, 'readiness' => 'ready'],
+            ]],
+            'provisioning_data' => ['providers' => [
+                'lms_eight' => ['status' => 'failed'],
+            ]],
+        ]);
+
+        $this->postJson(route('api.v1.admin.enrollments.retry-provisioning.provider', [
+            'enrollment' => $enrollment->id,
+            'provider'   => 'lms_eight',
+        ]))
+            ->assertOk()
+            ->assertJsonPath('data.providers', ['lms_eight']);
+
+        Queue::assertPushed(ProvisionEnrollmentProviderJob::class, 1);
+    });
+
     it('dispatches only the requested provider for null snapshot', function (): void {
         $this->authorized_user([PermissionEnum::ENROLLMENT_RETRY_PROVISION->value]);
         $enrollment = Enrollment::factory()->create();

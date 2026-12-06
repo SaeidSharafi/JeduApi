@@ -29,6 +29,12 @@ it('show returns niliroom delivery_access for live_session_niliroom enrollment',
         DeliveryMethodEnum::LIVE_SESSION_NILIROOM,
         deliveryOption: $deliveryOption,
     );
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => today()->subDay(),
+        'access_end_date'   => null,
+        'revocation_status' => null,
+    ])->saveQuietly();
 
     $response = $this->getJson(route('api.v1.shop.student.seminars.show', ['enrollment' => $enrollment->uuid]));
 
@@ -37,7 +43,8 @@ it('show returns niliroom delivery_access for live_session_niliroom enrollment',
     $access = $response->json('data.delivery_access');
     expect($access['type'])->toBe(DeliveryMethodEnum::LIVE_SESSION_NILIROOM->value)
         ->and($access['is_ready'])->toBe($isReady)
-        ->and($access['join_url_path'])->toBe(route('api.v1.shop.student.seminars.join', ['enrollment' => $enrollment->uuid], absolute: false));
+        ->and($access['join_url_path'])->toBe(route('api.v1.shop.student.seminars.join', ['enrollment' => $enrollment->uuid], absolute: false))
+        ->and($access)->toHaveKey('access');
 })->with([
     'room configured' => [['nili_room_id' => 'NILI-ROOM-1'], true],
     'room missing'    => [[], false],

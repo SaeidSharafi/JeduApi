@@ -6,9 +6,12 @@ namespace App\Http\Controllers\Api\Shop\Student;
 
 use App\Actions\Shop\Student\GetJoinUrlAction;
 use App\Contracts\ApiResponseInterface;
+use App\Exceptions\EnrollmentAccessDeniedException;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentAccessState;
 use Exception;
 use InvalidArgumentException;
 
@@ -30,14 +33,26 @@ final class JoinUrlController extends Controller
      * @responseFile resources/responses/shop/my-courses/join.json
      *
      * @response 404 {"message": "Enrollment not found."}
+     * @response 422 {"message": "The enrollment access window has expired or has not started."}
      * @response 422 {"message": "Delivery method does not support join URLs."}
      * @response 503 {"message": "Niliroom nili_room_id is missing from delivery option details."}
      * @response 503 {"message": "Niliroom is not configured."}
      */
-    public function __invoke(Enrollment $enrollment, GetJoinUrlAction $action): ApiResponseInterface
-    {
+    public function __invoke(
+        Enrollment $enrollment,
+        GetJoinUrlAction $action,
+        EnrollmentAccessState $accessState,
+    ): ApiResponseInterface {
         if ($enrollment->customer_id !== auth()->id()) {
             return apiResponse()->notFound();
+        }
+
+        // The join URL is real access: refuse an ended, future or missing
+        // window before the delivery method can issue one.
+        try {
+            $accessState->assertCanEnter($enrollment);
+        } catch (EnrollmentAccessDeniedException|UnrecoverableProvisioningException $e) {
+            return apiResponse()->validationError($e->getMessage());
         }
 
         try {

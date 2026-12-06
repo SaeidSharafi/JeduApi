@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 use App\Actions\Shop\GenerateMoodleSsoUrlAction;
+use App\Contracts\Integrations\MoodleClientContract;
 use App\Data\Shop\Student\MoodleSsoUrlData;
+use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Models\Enrollment;
 use App\Models\ProductDeliveryOption;
@@ -42,8 +44,43 @@ describe('Student Moodle SSO', function (): void {
             ->assertJsonFragment(['message' => __('messages.enrollments.not_moodle')]);
     });
 
+    it('refuses a Moodle SSO link after the access window ended', function (): void {
+        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+        $enrollment->forceFill([
+            'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+            'access_start_date' => '2025-01-01',
+            'access_end_date'   => '2025-12-31',
+            'revocation_status' => null,
+        ])->saveQuietly();
+
+        $this->mock(MoodleClientContract::class, function ($mock): void {
+            $mock->shouldNotReceive('generateSsoUrl');
+        });
+
+        $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
+            ->assertUnprocessable()
+            ->assertJsonFragment(['message' => __('messages.enrollments.access_expired')]);
+    });
+
+    it('reports a suspended enrollment as suspended, not as expired', function (): void {
+        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+        $enrollment->forceFill([
+            'enrollment_status' => EnrollmentStatusEnum::SUSPENDED,
+            'access_start_date' => '2025-01-01',
+            'access_end_date'   => null,
+        ])->saveQuietly();
+
+        $this->mock(MoodleClientContract::class, function ($mock): void {
+            $mock->shouldNotReceive('generateSsoUrl');
+        });
+
+        $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
+            ->assertUnprocessable()
+            ->assertJsonFragment(['message' => __('messages.enrollments.access_suspended')]);
+    });
+
     it('returns 422 when moodle provisioning is incomplete', function (): void {
-        $enrollment                    = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+        $enrollment                    = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
         $enrollment->provisioning_data = [];
         $enrollment->save();
 
@@ -52,11 +89,13 @@ describe('Student Moodle SSO', function (): void {
             ->assertJsonFragment(['message' => __('messages.enrollments.moodle_provisioning_incomplete')]);
     });
 
-    it('returns 422 when the student course has no Moodle course id', function (): void {
-        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
-        $enrollment->productDeliveryOption->update(['details_json' => []]);
+    it('returns 422 when the stored Moodle reference has no Moodle course id', function (): void {
+        $enrollment = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
         $enrollment->update(['provisioning_data' => [
-            'providers' => ['moodle' => ['data' => ['moodle_username' => 'student_name']]],
+            'providers' => ['moodle' => ['status' => 'success', 'data' => [
+                'moodle_user_id'  => 42,
+                'moodle_username' => 'student_name',
+            ]]],
         ]]);
 
         $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
@@ -67,21 +106,21 @@ describe('Student Moodle SSO', function (): void {
     it('returns sso url with default course wantsurl for valid moodle enrollment', function (): void {
         $pdo = ProductDeliveryOption::factory()->create([
             'delivery_method' => DeliveryMethodEnum::LMS_MOODLE,
-            'details_json'    => ['moodle_course_id' => 101],
+            'details_json'    => ['moodle_course_id' => 202],
         ]);
 
-        $enrollment = Enrollment::factory()->create([
+        $enrollment = grantActiveMoodleAccess(Enrollment::factory()->create([
             'customer_id'                => $this->user->id,
             'product_delivery_option_id' => $pdo->id,
             'provisioning_data'          => [
                 'providers' => [
                     'moodle' => [
                         'status' => 'success',
-                        'data'   => ['moodle_user_name' => 'testuser'],
+                        'data'   => ['moodle_username' => 'testuser', 'moodle_user_id' => 42, 'moodle_course_id' => 101],
                     ],
                 ],
             ],
-        ]);
+        ]));
 
         $ssoUrl  = 'https://moodle.test/auth/userkey/login.php?key=abc123';
         $ssoData = new MoodleSsoUrlData(url: $ssoUrl, wantsurl: '/course/view.php?id=101');
@@ -100,13 +139,13 @@ describe('Student Moodle SSO', function (): void {
     });
 
     it('ignores a client supplied wantsurl for a student course', function (): void {
-        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+        $enrollment = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
         $enrollment->productDeliveryOption->update(['details_json' => ['moodle_course_id' => 101]]);
         $enrollment->provisioning_data = [
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_user_name' => 'testuser'],
+                    'data'   => ['moodle_username' => 'testuser', 'moodle_user_id' => 42, 'moodle_course_id' => 101],
                 ],
             ],
         ];
@@ -132,45 +171,36 @@ describe('Student Moodle SSO', function (): void {
             ->assertJsonPath('data.wantsurl', '/course/view.php?id=101');
     });
 
-    it('uses moodle_username provisioning key fallback', function (): void {
-        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+    it('does not fall back to the legacy moodle_user_name provisioning key', function (): void {
+        $enrollment = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
         $enrollment->productDeliveryOption->update(['details_json' => ['moodle_course_id' => 101]]);
         $enrollment->provisioning_data = [
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_username' => 'fallback_user'],
+                    'data'   => ['moodle_user_name' => 'legacy_user'],
                 ],
             ],
         ];
         $enrollment->save();
 
-        $courseId    = data_get($enrollment->productDeliveryOption->details_json, 'moodle_course_id');
-        $expectedUrl = $courseId ? "/course/view.php?id={$courseId}" : null;
-
-        $ssoUrl  = 'https://moodle.test/auth/userkey/login.php?key=fallback123';
-        $ssoData = new MoodleSsoUrlData(url: $ssoUrl, wantsurl: $expectedUrl);
-
-        $this->mock(MoodleService::class, function ($mock) use ($expectedUrl, $ssoData): void {
-            $mock->shouldReceive('generateSsoUrl')
-                ->once()
-                ->with('fallback_user', $expectedUrl)
-                ->andReturn($ssoData);
+        $this->mock(MoodleClientContract::class, function ($mock): void {
+            $mock->shouldNotReceive('generateSsoUrl');
         });
 
         $this->postJson(route('api.v1.shop.student.courses.moodle.sso', ['enrollment' => $enrollment->uuid]))
-            ->assertOk()
-            ->assertJsonPath('data.url', $ssoUrl);
+            ->assertUnprocessable()
+            ->assertJsonFragment(['message' => __('messages.enrollments.moodle_provisioning_incomplete')]);
     });
 
     it('returns 422 when MoodleService fails to generate sso url', function (): void {
-        $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+        $enrollment = grantActiveMoodleAccess(createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE));
         $enrollment->productDeliveryOption->update(['details_json' => ['moodle_course_id' => 101]]);
         $enrollment->provisioning_data = [
             'providers' => [
                 'moodle' => [
                     'status' => 'success',
-                    'data'   => ['moodle_user_name' => 'testuser'],
+                    'data'   => ['moodle_username' => 'testuser', 'moodle_user_id' => 42, 'moodle_course_id' => 101],
                 ],
             ],
         ];
@@ -345,3 +375,18 @@ describe('Teacher Moodle SSO', function (): void {
             ->assertJsonFragment(['message' => __('messages.enrollments.moodle_service_error')]);
     });
 });
+
+/**
+ * Give a Moodle enrollment a window that is effective right now.
+ */
+function grantActiveMoodleAccess(Enrollment $enrollment): Enrollment
+{
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'revocation_status' => null,
+    ])->saveQuietly();
+
+    return $enrollment;
+}

@@ -4,15 +4,24 @@ declare(strict_types=1);
 
 use App\Actions\Shop\Student\GetEnrollmentDetailAction;
 use App\Contracts\Integrations\ImsClientContract;
+use App\Contracts\Integrations\LmsEightClientContract;
 use App\Enums\Product\DeliveryMethodEnum;
+use App\Enums\ProvisioningProviderEnum;
+use App\Enums\ProvisioningStatusEnum;
+use App\Enums\ProvisioningTriggerEnum;
 use App\Enums\User\CivilIdTypeEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Http\Controllers\Api\Shop\Student\CourseController;
+use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
+use App\Jobs\Provisioning\SyncLmsEightProgressJob;
 use App\Jobs\Provisioning\SyncMoodleProgressJob;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Product;
+use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Provisioning\ProvisioningAttemptService;
+use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Http\Client\ConnectionException;
 
 uses(Tests\Support\Traits\AuthTestTrait::class);
@@ -42,8 +51,144 @@ it('returns enrollment detail for owner', function (): void {
         ->assertJsonPath('data.uuid', $enrollment->uuid);
 });
 
+it('shows the duration-derived access end when staff set none', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => 30,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', false);
+});
+
+it('shows no access end when the access window is unlimited', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => null,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => null,
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', null)
+        ->assertJsonPath('data.access_end_date', null)
+        ->assertJsonPath('data.delivery_access.access.starts_at', null)
+        ->assertJsonPath('data.delivery_access.access.ends_at', null)
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', true);
+});
+
+it('distinguishes the intended extension from its lapsed confirmed window', function (): void {
+    $this->travelTo('2026-02-15 12:00:00');
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+        'provisioning_data' => [
+            'reconciliation' => ['status' => 'failed'],
+            'providers'      => ['moodle' => [
+                'status' => 'success',
+                'data'   => [
+                    'moodle_user_id'   => 42,
+                    'moodle_username'  => 'nc0012345678',
+                    'moodle_course_id' => 99,
+                ],
+                'window' => [
+                    'start' => '2025-12-31T20:30:00Z',
+                    'end'   => '2026-01-31T20:29:59Z',
+                ],
+            ]],
+        ],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', verta(Carbon\Carbon::parse('2026-03-01'))->format('Y-m-d H:i:s'))
+        ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', verta(Carbon\Carbon::parse('2026-03-01'))->format('Y-m-d H:i:s'))
+        ->assertJsonPath('data.delivery_access.confirmed_access.ends_at', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', false);
+});
+
+it('falls back to the resolver when the provider stored no window', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => 30,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['moodle' => [
+            'status' => 'success',
+            'data'   => [
+                'moodle_user_id'   => 42,
+                'moodle_username'  => 'nc0012345678',
+                'moodle_course_id' => 99,
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-11-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.starts_at', '1404-10-11 00:00:00')
+        ->assertJsonPath('data.delivery_access.access.ends_at', '1404-11-11 00:00:00');
+});
+
+it('keeps the panel readable when the access window is impossible', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => null,
+        'details_json'     => ['moodle_course_id' => 99],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-06-01',
+        'access_end_date'   => '2026-01-01',
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.access_start_date', '1405-03-11 00:00:00')
+        ->assertJsonPath('data.access_end_date', '1404-10-11 00:00:00');
+});
+
 it('keeps lms_eight access pending until the provider provisions the enrollment', function (): void {
     $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+    ])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
@@ -53,14 +198,192 @@ it('keeps lms_eight access pending until the provider provisions the enrollment'
 
     $enrollment->forceFill(['provisioning_data' => ['providers' => ['lms_eight' => [
         'status' => 'success',
-        'data'   => ['course_url' => 'https://lmseight.test/course/88'],
+        'data'   => [
+            'lms_username'  => 'nc0012345678',
+            'lms_course_id' => 88,
+            'course_url'    => 'https://window.eight.ir/learn/88',
+        ],
     ]]]])->saveQuietly();
 
     $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
         ->assertOk()
         ->assertJsonPath('data.delivery_access.is_ready', true)
-        ->assertJsonPath('data.delivery_access.course_url', 'https://lmseight.test/course/88');
+        ->assertJsonPath('data.delivery_access.course_url', 'https://window.eight.ir/learn/88');
 });
+
+it('derives the expired status before the sweep runs across delivery methods', function (
+    DeliveryMethodEnum $method,
+    string $routeName,
+    bool $seminar,
+): void {
+    $enrollment = createEnrollment(
+        $this->user,
+        $method,
+        productableType: $seminar ? App\Enums\Product\ProductableEnum::SEMINAR : App\Enums\Product\ProductableEnum::COURSE,
+    );
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route($routeName, ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value);
+})->with([
+    'moodle'    => [DeliveryMethodEnum::LMS_MOODLE, 'api.v1.shop.student.courses.show', false],
+    'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'api.v1.shop.student.courses.show', false],
+    'seminar'   => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM, 'api.v1.shop.student.seminars.show', true],
+]);
+
+it('reports provider-window delivery access as not ready after expiry before the sweep', function (
+    DeliveryMethodEnum $method,
+    string $provider,
+): void {
+    $enrollment = createEnrollment($this->user, $method);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+        'provisioning_data' => ['providers' => [$provider => ['status' => 'success']]],
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value);
+})->with([
+    'moodle'    => [DeliveryMethodEnum::LMS_MOODLE, 'moodle'],
+    'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'lms_eight'],
+]);
+
+it('keeps unlimited provider-window delivery access ready', function (DeliveryMethodEnum $method, string $provider): void {
+    $enrollment = createEnrollment($this->user, $method);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => [$provider => [
+            'status' => 'success',
+            'data'   => $provider === 'moodle'
+                ? ['moodle_user_id' => 42, 'moodle_username' => 'nc0012345678', 'moodle_course_id' => 99]
+                : ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+            'window' => ['start' => '2025-12-31T20:30:00Z', 'end' => null],
+        ]]],
+    ])->saveQuietly();
+
+    $this->travelTo('2036-01-01 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::ACTIVE->value);
+})->with([
+    'moodle'    => [DeliveryMethodEnum::LMS_MOODLE, 'moodle'],
+    'lms eight' => [DeliveryMethodEnum::LMS_EIGHT, 'lms_eight'],
+]);
+
+it('does not offer a live-session entry after expiry', function (
+    DeliveryMethodEnum $method,
+    array $details,
+    array $providers,
+): void {
+    $option = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => $method->value,
+        'fulfillment_type' => fulfillmentTypeFor($method),
+        'product_id'       => Product::factory()->withCourse(),
+        'details_json'     => $details,
+    ]);
+    $enrollment = createEnrollment($this->user, $method, deliveryOption: $option);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+        'provisioning_data' => ['providers' => $providers],
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value);
+})->with([
+    'niliroom' => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM, ['nili_room_id' => 'room-1'], []],
+    'skyroom'  => [DeliveryMethodEnum::LIVE_SESSION_SKYROOM, [], ['skyroom' => ['status' => 'success']]],
+]);
+
+it('hides direct-download files and refuses the download after expiry', function (): void {
+    [$enrollment, $asset] = expiredDirectDownloadEnrollment($this->user);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => '2026-03-01',
+    ])->saveQuietly();
+
+    $this->travelTo('2026-06-15 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::EXPIRED->value)
+        ->assertJsonCount(0, 'data.files');
+
+    $this->getJson(route('api.v1.shop.student.digital-assets.download', [
+        'enrollment'   => $enrollment->uuid,
+        'digitalAsset' => $asset->uuid,
+    ]))
+        ->assertUnprocessable()
+        ->assertJsonFragment(['message' => __('messages.enrollments.access_expired')]);
+});
+
+it('keeps unlimited direct-download files available', function (): void {
+    [$enrollment] = expiredDirectDownloadEnrollment($this->user);
+    $enrollment->forceFill([
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->travelTo('2036-01-01 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::ACTIVE->value)
+        ->assertJsonCount(1, 'data.files');
+});
+
+it('keeps unlimited live-session access working', function (
+    DeliveryMethodEnum $method,
+    array $details,
+): void {
+    $option = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => $method->value,
+        'fulfillment_type' => fulfillmentTypeFor($method),
+        'product_id'       => Product::factory()->withCourse(),
+        'details_json'     => $details,
+    ]);
+    $enrollment = createEnrollment($this->user, $method, deliveryOption: $option);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['skyroom' => ['status' => 'success']]],
+    ])->saveQuietly();
+
+    $this->travelTo('2036-01-01 12:00:00');
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.enrollment_status.value', App\Enums\EnrollmentStatusEnum::ACTIVE->value);
+})->with([
+    'niliroom' => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM, ['nili_room_id' => 'room-1']],
+    'skyroom'  => [DeliveryMethodEnum::LIVE_SESSION_SKYROOM, []],
+]);
 
 it('reports IMS course grade values only when an eligible grade report is available', function (array $case): void {
     $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
@@ -252,7 +575,7 @@ it('does not check IMS grade availability when enrollment access is ineligible',
         ->assertOk()
         ->assertJsonPath('data.grade_info.state', 'locked');
 })->with([
-    'future access'  => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay()]],
+    'future access'  => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay()]],
     'revoked access' => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today(), 'revocation_status' => App\Enums\EnrollmentRevocationStatusEnum::REVOKED]],
 ]);
 
@@ -391,7 +714,7 @@ it('keeps configured survey state pending when access suppresses the link', func
         ->assertJsonPath('data.survey_block.url', null)
         ->assertJsonPath('data.survey_block.message', null);
 })->with([
-    'future access'    => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay()]],
+    'future access'    => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay()]],
     'awaiting payment' => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::AWAITING_PAYMENT, 'access_start_date' => today()]],
     'suspended'        => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::SUSPENDED, 'access_start_date' => today()]],
     'revoked'          => ['accessState' => ['enrollment_status' => App\Enums\EnrollmentStatusEnum::CANCELLED, 'access_start_date' => today(), 'revocation_status' => App\Enums\EnrollmentRevocationStatusEnum::REVOKED]],
@@ -560,7 +883,7 @@ it('does not provide a survey link before access starts or for restricted enroll
         ->assertOk()
         ->assertJsonPath('data.survey_block.url', null);
 })->with([
-    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay()]],
+    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay()]],
     'awaiting payment'   => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::AWAITING_PAYMENT, 'access_start_date' => today()->subDay()]],
     'suspended'          => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::SUSPENDED, 'access_start_date' => today()->subDay()]],
     'cancelled'          => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::CANCELLED, 'access_start_date' => today()->subDay()]],
@@ -598,9 +921,208 @@ it('show returns moodle delivery_access for lms_moodle enrollment', function ():
     expect($access)
         ->toHaveKey('type')
         ->and($access)->toHaveKey('is_ready')
+        ->and($access)->toHaveKey('access')
         ->and($access)->toHaveKey('course_url')
         ->and($access)->toHaveKey('completed')
         ->and($access)->toHaveKey('course_grade');
+});
+
+it('shows lms eight progress, completion, grade and modules from the stored sync', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => [
+                'lms_username'  => 'nc0012345678',
+                'lms_course_id' => 88,
+                'course_url'    => 'https://window.eight.ir/learn/88',
+            ],
+            'sync' => [
+                'synced_at'        => now()->toIso8601String(),
+                'progress_percent' => 42.5,
+                'completed'        => false,
+                'course_grade'     => 78.25,
+                'modules'          => [
+                    [
+                        'id'               => 'lesson_1',
+                        'type'             => 'lesson',
+                        'title'            => 'Lesson 1',
+                        'status'           => 'completed',
+                        'progress_percent' => 100.0,
+                        'grade_percent'    => null,
+                        'url'              => 'https://window.eight.ir/learn/88/lesson_1',
+                    ],
+                    [
+                        'id'               => 'quiz_1',
+                        'type'             => 'quiz',
+                        'title'            => 'Quiz 1',
+                        'status'           => 'attempted',
+                        'progress_percent' => null,
+                        'grade_percent'    => 65.0,
+                        'url'              => 'https://window.eight.ir/learn/88/quiz_1',
+                    ],
+                ],
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.progress_percent', 42.5)
+        ->assertJsonPath('data.delivery_access.completed', false)
+        ->assertJsonPath('data.delivery_access.course_grade', '78.25')
+        ->assertJsonPath('data.delivery_access.modules.0.id', 'lesson_1')
+        ->assertJsonPath('data.delivery_access.modules.0.type', 'lesson')
+        ->assertJsonPath('data.delivery_access.modules.0.title', 'Lesson 1')
+        ->assertJsonPath('data.delivery_access.modules.0.status', 'completed')
+        ->assertJsonPath('data.delivery_access.modules.0.progress_percent', 100.0)
+        ->assertJsonPath('data.delivery_access.modules.0.url', 'https://window.eight.ir/learn/88/lesson_1')
+        ->assertJsonPath('data.delivery_access.modules.1.id', 'quiz_1')
+        ->assertJsonPath('data.delivery_access.modules.1.status', 'attempted')
+        ->assertJsonPath('data.delivery_access.modules.1.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.modules.1.grade_percent', 65.0)
+        ->assertJsonPath('data.delivery_access.modules.1.url', 'https://window.eight.ir/learn/88/quiz_1');
+});
+
+it('keeps lms eight results unavailable without failing the page when no sync is stored', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => [
+                'lms_username'  => 'nc0012345678',
+                'lms_course_id' => 88,
+                'course_url'    => 'https://window.eight.ir/learn/88',
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.delivery_access.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.completed', null)
+        ->assertJsonPath('data.delivery_access.course_grade', null)
+        ->assertJsonPath('data.delivery_access.modules', null);
+});
+
+it('formats a non-null lms eight grade and keeps a missing grade null', function (?float $storedGrade, ?string $expected): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+            'sync'   => [
+                'synced_at'        => now()->toIso8601String(),
+                'progress_percent' => 10.0,
+                'completed'        => false,
+                'course_grade'     => $storedGrade,
+                'modules'          => [],
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.course_grade', $expected);
+})->with([
+    'missing grade stays null'            => [null, null],
+    'integer grade has no decimals'       => [80.0, '80'],
+    'fractional grade keeps its decimals' => [78.25, '78.25'],
+]);
+
+it('redacts every lms eight course result while the survey locks results', function (): void {
+    $course         = Course::factory()->create(['provides_certificate' => true]);
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_EIGHT),
+        'product_id'       => Product::factory()->create([
+            'productable_type' => $course->getMorphClass(),
+            'productable_id'   => $course->id,
+        ])->id,
+        'survey_required' => true,
+        'survey_url'      => null,
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT, deliveryOption: $deliveryOption);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+            'sync'   => [
+                'synced_at'        => now()->toIso8601String(),
+                'progress_percent' => 42.5,
+                'completed'        => false,
+                'course_grade'     => 78.25,
+                'modules'          => [[
+                    'id'               => 'quiz_1',
+                    'type'             => 'quiz',
+                    'title'            => 'Quiz 1',
+                    'status'           => 'attempted',
+                    'progress_percent' => null,
+                    'grade_percent'    => 65.0,
+                    'url'              => 'https://window.eight.ir/learn/88/quiz_1',
+                ]],
+            ],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.survey_block.results_locked', true)
+        ->assertJsonPath('data.delivery_access.course_grade', null)
+        ->assertJsonPath('data.delivery_access.completed', null)
+        ->assertJsonPath('data.delivery_access.progress_percent', null)
+        ->assertJsonPath('data.delivery_access.modules', null);
+
+    $list = $this->getJson(route('api.v1.shop.student.courses.index'))->assertOk();
+    expect($list->json('data.data.0.provisioning_data.providers.lms_eight'))->not->toHaveKey('sync');
+
+    $enrollment->forceFill(['survey_completed_at' => now()])->saveQuietly();
+    $this->getJson(route('api.v1.shop.student.courses.index'))
+        ->assertOk()
+        ->assertJsonPath('data.data.0.provisioning_data.providers.lms_eight.sync.modules.0.grade_percent', 65);
+
+    // Redaction is a read-time concern: the stored sync block is untouched.
+    expect(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync.progress_percent'))
+        ->toBe(42.5)
+        ->and(data_get($enrollment->fresh()->provisioning_data, 'providers.lms_eight.sync.modules.0.id'))
+        ->toBe('quiz_1');
+});
+
+it('withholds expired SpotPlayer credentials from the course detail and list', function (): void {
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subMonth()->toDateString(),
+        'access_end_date'   => now()->subDay()->toDateString(),
+        'provisioning_data' => ['providers' => ['spotplayer' => [
+            'status' => 'success',
+            'data'   => ['spot_id' => 'spot-course', 'license_key' => 'secret', 'player_url' => 'https://app.spotplayer.ir/license'],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.is_ready', false)
+        ->assertJsonPath('data.delivery_access.license_key', null)
+        ->assertJsonPath('data.delivery_access.player_url', null);
+
+    $list = $this->getJson(route('api.v1.shop.student.courses.index'))->assertOk();
+    expect($list->json('data.data.0.provisioning_data.providers.spotplayer.data'))
+        ->not->toHaveKey('license_key')
+        ->not->toHaveKey('player_url');
 });
 
 it('show returns spotplayer delivery_access for video_platform_spotplayer enrollment', function (): void {
@@ -613,6 +1135,7 @@ it('show returns spotplayer delivery_access for video_platform_spotplayer enroll
     $access = $response->json('data.delivery_access');
     expect($access)->toHaveKey('type')
         ->and($access)->toHaveKey('is_ready')
+        ->and($access)->toHaveKey('access')
         ->and($access)->toHaveKey('license_key')
         ->and($access)->toHaveKey('player_url');
 });
@@ -627,6 +1150,7 @@ it('show returns in_person delivery_access for in_person enrollment', function (
     $access = $response->json('data.delivery_access');
     expect($access)->toHaveKey('type')
         ->and($access)->toHaveKey('is_ready')
+        ->and($access)->toHaveKey('access')
         ->and($access)->toHaveKey('address')
         ->and($access)->toHaveKey('map_url');
 });
@@ -639,8 +1163,32 @@ it('show returns direct_download delivery_access for direct_download enrollment'
     $response->assertOk()
         ->assertJsonStructure(['data' => ['delivery_access', 'files', 'quizzes']]);
     $access = $response->json('data.delivery_access');
-    expect($access)->toHaveKey('type');
+    expect($access)->toHaveKey('type')
+        ->and($access)->toHaveKey('access');
 });
+
+it('exposes one normalized access block for every delivery method', function (DeliveryMethodEnum $deliveryMethod): void {
+    $enrollment = createEnrollment($this->user, $deliveryMethod);
+    $enrollment->forceFill([
+        'access_start_date' => null,
+        'access_end_date'   => null,
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.type', $deliveryMethod->value)
+        ->assertJsonPath('data.delivery_access.access.starts_at', null)
+        ->assertJsonPath('data.delivery_access.access.ends_at', null)
+        ->assertJsonPath('data.delivery_access.access.is_unlimited', true);
+})->with([
+    'direct download' => [DeliveryMethodEnum::DIRECT_DOWNLOAD],
+    'in person'       => [DeliveryMethodEnum::IN_PERSON],
+    'lms moodle'      => [DeliveryMethodEnum::LMS_MOODLE],
+    'lms eight'       => [DeliveryMethodEnum::LMS_EIGHT],
+    'spotplayer'      => [DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER],
+    'niliroom'        => [DeliveryMethodEnum::LIVE_SESSION_NILIROOM],
+    'skyroom'         => [DeliveryMethodEnum::LIVE_SESSION_SKYROOM],
+]);
 
 // ─── certificate_info ────────────────────────────────────────────────────────
 
@@ -717,7 +1265,7 @@ it('keeps certificate information unavailable after survey completion when the e
         ->assertJsonPath('data.certificate_info.provides_certificate', true)
         ->assertJsonPath('data.certificate_info.certificate_url', null);
 })->with([
-    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => today()->addDay(), 'revocation_status' => null]],
+    'future access'      => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE, 'access_start_date' => Carbon\CarbonImmutable::today('Asia/Tehran')->addDay(), 'revocation_status' => null]],
     'awaiting payment'   => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::AWAITING_PAYMENT, 'access_start_date' => null, 'revocation_status' => null]],
     'suspended'          => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::SUSPENDED, 'access_start_date' => today()->subDay(), 'revocation_status' => null]],
     'refunded'           => [['enrollment_status' => App\Enums\EnrollmentStatusEnum::CANCELLED, 'access_start_date' => today()->subDay(), 'revocation_status' => null]],
@@ -785,6 +1333,65 @@ it('show dispatches SyncMoodleProgressJob (rate-limited) for provisioned moodle 
         ->assertOk();
 
     Illuminate\Support\Facades\Queue::assertPushed(SyncMoodleProgressJob::class);
+});
+
+it('show dispatches SyncLmsEightProgressJob (rate-limited) for provisioned lms eight enrollment', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+        ]]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk();
+
+    Illuminate\Support\Facades\Queue::assertPushed(SyncLmsEightProgressJob::class);
+});
+
+it('show does not dispatch SyncLmsEightProgressJob when lms eight is not provisioned', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => ['status' => 'pending']]],
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk();
+
+    Illuminate\Support\Facades\Queue::assertNotPushed(SyncLmsEightProgressJob::class);
+});
+
+it('show does not dispatch SyncLmsEightProgressJob twice within the decay window', function (): void {
+    Illuminate\Support\Facades\Queue::fake();
+
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => '2026-01-01',
+        'access_end_date'   => null,
+        'provisioning_data' => ['providers' => ['lms_eight' => [
+            'status' => 'success',
+            'data'   => ['lms_username' => 'nc0012345678', 'lms_course_id' => 88],
+        ]]],
+    ])->saveQuietly();
+
+    $url = route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]);
+
+    $this->getJson($url)->assertOk();
+    $this->getJson($url)->assertOk();
+
+    Illuminate\Support\Facades\Queue::assertPushed(SyncLmsEightProgressJob::class, 1);
 });
 
 it('show dispatches SyncMoodleProgressJob for moodle_quiz enrollment with provider key', function (): void {
@@ -1073,4 +1680,84 @@ function createEnrollmentForProductable(
     ]);
 
     return createEnrollment($customer, $deliveryMethod, deliveryOption: $deliveryOption);
+}
+
+it('provisions an lms eight purchase and reports the panel ready with its course url', function (): void {
+    $deliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_EIGHT,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_EIGHT),
+        'product_id'       => Product::factory()->withCourse(),
+        'access_days'      => 30,
+        'details_json'     => ['lms_course_id' => 88],
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_EIGHT, deliveryOption: $deliveryOption);
+    $this->user->forceFill([
+        'civil_id'      => '0012345678',
+        'civil_id_type' => CivilIdTypeEnum::NATIONAL_CODE,
+    ])->save();
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => today()->subDay(),
+        'access_end_date'   => null,
+        'provisioning_plan' => [
+            'version'   => 1,
+            'providers' => [['provider' => 'lms_eight', 'applicable' => true, 'readiness' => 'ready']],
+            'status'    => ProvisioningStatusEnum::READY->value,
+        ],
+    ])->saveQuietly();
+
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once();
+    $client->shouldReceive('grantCourseAccess')->once();
+    $client->shouldReceive('listActiveCourses')->once()
+        ->andReturn([['id' => '88', 'url' => 'https://window.eight.ir/learn/88']]);
+    // The panel read path also dispatches the progress sync; this test is about provisioning.
+    $client->shouldReceive('isReady')->andReturnFalse();
+
+    $attempts = app(ProvisioningAttemptService::class);
+    $attempt  = $attempts->queue($enrollment, ProvisioningTriggerEnum::PAYMENT, provider: ProvisioningProviderEnum::LMS_EIGHT);
+    (new ProvisionEnrollmentProviderJob($attempt->id))->handle(
+        $attempts,
+        app(ProvisioningProviderRegistry::class),
+        app(AccessWindowResolver::class),
+        app(App\Services\Provisioning\ProviderIdentityService::class),
+    );
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.delivery_access.type', DeliveryMethodEnum::LMS_EIGHT->value)
+        ->assertJsonPath('data.delivery_access.is_ready', true)
+        ->assertJsonPath('data.delivery_access.course_url', 'https://window.eight.ir/learn/88');
+});
+
+/**
+ * A direct-download enrollment whose product is a course with one attached asset.
+ *
+ * The student course surface only serves course productables, so a direct
+ * download is modelled as a course carrying the downloadable asset.
+ *
+ * @return array{0: Enrollment, 1: App\Models\DigitalAsset}
+ */
+function expiredDirectDownloadEnrollment(App\Models\User $customer): array
+{
+    $course = Course::factory()->create();
+    $asset  = App\Models\DigitalAsset::factory()->create();
+    $course->digitalAssets()->attach($asset->id);
+
+    $product = Product::factory()->create([
+        'productable_type' => $course->getMorphClass(),
+        'productable_id'   => $course->id,
+    ]);
+    $option = App\Models\ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::DIRECT_DOWNLOAD->value,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::DIRECT_DOWNLOAD),
+        'product_id'       => $product->id,
+    ]);
+
+    $enrollment = createEnrollment($customer, DeliveryMethodEnum::DIRECT_DOWNLOAD, deliveryOption: $option);
+    $enrollment->forceFill(['enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE])->saveQuietly();
+
+    return [$enrollment, $asset];
 }

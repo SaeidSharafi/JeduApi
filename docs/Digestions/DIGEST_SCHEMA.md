@@ -30,7 +30,8 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
 - Indexes:
   - PK(id)
-  - UNIQUE(uuid), UNIQUE(phone), UNIQUE(email), UNIQUE(civil_id_type, civil_id)
+  - UNIQUE(uuid), UNIQUE(phone), UNIQUE(email)
+  - `users_canonical_civil_id_unique` (PostgreSQL only): partial unique index on `(civil_id_type, jedu_canonical_civil_id(civil_id))` when both fields are present. Canonicalization folds Persian/Arabic digits, removes ASCII dashes, trims whitespace and lowercases ASCII letters; it preserves leading zeros and does not rewrite stored IDs. The migration refuses existing collisions rather than merging identities and is a no-op on MySQL/SQLite. On PostgreSQL the old raw `UNIQUE(civil_id_type, civil_id)` constraint was dropped because it is subsumed by this index; on other drivers that constraint is the only database uniqueness guard and is kept, with `UniqueCivilIdRule` doing the canonical comparison in PHP. `INDEX(civil_id)` serves raw lookups on every driver.
   - INDEX(uuid)
   - INDEX(last_name, first_name), INDEX(civil_id), INDEX(date_of_birth)
 
@@ -702,10 +703,10 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
 - Indexes: PK(id), INDEX(action), UNIQUE(import_run_id, row_number), INDEX(import_run_id, identity_value)
 
-### Table: `user_provider_accounts`
-- Purpose: Durable per-User/provider standalone account outcome used across Import Runs.
-- Columns: id (BIGINT PK), user_id (BIGINT FK -> users(id) CASCADE), provider (VARCHAR: moodle/ims/niliroom/skyroom), idempotency_key (VARCHAR), status (VARCHAR: pending/processing/succeeded/ambiguous), created_at/updated_at (TIMESTAMPS).
-- Indexes/constraints: PK(id), UNIQUE(user_id, provider), UNIQUE(idempotency_key), INDEX(status). All enum-like values use strings, not native database enums.
+### Table: `provider_identities`
+- Purpose: One durable learner-identity record per User/provider, shared by purchasing and the standalone import account flow (renamed from `user_provider_accounts`).
+- Columns: id (BIGINT PK), user_id (BIGINT FK -> users(id) CASCADE), provider (VARCHAR: provisioning `moodle`/`ims`/`skyroom`/`lms_eight` plus import-only `niliroom`; `moodle_quiz` shares the `moodle` row), idempotency_key (VARCHAR), status (VARCHAR: pending/processing/succeeded/ambiguous/failed), key (VARCHAR NULL, the username the shop addresses the learner by), external_id (VARCHAR NULL, the provider's own learner id), key_source (VARCHAR NULL: derived/assigned), first_seen_at/last_seen_at (TIMESTAMPS NULL), created_at/updated_at (TIMESTAMPS).
+- Indexes/constraints: PK(id), UNIQUE(user_id, provider), UNIQUE(idempotency_key), INDEX(status), INDEX(key_source). All enum-like values use strings, not native database enums.
 
 ### Table: `reviews`
 - Purpose: User reviews for entities.

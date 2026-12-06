@@ -6,15 +6,13 @@ namespace App\Http\Controllers\Api\Shop\Student;
 
 use App\Actions\Shop\Student\GetEnrollmentDetailAction;
 use App\Actions\Shop\Student\ListStudentEnrollmentsAction;
+use App\Actions\Shop\Student\QueueCourseProgressRefreshAction;
 use App\Contracts\ApiResponseInterface;
 use App\Data\Shop\Student\Enrollment\EnrollmentData;
-use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Http\Controllers\Controller;
-use App\Jobs\Provisioning\SyncMoodleProgressJob;
 use App\Models\Enrollment;
 use App\Models\User;
-use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * @group Shop - Student - Courses
@@ -61,8 +59,11 @@ final class CourseController extends Controller
      *
      * @response 404 {"message": "Enrollment not found."}
      */
-    public function show(Enrollment $enrollment, GetEnrollmentDetailAction $action): ApiResponseInterface
-    {
+    public function show(
+        Enrollment $enrollment,
+        GetEnrollmentDetailAction $action,
+        QueueCourseProgressRefreshAction $refresh,
+    ): ApiResponseInterface {
         /** @var User $user */
         $user = auth()->user();
 
@@ -78,68 +79,8 @@ final class CourseController extends Controller
             'orderItem.vendor',
         ]);
 
-        $this->triggerMoodleSwr($enrollment);
+        $refresh->handle($enrollment);
 
         return apiResponse()->success($action->handle($enrollment));
-    }
-
-    private function triggerMoodleSwr(Enrollment $enrollment): void
-    {
-        $deliveryOption = $enrollment->productDeliveryOption;
-
-        if ($deliveryOption?->delivery_method === DeliveryMethodEnum::LMS_MOODLE) {
-            $rawCourseId = data_get($deliveryOption->details_json, 'moodle_course_id');
-            $rawUserId   = data_get($enrollment->provisioning_data, 'providers.moodle.data.moodle_user_id');
-
-            if (is_numeric($rawCourseId) && is_numeric($rawUserId)) {
-                $this->dispatchMoodleSync(
-                    $enrollment,
-                    (int) $rawCourseId,
-                    (int) $rawUserId,
-                    'moodle'
-                );
-            }
-        }
-
-        if ($deliveryOption?->delivery_method !== DeliveryMethodEnum::LMS_MOODLE
-            && isset($deliveryOption->details_json['moodle_quiz_course_id'])
-        ) {
-            $rawCourseId = data_get($deliveryOption->details_json, 'moodle_quiz_course_id');
-            $rawUserId   = data_get($enrollment->provisioning_data, 'providers.moodle_quiz.data.moodle_user_id');
-
-            if (is_numeric($rawCourseId) && is_numeric($rawUserId)) {
-                $this->dispatchMoodleSync(
-                    $enrollment,
-                    (int) $rawCourseId,
-                    (int) $rawUserId,
-                    'moodle_quiz'
-                );
-            }
-        }
-    }
-
-    private function dispatchMoodleSync(
-        Enrollment $enrollment,
-        int $moodleCourseId,
-        int $moodleUserId,
-        string $providerKey
-    ): void {
-        if ($moodleCourseId <= 0 || $moodleUserId <= 0) {
-            return;
-        }
-
-        $throttleKey = "throttle:moodle-sync:{$enrollment->id}:{$moodleCourseId}:{$moodleUserId}:{$providerKey}";
-
-        RateLimiter::attempt(
-            $throttleKey,
-            maxAttempts: 1,
-            callback: fn (): \Illuminate\Foundation\Bus\PendingDispatch => dispatch(new SyncMoodleProgressJob(
-                $enrollment->id,
-                $moodleCourseId,
-                $moodleUserId,
-                $providerKey
-            )),
-            decaySeconds: 300
-        );
     }
 }

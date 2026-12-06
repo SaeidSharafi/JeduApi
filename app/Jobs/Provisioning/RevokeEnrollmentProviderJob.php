@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Jobs\Provisioning;
 
 use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
-use App\Contracts\Provisioning\RevocationProvider;
+use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Models\ProvisioningAttempt;
 use App\Services\Provisioning\EnrollmentRevocationService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -54,7 +56,7 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
         }
 
         $adapter = $providers->resolve($attempt->provider);
-        if (! $adapter instanceof RevocationProvider) {
+        if (! $adapter->capabilities()->revocation) {
             $exception = new UnrecoverableProvisioningException(
                 __('messages.provisioning.revocation_not_supported')
             );
@@ -64,7 +66,7 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
         }
 
         try {
-            $revocations->succeed($attempt, $adapter->revoke($attempt->enrollment));
+            $revocations->succeed($attempt, $adapter->revoke($attempt->enrollment, $attempt->correlation_id));
 
             // Revocation removes the user's Moodle access, so the cached quiz list
             // must drop rather than wait out its fresh window.
@@ -77,6 +79,11 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
         } catch (Throwable $exception) {
             if ($this->attempts() < $this->tries) {
                 $revocations->scheduleRetry($attempt);
+                if ($exception instanceof RecoverableProvisioningException && isset($exception->metaData['retry_after'])) {
+                    $this->release(max(1, (int) $exception->metaData['retry_after']));
+
+                    return;
+                }
             } else {
                 $revocations->fail($attempt, $exception, false,
                     property_exists($exception, 'metaData') ? $exception->metaData : []);
@@ -84,5 +91,21 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
 
             throw $exception;
         }
+    }
+
+    public function failed(?Throwable $exception): void
+    {
+        $attempt = ProvisioningAttempt::query()->find($this->attemptId);
+        if ($attempt === null) {
+            return;
+        }
+
+        $exception ??= new RuntimeException('Revocation job failed before it could record an outcome.');
+        app(EnrollmentRevocationService::class)->fail(
+            $attempt,
+            $exception,
+            metadata: property_exists($exception, 'metaData') ? $exception->metaData : [],
+            terminalQueueFailure: true,
+        );
     }
 }

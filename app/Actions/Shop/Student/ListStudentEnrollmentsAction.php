@@ -5,13 +5,20 @@ declare(strict_types=1);
 namespace App\Actions\Shop\Student;
 
 use App\Enums\Product\ProductableEnum;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Enrollment\AccessWindowResolver;
+use App\Services\Enrollment\EnrollmentAccessState;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class ListStudentEnrollmentsAction
 {
-    public function __construct(private RedactStudentEnrollmentResultsAction $redactResults) {}
+    public function __construct(
+        private RedactStudentEnrollmentResultsAction $redactResults,
+        private EnrollmentAccessState $accessState,
+        private AccessWindowResolver $windows,
+    ) {}
 
     /**
      * Paginate the given customer's enrollments of a single productable type.
@@ -46,9 +53,24 @@ final readonly class ListStudentEnrollmentsAction
             ->withQueryString();
 
         $enrollments->setCollection($enrollments->getCollection()->map(
-            fn (Enrollment $enrollment): Enrollment => $this->redactResults->handle($enrollment)
+            fn (Enrollment $enrollment): Enrollment => $this->projectAccess($this->redactResults->handle($enrollment))
         ));
 
         return $enrollments;
+    }
+
+    private function projectAccess(Enrollment $enrollment): Enrollment
+    {
+        $enrollment->enrollment_status = $this->accessState->status($enrollment);
+
+        try {
+            $window                        = $this->windows->for($enrollment);
+            $enrollment->access_start_date = $window->start?->toDateString();
+            $enrollment->access_end_date   = $window->end?->toDateString();
+        } catch (UnrecoverableProvisioningException) {
+            // Preserve the original boundaries for an invalid window; status is still derived.
+        }
+
+        return $enrollment;
     }
 }

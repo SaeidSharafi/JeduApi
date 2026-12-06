@@ -30,7 +30,7 @@ Re-evaluating one customer's eligibility for active campaigns from source data (
 _Avoid_: Trigger, manual allocation
 
 **Profile Completion**:
-When a customer has filled `first_name`, `last_name`, `email`, `civil_id`, `date_of_birth`, and `father_name`. The moment that triggers `registration_bonus` campaigns.
+When a customer has filled `first_name`, `last_name`, `email`, `civil_id`, `civil_id_type`, `date_of_birth`, and `father_name`. The moment that triggers `registration_bonus` campaigns, and the checkout gate that guarantees the type-prefixed learner username can be derived.
 _Avoid_: Registration (registration is the OTP login; completion is the reward point)
 
 **Threshold Scope**:
@@ -126,6 +126,10 @@ _Avoid_: File, attachment, download
 A customer's purchased access to a specific product delivery option, bounded by an access window and enrollment status. Links customer, order item, and delivery option.
 _Avoid_: Order item, registration, subscription
 
+**Access Window**:
+The period an Enrollment grants access at its provisioning provider. It starts at the Enrollment's `access_start_date` (start of day, Tehran) and ends at the staff-set `access_end_date`, otherwise at the start plus the delivery option's `access_days`, otherwise runs unlimited. A null end means unlimited, not expired. Boundaries are day-granular in `Asia/Tehran` and reach providers as UTC instants; an end before the start is rejected before any provider call. The student panel shows the same window, preferring the stored granted window when the provider recorded one.
+_Avoid_: validity period, expiry date, enrollment date
+
 **Enrollment Survey**:
 A feedback survey for the delivery experience of a Course or Seminar's Product Delivery Option, answered in the context of an individual Enrollment.
 _Avoid_: Review
@@ -160,8 +164,20 @@ _Avoid_: session, conference
 ### Providers & Integrations
 
 **Provisioning Provider**:
-An external system that a customer's or teacher's access is delivered through: IMS, Moodle, SpotPlayer, and the live-session panels Skyroom and Niliroom. `live_session_niliroom` is a delivery method, not a provider: it is served by Niliroom alone, and the legacy BigBlueButton integration is retired (ADR 0013). Moodle Quiz has no credentials of its own: it runs on the Moodle configuration.
+An external system that a customer's or teacher's access is delivered through: IMS, Moodle, Moodle Quiz, LMS Eight, SpotPlayer, and the live-session panels Skyroom and Niliroom. `live_session_niliroom` is a delivery method, not a provider: it is served by Niliroom alone, and the legacy BigBlueButton integration is retired (ADR 0013). Moodle Quiz has no credentials of its own: it runs on the Moodle configuration.
 _Avoid_: enrollment provider, integration, gateway, BBB as a provider
+
+**Provider Capabilities**:
+What a Provisioning Provider declares it can do, as data on its adapter: whether it accepts an Access Window, whether it can revoke access, whether it can reconcile an existing grant, and whether re-granting is idempotent. Shared code branches on these declarations instead of on the provider's name or adapter type.
+_Avoid_: provider type, supported features
+
+**Provisioning Reference**:
+The typed record of what a Provisioning Provider granted — one class per provider, carrying the provider's identifiers plus its optional display fields. It is stored as its own complete array beside the granted Access Window, so a reference field can never be dropped by a storage allow-list, and it is rebuilt from storage only when its required identifiers are present.
+_Avoid_: safe references, provider payload, provisioning data
+
+**Provider Identity**:
+The shop's durable record of who one learner is at one Provisioning Provider: the username (key) the shop addresses them by, the provider's own learner id where one exists, and when each was first and last seen. One row per learner per provider; a purchase and an import write the same row. The key is either derived by the shop (the Learner Key, Skyroom's `user-{id}`, Niliroom's `eshop/user-{id}`) or assigned by the provider (IMS's student id). For a derived provider the derivation always wins — a recorded key that disagrees with today's derivation is manual action, never a second account; for an assigned provider the recorded id is a reusable cache that is re-created once if the provider no longer knows it. SpotPlayer has no Provider Identity because it issues licences, not learner accounts.
+_Avoid_: user provider account, import ledger, provider account, mapping record
 
 **SMS Gateway**:
 The external provider that delivers transactional SMS (IPPanel today). One gateway serves every SMS Notification Option, and switching it off stops all sending.

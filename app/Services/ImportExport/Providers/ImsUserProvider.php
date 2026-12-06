@@ -6,6 +6,8 @@ namespace App\Services\ImportExport\Providers;
 
 use App\Contracts\ImportExport\UserProvisioningProvider;
 use App\Contracts\Integrations\ImsClientContract;
+use App\Data\Provisioning\ProviderIdentityData;
+use App\Enums\ProviderKeySourceEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\User;
 
@@ -13,13 +15,13 @@ final readonly class ImsUserProvider implements UserProvisioningProvider
 {
     public function __construct(private ImsClientContract $client) {}
 
-    public function ensureUser(User $user): void
+    public function ensureUser(User $user, ?ProviderIdentityData $recorded = null): ProviderIdentityData
     {
         if (! $this->client->isEnabled()) {
             throw new UnrecoverableProvisioningException('Provider is disabled.');
         }
         $this->client->assertConfigured();
-        $this->client->storeStudent([
+        $result = $this->client->storeStudent([
             'first_name'       => $user->first_name,
             'last_name'        => $user->last_name,
             'phone'            => $user->phone,
@@ -34,6 +36,19 @@ final readonly class ImsUserProvider implements UserProvisioningProvider
             'date_of_birth'    => $user->date_of_birth?->format('Y-m-d'),
             'update_student'   => false,
         ]);
+        $studentId = data_get($result, 'data.student_id');
+
+        return new ProviderIdentityData(
+            key: null,
+            externalId: is_numeric($studentId) ? (string) $studentId : null,
+            source: ProviderKeySourceEnum::ASSIGNED,
+        );
+    }
+
+    public function expectedKey(User $user): ?string
+    {
+        // IMS assigns the student id; the shop derives no key to compare.
+        return null;
     }
 
     public function canReplay(): bool
