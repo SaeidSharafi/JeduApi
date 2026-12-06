@@ -31,7 +31,9 @@ the client only sends requests to a configured HTTPS `apiwindow.eight.ir` base,
 does not follow redirects, and rejects issued URLs outside HTTPS on
 `apiwindow.eight.ir` or `window.eight.ir`. Course and module URLs must use the
 HTTPS learning host. If a valid stored destination is missing, entry looks up
-the enrolled course before asking for a ticket.
+the enrolled course before asking for a ticket; when no safe destination is
+available it still mints a ticket without a redirect (the provider opens its own
+panel) rather than dead-ending a real grant.
 
 ## Request rules
 
