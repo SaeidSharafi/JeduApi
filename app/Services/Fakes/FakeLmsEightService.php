@@ -6,9 +6,9 @@ namespace App\Services\Fakes;
 
 use App\Contracts\Integrations\LmsEightClientContract;
 use App\Data\Integrations\LmsEightLoginUrlData;
+use App\Services\Cache\E2eLmsEightGrantCache;
 use App\Services\Provisioning\AccessWindow;
 use Closure;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
@@ -25,6 +25,8 @@ final class FakeLmsEightService implements LmsEightClientContract
      * @var array<string, array<string, array<string, mixed>>>
      */
     private array $grants = [];
+
+    private ?E2eLmsEightGrantCache $e2eCache = null;
 
     public function isEnabled(): bool
     {
@@ -84,7 +86,7 @@ final class FakeLmsEightService implements LmsEightClientContract
     public function listActiveCourses(string $username, string $requestId): array
     {
         $grants = app()->environment('e2e')
-            ? Cache::store('e2e')->get($this->grantKey($username), [])
+            ? $this->e2eCache()->get($this->grantKey($username), [])
             : ($this->grants[$username] ?? []);
 
         return array_values($grants);
@@ -146,11 +148,12 @@ final class FakeLmsEightService implements LmsEightClientContract
             return;
         }
 
-        $key   = $this->grantKey($username);
-        $cache = Cache::store('e2e');
-        $cache->lock($key.':write', 5)->block(2, static function () use ($cache, $key, $change): void {
-            $cache->forever($key, $change($cache->get($key, [])));
-        });
+        $this->e2eCache()->change($this->grantKey($username), $change);
+    }
+
+    private function e2eCache(): E2eLmsEightGrantCache
+    {
+        return $this->e2eCache ??= app(E2eLmsEightGrantCache::class);
     }
 
     private function grantKey(string $username): string

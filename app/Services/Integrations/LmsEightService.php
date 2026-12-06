@@ -11,13 +11,14 @@ use App\Enums\System\SettingKeyEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Services\Cache\ProviderRateLimitLock;
 use App\Services\Provisioning\AccessWindow;
+use App\Services\SettingsService;
 use Carbon\CarbonImmutable;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Throwable;
@@ -42,6 +43,11 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     public const string RATE_LIMIT_KEY = 'lms-eight-api';
 
     public const int RATE_LIMIT_PER_MINUTE = 60;
+
+    public function __construct(SettingsService $settings, private readonly ProviderRateLimitLock $rateLimitLock)
+    {
+        parent::__construct($settings);
+    }
 
     public function health(): bool
     {
@@ -313,10 +319,9 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     private function consumeRateLimit(string $endpoint): void
     {
         $bucket = self::RATE_LIMIT_KEY.':'.hash('sha256', $this->config['api_key']);
-        $lock   = Cache::store(config('cache.limiter'))->lock($bucket.':reserve', 5);
 
         // The lock spans only the shared check and reservation, never the HTTP call.
-        $retryAfter = $lock->get(static function () use ($bucket): int {
+        $retryAfter = $this->rateLimitLock->get($bucket.':reserve', static function () use ($bucket): int {
             if (RateLimiter::tooManyAttempts($bucket, self::RATE_LIMIT_PER_MINUTE)) {
                 return max(1, RateLimiter::availableIn($bucket));
             }
