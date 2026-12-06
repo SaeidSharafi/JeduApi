@@ -133,6 +133,36 @@ it('update all fields on newly created profile', function (): void {
     ]);
 
 });
+
+it('updates the profile when email and phone2 are omitted', function (): void {
+    config()->set('services.email.fake_email_domain', 'jedu.test');
+
+    $user = App\Models\User::create([
+        'phone' => '09123456789',
+    ]);
+
+    $response = $this->customer($user)
+        ->putJson(route('api.v1.shop.profile.update'), [
+            'first_name'    => 'John',
+            'last_name'     => 'Doe',
+            'civil_id'      => '1234567890',
+            'civil_id_type' => App\Enums\User\CivilIdTypeEnum::PASSPORT->value,
+            'date_of_birth' => '1402-01-01',
+            'father_name'   => 'Father Name',
+            'gender'        => App\Enums\User\GenderEnum::MALE->value,
+        ]);
+
+    $response->assertOk()
+        ->assertJsonPath('data.email', '09123456789@jedu.test')
+        ->assertJsonPath('data.phone2', null);
+
+    $this->assertDatabaseHas('users', [
+        'id'     => $user->id,
+        'email'  => '09123456789@jedu.test',
+        'phone2' => null,
+    ]);
+});
+
 it('update all fields expcept civil id related fields when they are already filled', function (): void {
     $user = App\Models\User::create([
         'phone'         => '09123456789',

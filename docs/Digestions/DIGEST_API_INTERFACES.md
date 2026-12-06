@@ -610,8 +610,8 @@ Every DB-backed select-option endpoint is paginated with Laravel's `paginate()`:
 **Middleware:** `auth:user`
 
 #### ProfileController (`app/Http/Controllers/Api/Shop/Profile/ProfileController.php`)
-- `show()`: **Route:** `GET /api/v1/shop/profile` (singleton) - **Delegates to:** User profile retrieval - **Response DTO:** UserProfileData
-- `update(ProfileUpdateData $request)`: **Route:** `PUT /api/v1/shop/profile` (singleton) - **Request DTO:** ProfileUpdateData - **Response DTO:** UserProfileData
+- `show()`: **Route:** `GET /api/v1/shop/profile` (singleton) - **Delegates to:** User profile retrieval - **Response DTO:** CustomerData
+- `update(UpdateProfileData $data)`: **Route:** `PUT /api/v1/shop/profile` (singleton) - **Request DTO:** UpdateProfileData - **Response DTO:** CustomerData. `email` and `phone2` are nullable/optional; an omitted or empty `email` is stored as `<phone>@<services.email.fake_email_domain>` (via `UpdateProfileAction` + `EmailHelper`), while `phone2` stays null.
 
 #### CustomerChangePasswordController (`app/Http/Controllers/Api/Shop/Profile/CustomerChangePasswordController.php`)
 - `__invoke(ChangePasswordRequest $request)`: **Route:** `PUT /api/v1/shop/change-password` - **Request DTO:** ChangePasswordRequest (current_password, new_password) - **Delegates to:** ChangePasswordAction - Validates current password when the account has one set; mismatches surface `validation.password.current_password_does_not_match`

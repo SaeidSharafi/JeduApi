@@ -500,7 +500,7 @@ Administrative status and access-date changes reconcile deliberately with applic
 
 #### Customer Profile & Utilities
 - **UpdateProfileAction** (`app/Actions/Shop/UpdateProfileAction.php`)
-  - `handle(UpdateProfileData $data, User $user): User`: Transactionally updates customer profile fields, respecting immutable civil ID constraints and returning a fresh model instance; after commit, forgets the user's cached token lookup and tokenable snapshots so authenticated profile reads see the new values.
+  - `handle(UpdateProfileData $data, User $user): User`: Transactionally updates customer profile fields, respecting immutable civil ID constraints and returning a fresh model instance; after commit, forgets the user's cached token lookup and tokenable snapshots so authenticated profile reads see the new values. `email` and `phone2` are optional: an empty `email` is persisted as `EmailHelper::fakeForPhone($user->phone)` (`<phone>@services.email.fake_email_domain`), so the stored profile always has an address and still satisfies `User::profileCompleted()`.
 - **UpdateUserAvatarAction** (`app/Actions/User/UpdateUserAvatarAction.php`)
   - `handle(User $user, UploadedFile $file): Media`: Replaces the customer's avatar media and mirrored URL inside a transaction, dispatches supported image variants, and forgets the user's cached token lookup and tokenable snapshots after commit.
 - **UploadFileAction** (`app/Actions/Shop/UploadFileAction.php`)
@@ -1282,6 +1282,7 @@ Administrative status and access-date changes reconcile deliberately with applic
   - `getVerifyCode()`, `deleteVerifyCode()`, `getSentAt()`, `isVerifyCodeHasBeenSent()`: Read, delete and inspect the stored code and its send marker
   - `cacheParams(string $identifier, string $guard, ?OtpTypeInterface $type = null): array`: The named-parameter triple every OTP registry key resolves against — the single home for it, shared by the service, the model factories and the test helper
 - **Storage:** Codes, send markers and verify-attempt counters go through the `CacheStore` gateway under `CacheKey::OtpValue`, `CacheKey::OtpMarker` and `CacheKey::OtpAttempts`, keyed by identifier, guard and OTP type. The registry declares their lifetimes, sourcing the business-tunable values from `config('otp.ttl_seconds')`, `config('otp.marker_ttl_seconds')` and `config('otp.verify_attempt_window_seconds')`. Locks are deliberately not wrapped — they stay on Laravel's native `Cache::lock()`.
+- **Delivery (`app/Listeners/SendOtpNotification.php`):** Resolves the recipient by email or phone, and when the user has no email and `services.email.use_fake_email` is enabled, persists `EmailHelper::fakeForPhone($user->phone)` (the phone-based `<phone>@<fake_email_domain>` address) before notifying. The same helper is the single source of the synthetic address used by profile updates and the Moodle provider fallback.
 - **Hardening:**
   - Resend throttled per identifier by the send marker (`config('otp.waiting_time')`, default 10 seconds)
   - Codes are one-time-use; a failed verify increments the attempt counter, and exceeding `config('otp.max_verify_attempts')` deletes the code and throws

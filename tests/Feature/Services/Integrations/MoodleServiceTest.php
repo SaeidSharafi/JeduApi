@@ -69,6 +69,29 @@ it('creates moodle user when lookup is empty', function (): void {
     Http::assertSentCount(2);
 });
 
+it('falls back to the phone-based fake email when the user has no email', function (): void {
+    config()->set('services.email.fake_email_domain', 'jedu.test');
+
+    $user = User::factory()->create(['email' => null, 'phone' => '09121234567']);
+
+    Http::fake([
+        'https://moodle.test/*' => Http::sequence()
+            ->push([], 200)
+            ->push([
+                ['id' => 22, 'username' => 'student2'],
+            ], 200),
+    ]);
+
+    $this->moodleService->findOrCreateUser($user);
+
+    Http::assertSent(function (Request $request): bool {
+        $payload = $request->data();
+
+        return ($payload['wsfunction'] ?? null) === 'core_user_create_users'
+            && $payload['users[0][email]']      === '09121234567@jedu.test';
+    });
+});
+
 it('throws when username does not exist on user model', function (): void {
     $user = User::factory()->create([
         'civil_id' => null,

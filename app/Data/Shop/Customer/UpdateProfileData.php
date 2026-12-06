@@ -80,9 +80,11 @@ final class UpdateProfileData extends Data
         return [
             'first_name' => ['description' => 'First name of the user'],
             'last_name'  => ['description' => 'Last name of the user'],
-            'email'      => ['description' => 'Email address of the user'],
-            'phone2'     => ['description' => 'Secondary phone number of the user', 'example' => '09123456789'],
-            'civil_id'   => [
+            'email'      => [
+                'description' => 'Email address of the user. Optional; when omitted, "<phone>@<fake email domain>" is stored.',
+            ],
+            'phone2'   => ['description' => 'Optional secondary phone number of the user', 'example' => '09123456789'],
+            'civil_id' => [
                 'description' => 'Civil ID of the user **(can not be changed after creation)**',
                 'example'     => '1234567890',
             ],

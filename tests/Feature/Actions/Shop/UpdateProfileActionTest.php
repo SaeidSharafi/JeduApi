@@ -55,19 +55,6 @@ describe('UpdateProfileAction profile-completed event', function (): void {
         Event::assertDispatched(ProfileCompletedEvent::class, fn (ProfileCompletedEvent $event): bool => $event->user->id === $user->id);
     });
 
-    it('does not fire when the profile is still incomplete', function (): void {
-        Event::fake([ProfileCompletedEvent::class]);
-
-        $user = User::factory()->create();
-        $user->update(['email' => null]);
-
-        $data = profileData(['email' => null]);
-
-        $this->action->handle($data, $user->fresh());
-
-        Event::assertNotDispatched(ProfileCompletedEvent::class);
-    });
-
     it('does not re-fire when an already-complete profile is updated', function (): void {
         Event::fake([ProfileCompletedEvent::class]);
 
@@ -95,6 +82,18 @@ describe('UpdateProfileAction profile-completed event', function (): void {
 
         Event::assertDispatchedTimes(ProfileCompletedEvent::class, 1);
     });
+});
+
+it('stores a phone-based synthetic email when no email is provided', function (): void {
+    Event::fake([ProfileCompletedEvent::class]);
+    config()->set('services.email.fake_email_domain', 'jedu.test');
+
+    $user = User::factory()->create(['email' => null, 'phone' => '09121234567']);
+
+    $updated = $this->action->handle(profileData(['email' => null]), $user->fresh());
+
+    expect($updated->email)->toBe('09121234567@jedu.test');
+    Event::assertDispatched(ProfileCompletedEvent::class);
 });
 
 it('invalidates the cached tokenable after updating a customer profile', function (): void {

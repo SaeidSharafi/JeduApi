@@ -6,6 +6,7 @@ namespace App\Actions\Shop;
 
 use App\Data\Shop\Customer\UpdateProfileData;
 use App\Events\ProfileCompletedEvent;
+use App\Helpers\EmailHelper;
 use App\Models\PersonalAccessToken;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ final readonly class UpdateProfileAction
             $updateData = [
                 'first_name'       => $data->first_name,
                 'last_name'        => $data->last_name,
-                'email'            => $data->email,
+                'email'            => $data->email ?: EmailHelper::fakeForPhone((string) $user->phone),
                 'phone2'           => $data->phone2,
                 'date_of_birth'    => $data->date_of_birth,
                 'gender'           => $data->gender,

@@ -11,6 +11,7 @@ use App\Data\Shop\Student\MoodleSsoUrlData;
 use App\Enums\System\SettingKeyEnum;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
+use App\Helpers\EmailHelper;
 use App\Helpers\ProvisioningErrorContext;
 use App\Models\Enrollment;
 use App\Models\User;
@@ -30,7 +31,7 @@ final class MoodleService extends AbstractIntegrationService implements MoodleCl
      */
     public function findOrCreateUser(User $user): array
     {
-        $email    = $user->email ?? sprintf('user-%d@jedu.ir', $user->phone);
+        $email    = $user->email ?? EmailHelper::fakeForPhone((string) $user->phone);
         $username = $user->civil_id;
         if (! is_string($username) || $username === '') {
             throw new UnrecoverableProvisioningException(__('messages.integration.moodle.username_missing'));

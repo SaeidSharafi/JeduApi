@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners;
 
 use App\Events\OtpPrepared;
+use App\Helpers\EmailHelper;
 use App\Helpers\PhoneNumberHelper;
 use App\Models\Staff;
 use App\Models\User;
@@ -43,7 +44,7 @@ final class SendOtpNotification
             ! $user->email
             && (config('services.email.use_fake_email'))
         ) {
-            $user->email = $user->phone.'@'.config('services.email.fake_email_domain');
+            $user->email = EmailHelper::fakeForPhone((string) $user->phone);
             $user->save();
         }
         $user->notify(new OtpSmsNotification($event));

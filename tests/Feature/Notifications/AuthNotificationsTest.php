@@ -62,6 +62,8 @@ test('user email is set to use phone plus @example.com if email is null and use_
         )
     );
 
+    expect($user->fresh()->email)->toBe('09321456987@example.com');
+
     Notification::assertSentTo($user, OtpEmailNotification::class);
     Notification::assertSentTo($user,
         OtpSmsNotification::class,
