@@ -5,14 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Order;
 
 use App\Enums\Order\OrderItemPaymentTypeEnum;
-use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
 use App\Exceptions\Gateway\DigipayException;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\OrderStatusService;
 use App\Services\Payment\Digipay\DigipayAdminService;
-use App\Services\ProductReservationService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,7 +21,6 @@ final readonly class ApproveOrderAction
     public function __construct(
         private OrderStatusService $orderStatusService,
         private DigipayAdminService $digipayService,
-        private ProductReservationService $productReservationService,
     ) {}
 
     /**
@@ -55,16 +52,10 @@ final readonly class ApproveOrderAction
                 $order->loadMissing('items', 'payments');
                 $this->validateOrderEligibility($order);
 
-                // Manually mark each item as completed (manual approval provisioning)
-                foreach ($order->items as $item) {
-                    if ($item->status !== OrderItemStatusEnum::COMPLETED) {
-                        // Payment coverage confirmed → reserved seat becomes occupied.
-                        $this->productReservationService->consume($item->product_delivery_option_id, $item->qty_ordered);
-                        $item->status = OrderItemStatusEnum::COMPLETED;
-                        $item->saveQuietly();
-                    }
-                    $this->orderStatusService->updateEnrollmentStatus($item);
-                }
+                // Completing the items must also materialize their enrollments;
+                // otherwise the provisioning listener skips a completed order
+                // because it has no enrollment to provision.
+                $this->orderStatusService->completeItems($order);
 
                 // Recalculate parent order status from items to keep single source of truth.
                 // With every item COMPLETED this performs the PROCESSING → COMPLETED

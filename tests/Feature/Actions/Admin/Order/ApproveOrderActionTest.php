@@ -46,7 +46,7 @@ it('dispatches OrderStatusUpdatedEvent exactly once and completes the order on a
         ],
     ]);
 
-    OrderItem::factory()->create([
+    $item = OrderItem::factory()->create([
         'order_id'                   => $order->id,
         'product_delivery_option_id' => $option->id,
         'qty_ordered'                => 2,
@@ -75,8 +75,10 @@ it('dispatches OrderStatusUpdatedEvent exactly once and completes the order on a
         fn ($item): bool => $item->status === OrderItemStatusEnum::COMPLETED
     ))->toBeTrue();
 
-    // Reservation consumed exactly once (reserved 5, qty 2 → 3).
-    expect($option->fresh()->reserved_count)->toBe(3);
+    // Reservation consumed exactly once (reserved 5, qty 2 → 3), and the
+    // approved item has an enrollment for the provisioning listener.
+    expect($option->fresh()->reserved_count)->toBe(3)
+        ->and($item->fresh()->enrollment)->not->toBeNull();
 
     // Usage counters incremented exactly once — the removed explicit call must not double-count.
     expect($promotion->fresh()->total_usage_count)->toBe(1);
