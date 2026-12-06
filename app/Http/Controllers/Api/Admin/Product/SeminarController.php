@@ -64,7 +64,7 @@ final class SeminarController extends Controller
         Gate::authorize('create', Seminar::class);
         $action->handle($data);
 
-        return apiResponse()->created(message: __('messages.created', ['model' => __('models.seminar')]));
+        return apiResponse()->created(message: __('messages.created', ['model' => __('messages.models.seminar')]));
     }
 
     /**
@@ -115,7 +115,7 @@ final class SeminarController extends Controller
                 'categories' => $seminar->categories,
                 'media'      => $media,
             ]
-        ), message: __('messages.updated', ['model' => __('models.seminar')]));
+        ), message: __('messages.updated', ['model' => __('messages.models.seminar')]));
     }
 
     /**

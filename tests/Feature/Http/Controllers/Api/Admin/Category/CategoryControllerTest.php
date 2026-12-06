@@ -96,7 +96,8 @@ it('can create category', function (): void {
             'educational_calendar' => $educationalCalendar->id,
         ],
     ]);
-    $response->assertStatus(201);
+    $response->assertCreated()
+        ->assertJsonPath('data', __('messages.created', ['model' => __('messages.models.category')]));
 
     $this->assertDatabaseHas('categories', [
         'name'                     => $category->name,
@@ -192,7 +193,8 @@ it('can update category', function (): void {
             'educational_calendar' => $educationalCalendar->id,
         ],
     ]);
-    $response->assertStatus(200);
+    $response->assertOk()
+        ->assertJsonPath('message', __('messages.updated', ['model' => __('messages.models.category')]));
 
     $this->assertDatabaseHas('categories', [
         'name'                     => 'Updated Category',
