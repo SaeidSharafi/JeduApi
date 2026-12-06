@@ -19,6 +19,7 @@ use App\Http\Controllers\Api\Shop\Student\SeminarController as StudentSeminarCon
 use App\Http\Controllers\Api\Shop\Student\ShowPaymentController;
 use App\Http\Controllers\Api\Shop\Student\StudentCourseLmsEightSsoController;
 use App\Http\Controllers\Api\Shop\Student\StudentCourseMoodleSsoController;
+use App\Http\Controllers\Api\Shop\Student\StudentLmsEightSsoController;
 use App\Http\Controllers\Api\Shop\Student\StudentQuizMoodleSsoController;
 use App\Http\Controllers\Api\Shop\Student\SubmitReviewController;
 use App\Http\Controllers\Api\Shop\Teacher\AttendanceController;
@@ -50,6 +51,9 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
 
             Route::post('product-access', ProductAccessController::class)
                 ->name('product-access');
+
+            Route::post('lms-eight/sso', StudentLmsEightSsoController::class)
+                ->name('lms-eight.sso');
 
             // Enrolled Courses
             Route::prefix('courses')->name('courses.')->group(function (): void {
