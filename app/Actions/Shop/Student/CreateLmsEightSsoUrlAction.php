@@ -39,6 +39,8 @@ final readonly class CreateLmsEightSsoUrlAction
             $username,
             (string) $user->first_name,
             (string) $user->last_name,
+            $user->email,
+            $user->phone,
             'user-create:'.$user->id.':v1',
             $requestId,
         );

@@ -148,6 +148,8 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
             $username,
             (string) $customer?->first_name,
             (string) $customer?->last_name,
+            $customer?->email,
+            $customer?->phone,
             'user-create:'.$enrollment->customer_id.':v1',
             $request,
         );

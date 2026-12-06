@@ -47,6 +47,8 @@ final class FakeLmsEightService implements LmsEightClientContract
         string $username,
         string $firstName,
         string $lastName,
+        ?string $email,
+        ?string $phone,
         string $idempotencyKey,
         string $requestId,
     ): void {}

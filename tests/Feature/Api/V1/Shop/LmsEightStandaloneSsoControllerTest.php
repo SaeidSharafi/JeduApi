@@ -24,6 +24,8 @@ it('returns a course-less LMS Eight SSO URL for the authenticated learner', func
                 LearnerKey::for($this->user),
                 (string) $this->user->first_name,
                 (string) $this->user->last_name,
+                $this->user->email,
+                $this->user->phone,
                 'user-create:'.$this->user->id.':v1',
                 'user:'.$this->user->uuid.':sso',
             );

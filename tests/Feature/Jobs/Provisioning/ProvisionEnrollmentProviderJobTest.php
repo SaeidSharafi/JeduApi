@@ -1414,6 +1414,8 @@ it('provisions an lms eight purchase through the attempt seam and stores its typ
         'nc0012345678',
         (string) $enrollment->customer->first_name,
         (string) $enrollment->customer->last_name,
+        $enrollment->customer->email,
+        $enrollment->customer->phone,
         'user-create:'.$enrollment->customer_id.':v1',
         Mockery::type('string'),
     );

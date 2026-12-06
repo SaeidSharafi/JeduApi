@@ -62,16 +62,36 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
         string $username,
         string $firstName,
         string $lastName,
+        ?string $email,
+        ?string $phone,
         string $idempotencyKey,
         string $requestId,
     ): void {
-        // Never send email or phone: the provider links an existing platform
-        // account when either matches, which would attach this learner to it.
-        $this->request('POST', '/users', [
+        $existing = $this->findUser($username, $requestId);
+
+        $payload = [
             'username'   => $username,
             'first_name' => $firstName,
             'last_name'  => $lastName,
-        ], $requestId, extraHeaders: ['Idempotency-Key' => $idempotencyKey]);
+        ];
+
+        // An existing provider account keeps its contact fields: sending a
+        // different email/phone could link or overwrite the account. Fill only
+        // a field the provider left empty; a new learner gets both.
+        if ($email !== null && ($existing === null || blank($existing['email'] ?? null))) {
+            $payload['email'] = $email;
+        }
+
+        if ($phone !== null && ($existing === null || blank($existing['phone'] ?? null))) {
+            $payload['phone'] = $phone;
+        }
+
+        // The provider replays the cached response for a reused key. Include a
+        // stable payload fingerprint so a later call that adds contact fields
+        // is not answered from an earlier names-only creation response.
+        $idempotencyKey .= ':'.mb_substr(hash('sha256', (string) json_encode($payload)), 0, 12);
+
+        $this->request('POST', '/users', $payload, $requestId, extraHeaders: ['Idempotency-Key' => $idempotencyKey]);
     }
 
     public function grantCourseAccess(
@@ -167,6 +187,28 @@ final class LmsEightService extends AbstractIntegrationService implements LmsEig
     {
         // Deliberately does NOT throw — just returns false. assertConfigured() throws.
         return LmsEightProviderSettingData::isConfigured($this->config);
+    }
+
+    /**
+     * Read the existing provider learner, or null when the username is unknown.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function findUser(string $username, string $requestId): ?array
+    {
+        try {
+            $response = $this->request('GET', '/users/'.rawurlencode($username), null, $requestId);
+        } catch (UnrecoverableProvisioningException $exception) {
+            if ($exception->getCode() === 404) {
+                return null;
+            }
+
+            throw $exception;
+        }
+
+        $data = data_get($response->json(), 'data');
+
+        return is_array($data) ? $data : [];
     }
 
     /**

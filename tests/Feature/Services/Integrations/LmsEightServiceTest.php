@@ -50,22 +50,49 @@ function lmsEightService(array $overrides = []): LmsEightService
     return app(LmsEightService::class);
 }
 
-it('sends origin, request id and an idempotency key without learner email or phone', function (): void {
-    Http::fake(['*' => Http::response(['data' => ['username' => 'nc1']], 201)]);
+it('sends real contact fields for a new learner when creating a user', function (): void {
+    Http::fake([
+        'https://apiwindow.eight.ir/api/shop/v1/users/nc1' => Http::response(['error' => ['code' => 'username_not_found']], 404),
+        'https://apiwindow.eight.ir/api/shop/v1/users'     => Http::response(['data' => ['username' => 'nc1']], 201),
+    ]);
 
-    lmsEightService()->createOrSyncUser('nc1', 'Ali', 'Sample', 'user-create:7:v1', 'enrollment:uuid:provision');
+    lmsEightService()->createOrSyncUser('nc1', 'Ali', 'Sample', 'ali@example.test', '09120000000', 'user-create:7:v1', 'enrollment:uuid:provision');
 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
         && $request->url()                                             === 'https://apiwindow.eight.ir/api/shop/v1/users'
         && $request->hasHeader('Origin', 'https://api.eight.ir')
         && $request->hasHeader('Authorization', 'Bearer test-key')
         && $request->hasHeader('X-Request-ID', 'enrollment:uuid:provision')
-        && $request->hasHeader('Idempotency-Key', 'user-create:7:v1')
+        && str_starts_with((string) $request->header('Idempotency-Key')[0], 'user-create:7:v1:')
         && $request->data() === [
             'username'   => 'nc1',
             'first_name' => 'Ali',
             'last_name'  => 'Sample',
+            'email'      => 'ali@example.test',
+            'phone'      => '09120000000',
         ]);
+});
+
+it('keeps existing contact fields when syncing an existing learner', function (): void {
+    Http::fake([
+        'https://apiwindow.eight.ir/api/shop/v1/users/nc1' => Http::response([
+            'data' => [
+                'username'   => 'nc1',
+                'first_name' => 'Ali',
+                'last_name'  => 'Sample',
+                'email'      => 'existing@example.test',
+                'phone'      => '09121111111',
+            ],
+        ], 200),
+        'https://apiwindow.eight.ir/api/shop/v1/users' => Http::response(['data' => ['username' => 'nc1']], 200),
+    ]);
+
+    lmsEightService()->createOrSyncUser('nc1', 'Ali', 'Sample', 'new@example.test', '09120000000', 'user-create:7:v1', 'enrollment:uuid:provision');
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+        && $request->url()                                             === 'https://apiwindow.eight.ir/api/shop/v1/users'
+        && ! array_key_exists('email', $request->data())
+        && ! array_key_exists('phone', $request->data()));
 });
 
 it('grants the resolved window as UTC ISO-8601 on the course endpoint', function (): void {
@@ -231,12 +258,12 @@ it('spends one per-key token for every outgoing call', function (): void {
     ]);
 
     $client = lmsEightService();
-    $client->createOrSyncUser('nc1', 'Ali', 'Sample', 'user-create:7:v1', 'req-a');
+    $client->createOrSyncUser('nc1', 'Ali', 'Sample', 'ali@example.test', '09120000000', 'user-create:7:v1', 'req-a');
     $client->grantCourseAccess('nc1', '88', new AccessWindow(null, null), 'req-b');
     $client->listActiveCourses('nc1', 'req-c');
 
-    expect(RateLimiter::attempts(lmsEightTestBucket('test-key')))->toBe(3);
-    Http::assertSentCount(3);
+    expect(RateLimiter::attempts(lmsEightTestBucket('test-key')))->toBe(4);
+    Http::assertSentCount(4);
 });
 
 it('refuses the sixty-first call in a minute as recoverable with a retry delay', function (): void {

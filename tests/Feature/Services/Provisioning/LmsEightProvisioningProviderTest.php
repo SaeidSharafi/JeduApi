@@ -94,6 +94,8 @@ it('syncs the learner, grants the window and stores the course url the provider 
         'nc0012345678',
         (string) $enrollment->customer->first_name,
         (string) $enrollment->customer->last_name,
+        $enrollment->customer->email,
+        $enrollment->customer->phone,
         'user-create:'.$enrollment->customer_id.':v1',
         'attempt-correlation',
     );
