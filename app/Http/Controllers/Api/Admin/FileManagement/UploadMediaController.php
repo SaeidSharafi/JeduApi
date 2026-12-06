@@ -30,8 +30,11 @@ final class UploadMediaController extends Controller
      */
     public function __invoke(Request $request, DispatchImageVariantsAction $dispatchImageVariants): ApiResponseInterface
     {
+        // Laravel's `max` rule expects kilobytes; the config stores bytes.
+        $maxFileSize = (int) ceil((int) config('mediable.max_size') / 1024);
+
         $request->validate([
-            'file' => 'required|file|max:10240',
+            'file' => 'required|file|max:'.$maxFileSize,
             'alt'  => 'nullable|string|max:255',
         ]);
 

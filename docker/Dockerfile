@@ -119,6 +119,7 @@ COPY docker/php.ini /usr/local/etc/php/conf.d/custom-php.ini
 COPY docker/docker-entrypoint.sh /docker-entrypoint.sh
 
 RUN chown -R ${USER}:${USER} /app/storage /app/bootstrap/cache /app/public \
+    /usr/local/etc/php/conf.d \
     && chmod +x /docker-entrypoint.sh /app/artisan
 
 USER ${USER}

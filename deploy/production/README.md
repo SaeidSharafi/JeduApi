@@ -59,6 +59,27 @@ until one exists. Uncomment only what a deployment needs:
   `POST /api/v1/webhooks/github-deployer`; `GIT_USERNAME` / `GIT_PAT` are used by
   its jobs when they pull the repository.
 
+### Upload size limits
+
+Two layers cap uploads, and the lower one wins:
+
+- **Laravel** (`app.env`, bytes) — `MEDIABLE_MAX_SIZE` (the Mediable hard cap,
+  also used by admin media and avatar uploads; default 50 MB),
+  `MEDIABLE_PRIVATE_MAX_SIZE` (private-file uploads, defaults to the same value)
+  and `MEDIABLE_CUSTOMER_MAX_SIZE` (customer forms, default 2 MB). These are
+  the limits the API reports as `422` validation errors.
+- **PHP** (`.env`, size syntax) — `PHP_UPLOAD_MAX_FILESIZE` (default `128M`) and
+  `PHP_POST_MAX_SIZE` (default `130M`). The image entrypoint writes them into
+  `conf.d` on start and logs the effective values, so they can be changed
+  without rebuilding the image; nginx router mode also renders
+  `client_max_body_size` from `PHP_POST_MAX_SIZE`. Keep
+  `PHP_POST_MAX_SIZE` above `PHP_UPLOAD_MAX_FILESIZE` and above every
+  `MEDIABLE_*` cap, otherwise PHP rejects the request before validation.
+
+`install.sh` accepts `--php-upload-max` / `--php-post-max`; afterwards apply a
+change with `docker compose up -d --force-recreate api worker` (containers read
+the values only at boot). The API image ships 128M/130M as its default.
+
 ### Storefront cache revalidation webhook
 
 Writes that change public content clear the storefront's Next Data Cache through

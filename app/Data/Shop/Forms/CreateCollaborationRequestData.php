@@ -22,7 +22,8 @@ final class CreateCollaborationRequestData extends Data
 
     public static function rules(?ValidationContext $context = null): array
     {
-        $maxFileSize = config('mediable.customer_max_size') / 1024; // in KB
+        // Laravel's `max` rule expects kilobytes; the config stores bytes.
+        $maxFileSize = (int) ceil((int) config('mediable.customer_max_size') / 1024);
 
         return [
             'full_name'  => ['required', 'string', 'max:255'],
@@ -30,7 +31,7 @@ final class CreateCollaborationRequestData extends Data
             'email'      => ['required', 'email', 'max:255'],
             'department' => ['nullable', 'string', 'max:255'],
             'message'    => ['required', 'string'],
-            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,png', 'max:'.$maxFileSize], // max 5MB
+            'attachment' => ['nullable', 'file', 'mimes:pdf,doc,docx,jpg,png', 'max:'.$maxFileSize],
         ];
     }
 

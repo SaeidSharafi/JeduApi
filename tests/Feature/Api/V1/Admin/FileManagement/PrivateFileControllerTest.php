@@ -71,6 +71,27 @@ describe('Admin Private File', function (): void {
         $this->get(route('api.v1.admin.private-upload.download', ['file' => $file->id]))->assertDownload();
     });
 
+    it('rejects a private upload above the configured private limit', function (): void {
+        config(['mediable.private_max_size' => 1024]);
+        $this->authorized_user([App\Enums\PermissionEnum::FILE_VIEW_ANY->value]);
+
+        $this->postJson(route('api.v1.admin.private-upload.upload'), [
+            'file' => UploadedFile::fake()->create('requirements.pdf', 2, 'application/pdf'),
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('file');
+
+        expect(Media::count())->toBe(0);
+    });
+
+    it('allows a private upload above the general limit when the private limit permits it', function (): void {
+        config(['mediable.max_size' => 1024, 'mediable.private_max_size' => 4096]);
+        $this->authorized_user([App\Enums\PermissionEnum::FILE_VIEW_ANY->value]);
+
+        $this->postJson(route('api.v1.admin.private-upload.upload'), [
+            'file' => UploadedFile::fake()->create('requirements.pdf', 2, 'application/pdf'),
+        ])->assertCreated();
+    });
+
     it('can download a private file', function (): void {
         $file = MediaUploader::fromSource(UploadedFile::fake()->image('course.jpg'))
             ->toDisk('local')

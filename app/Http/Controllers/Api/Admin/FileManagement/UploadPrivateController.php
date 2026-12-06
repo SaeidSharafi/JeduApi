@@ -29,9 +29,11 @@ final class UploadPrivateController extends Controller
      */
     public function __invoke(Request $request): ApiResponseInterface
     {
+        // Laravel's `max` rule expects kilobytes; the config stores bytes.
+        $maxFileSize = (int) ceil((int) config('mediable.private_max_size') / 1024);
 
         $request->validate([
-            'file' => 'required|file|max:10240',
+            'file' => 'required|file|max:'.$maxFileSize,
             'alt'  => 'nullable|string|max:255',
         ]);
 
@@ -40,6 +42,8 @@ final class UploadPrivateController extends Controller
         $alt        = (string) $request->string('alt');
         $file       = MediaUploader::fromSource($fileUpload)
             ->toDisk(config('mediable.private_disk', 'local'))
+            // Private uploads may be allowed a larger cap than the general limit.
+            ->setMaximumSize((int) config('mediable.private_max_size'))
             ->makePrivate()
             ->withAltAttribute($alt)
             ->onDuplicateIncrement()

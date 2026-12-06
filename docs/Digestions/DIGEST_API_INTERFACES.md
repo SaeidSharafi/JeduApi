@@ -521,13 +521,13 @@ Order routes use plural form: `/api/v1/admin/orders`, `/api/v1/admin/orders/prev
 ### File Management Controllers
 
 #### UploadMediaController (`app/Http/Controllers/Api/Admin/FileManagement/UploadMediaController.php`)
-- `__invoke(MediaUploadData $request)`: **Route:** `POST /api/v1/admin/media/upload` - **Request DTO:** MediaUploadData - **Response DTO:** MediaData
+- `__invoke(Request $request, DispatchImageVariantsAction $dispatchImageVariants)`: **Route:** `POST /api/v1/admin/media/upload` - **Request:** multipart `file` and optional `alt`; `file` is capped at `mediable.max_size` (`MEDIABLE_MAX_SIZE`, bytes, default 50 MB) - **Response DTO:** MediaData; images also dispatch thumb variant generation.
 
 #### ViewMediaController (`app/Http/Controllers/Api/Admin/FileManagement/ViewMediaController.php`)
 - `__invoke(Media $media)`: **Route:** `GET /api/v1/admin/media/{media}` - **Response:** `MediaData` metadata. Private-disk media returns 404 on this route.
 
 #### UploadPrivateController (`app/Http/Controllers/Api/Admin/FileManagement/UploadPrivateController.php`)
-- `__invoke(PrivateFileUploadData $request)`: **Route:** `POST /api/v1/admin/private-file/upload` - **Request:** multipart `file` and optional `alt` - **Response DTO:** `MediaData` with the authenticated admin download URL; no storage URL.
+- `__invoke(Request $request)`: **Route:** `POST /api/v1/admin/private-file/upload` - **Request:** multipart `file` and optional `alt`; `file` is capped at `mediable.private_max_size` (`MEDIABLE_PRIVATE_MAX_SIZE`, bytes, defaults to `MEDIABLE_MAX_SIZE`), and the Mediable hard cap is overridden to that value so private uploads may exceed the general media limit - **Response DTO:** `MediaData` with the authenticated admin download URL; no storage URL.
 
 #### ViewPrivateFileController (`app/Http/Controllers/Api/Admin/FileManagement/ViewPrivateFileController.php`)
 - `__invoke(PrivateFile $file)`: **Route:** `GET /api/v1/admin/private-file/{file}` - **Response:** `PrivateFileData` metadata with the authenticated admin download URL.

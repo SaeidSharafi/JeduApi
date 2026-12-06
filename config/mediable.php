@@ -10,6 +10,31 @@ if (! in_array($publicDisk, ['public', 'e2e', 's3-public'], true)
     throw new InvalidArgumentException('Media storage must use separate public and private disks.');
 }
 
+/**
+ * Read a byte-valued upload limit from the environment.
+ *
+ * An unset or empty value falls back to the default. A non-numeric or
+ * non-positive value is rejected instead of silently disabling the limit,
+ * because Mediable treats `max_size = 0` as unlimited.
+ */
+$uploadLimit = static function (string $key, int $default): int {
+    $value = env($key);
+
+    if ($value === null || $value === '') {
+        return $default;
+    }
+
+    if (! is_numeric($value) || (int) $value < 1) {
+        throw new InvalidArgumentException("{$key} must be a positive number of bytes.");
+    }
+
+    return (int) $value;
+};
+
+$maxSize      = $uploadLimit('MEDIABLE_MAX_SIZE', 50 * 1024 * 1024);
+$privateSize  = $uploadLimit('MEDIABLE_PRIVATE_MAX_SIZE', $maxSize);
+$customerSize = $uploadLimit('MEDIABLE_CUSTOMER_MAX_SIZE', 2 * 1024 * 1024);
+
 return [
     /*
      * The database connection name to use
@@ -52,10 +77,20 @@ return [
     ],
 
     /*
-     * The maximum file size in bytes for a single uploaded file
+     * Upload size limits in bytes.
+     *
+     * `max_size` is the hard cap Mediable enforces on every upload and the
+     * limit used by admin media and avatar uploads (default 50 MB). Private
+     * file uploads use `private_max_size` (defaults to `max_size`), and
+     * customer-facing forms use the smaller `customer_max_size` (default 2 MB).
+     *
+     * The PHP `upload_max_filesize` / `post_max_size` and the web server's
+     * client body limit must stay above these values, or oversized requests
+     * fail before this limit can be enforced.
      */
-    'max_size'          => 1024 * 1024 * 10,
-    'customer_max_size' => 1024 * 1024 * 2, // 5MB
+    'max_size'          => $maxSize,
+    'private_max_size'  => $privateSize,
+    'customer_max_size' => $customerSize,
     /*
      * What to do if a duplicate file is uploaded.
      *

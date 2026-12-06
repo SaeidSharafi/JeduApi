@@ -77,6 +77,10 @@ x-api-environment: &api-environment
   # containers can never drift; a mismatch is a silent no-op that leaves the
   # storefront serving stale content until its TTL.
   STOREFRONT_REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:?}
+  # PHP's own upload ceiling (not Laravel's MEDIABLE_* caps, which live in
+  # app.env). The image entrypoint writes these into conf.d at startup.
+  PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE:-128M}
+  PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE:-130M}
 
 x-api-service: &api-service
   image: ${JEDU_API_IMAGE:?JEDU_API_IMAGE is missing - run install.sh}

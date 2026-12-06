@@ -27,6 +27,8 @@ RUN install-php-extensions \
     xdebug
 
 RUN echo -e "memory_limit = -1\n\
+post_max_size = 130M\n\
+upload_max_filesize = 128M\n\
 xdebug.mode = coverage\n\
 error_reporting = E_ALL\n\
 display_errors = On\n\

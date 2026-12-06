@@ -39,7 +39,7 @@ server {
     ssl_session_timeout 1d;
     ssl_session_tickets off;
 
-    client_max_body_size 50M;
+    client_max_body_size __CLIENT_MAX_BODY_SIZE__;
 
     location / {
         proxy_pass http://__API_UPSTREAM__;
@@ -71,7 +71,7 @@ server {
     ssl_session_timeout 1d;
     ssl_session_tickets off;
 
-    client_max_body_size 50M;
+    client_max_body_size __CLIENT_MAX_BODY_SIZE__;
 
     location / {
         proxy_pass http://__SHOP_UPSTREAM__;
@@ -104,7 +104,7 @@ server {
     ssl_session_timeout 1d;
     ssl_session_tickets off;
 
-    client_max_body_size 50M;
+    client_max_body_size __CLIENT_MAX_BODY_SIZE__;
 
     location / {
         proxy_pass http://__ADMIN_UPSTREAM__;

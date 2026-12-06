@@ -154,6 +154,12 @@ Images:
   --skip-admin             Do not pull or start the admin panel; the admin
                            hostname answers 502 until you install it
 
+PHP:
+  --php-upload-max <size>  PHP upload_max_filesize for the api/worker
+                           containers (default: 128M; e.g. 256M or 1G)
+  --php-post-max <size>    PHP post_max_size for the api/worker containers
+                           (default: 130M; keep it above --php-upload-max)
+
 Behaviour:
   -y, --yes                Never prompt; fail if a required value is missing
   --registry-user <user>   Log in to the registry before pulling
@@ -272,6 +278,10 @@ while [[ "$#" -gt 0 ]]; do
         --admin-tag=*) set_flag ADMIN_TAG "${1#*=}"; shift ;;
         --admin-image) set_flag ADMIN_IMAGE "$2"; shift 2 ;;
         --admin-image=*) set_flag ADMIN_IMAGE "${1#*=}"; shift ;;
+        --php-upload-max) set_flag PHP_UPLOAD_MAX_FILESIZE "$2"; shift 2 ;;
+        --php-upload-max=*) set_flag PHP_UPLOAD_MAX_FILESIZE "${1#*=}"; shift ;;
+        --php-post-max) set_flag PHP_POST_MAX_SIZE "$2"; shift 2 ;;
+        --php-post-max=*) set_flag PHP_POST_MAX_SIZE "${1#*=}"; shift ;;
         --registry-user) set_flag REGISTRY_USER "$2"; shift 2 ;;
         --registry-user=*) set_flag REGISTRY_USER "${1#*=}"; shift ;;
         --registry-password) REGISTRY_PASSWORD="$2"; shift 2 ;;
@@ -731,6 +741,7 @@ render_nginx() {
         "TLS_KEY=${NGINX_TLS_KEY}" \
         "XFP_PORT=${NGINX_XFP_PORT}" \
         "XFP_PROTO=${NGINX_XFP_PROTO}" \
+        "CLIENT_MAX_BODY_SIZE=${PHP_POST_MAX_SIZE}" \
         "REAL_IP_LINES=${real_ip_lines}"
 
     if [[ "$SKIP_ADMIN" == true ]]; then
@@ -886,6 +897,7 @@ apply_template_defaults "$ENV_TEMPLATE" \
     API_DOMAIN SHOP_DOMAIN ADMIN_DOMAIN ACME_EMAIL JEDU_DATA_DIR \
     HTTP_PORT HTTPS_PORT PUBLIC_PORT HTTP_BIND CADDY_BIND NGINX_CONFIG_NAME \
     API_LOOPBACK_PORT SHOP_LOOPBACK_PORT ADMIN_LOOPBACK_PORT \
+    PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE \
     POSTGRES_DB POSTGRES_USER
 
 apply_template_defaults "$APP_ENV_TEMPLATE" \
@@ -895,6 +907,15 @@ apply_template_defaults "$APP_ENV_TEMPLATE" \
     MAIL_MAILER MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_SCHEME \
     MAIL_FROM_ADDRESS MAIL_FROM_NAME HORIZON_USERNAME SENTRY_LARAVEL_DSN \
     SENTRY_ENVIRONMENT CORS_MAX_AGE STOREFRONT_URL STOREFRONT_REVALIDATE_TIMEOUT
+
+# PHP's own upload ceiling: passed to the api and worker containers, and used as
+# nginx's client_max_body_size in router mode. Sizes use PHP/nginx syntax.
+for size_key in PHP_UPLOAD_MAX_FILESIZE PHP_POST_MAX_SIZE; do
+    if [[ ! "${!size_key}" =~ ^[0-9]+[KMGkmg]?$ ]]; then
+        log_error "${size_key} must be a size such as 128M or 1G (got '${!size_key}')."
+        exit 1
+    fi
+done
 
 # --domain derives the three hostnames, without overriding ones given directly.
 if [[ -n "$DOMAIN_SUFFIX" ]]; then
@@ -1381,6 +1402,8 @@ set_env DATASTORE_NETWORK "${DATASTORE_NETWORK:-jedu-datastores}"
 set_env JEDU_API_IMAGE "$JEDU_API_IMAGE"
 set_env JEDU_SHOP_IMAGE "$JEDU_SHOP_IMAGE"
 set_env JEDU_ADMIN_IMAGE "$JEDU_ADMIN_IMAGE"
+set_env PHP_UPLOAD_MAX_FILESIZE "$PHP_UPLOAD_MAX_FILESIZE"
+set_env PHP_POST_MAX_SIZE "$PHP_POST_MAX_SIZE"
 set_env POSTGRES_MAX_LOCKS "$POSTGRES_MAX_LOCKS"
 set_env POSTGRES_DB "$POSTGRES_DB"
 set_env POSTGRES_USER "$POSTGRES_USER"

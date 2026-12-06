@@ -16,7 +16,8 @@ final class UpdateUserAvatarData extends Data
 
     public static function rules(?ValidationContext $context = null): array
     {
-        $maxFileSize = config('mediable.max_size') / 1024;
+        // Laravel's `max` rule expects kilobytes; the config stores bytes.
+        $maxFileSize = (int) ceil((int) config('mediable.max_size') / 1024);
 
         return [
             'file' => ['required', 'file', 'max:'.$maxFileSize],
