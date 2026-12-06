@@ -27,8 +27,8 @@ final class VendorFactory extends Factory
             'phone2'       => $this->faker->optional()->iranPhone(),
             'address'      => $this->faker->address(),
             'map_location' => $this->faker->url(),
-            'logo_url'     => $this->faker->imageUrl(),
-            'favicon_url'  => $this->faker->imageUrl(),
+            'logo_url'     => url('/storage/fake-media/placeholder.svg'),
+            'favicon_url'  => url('/storage/fake-media/placeholder.svg'),
             'social_links' => [
                 'facebook'  => $this->faker->url(),
                 'twitter'   => $this->faker->url(),

@@ -23,6 +23,7 @@ final class BundleFactory extends Factory
             'full_name'   => $name,
             'short_name'  => fake()->sentence(2),
             'description' => fake()->paragraph(),
+            'thumbnail_url' => url('/storage/fake-media/placeholder.svg'),
             'status'      => PublicationStatusEnum::DRAFT,
         ];
     }

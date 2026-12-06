@@ -23,7 +23,7 @@ final class BlogCategoryFactory extends Factory
             'meta_title'       => mb_trim(Str::take($this->faker->persianWords(4, true), 70)),
             'meta_description' => mb_trim(Str::take($this->faker->persianParagraph(20, false), 100)),
             'meta_keywords'    => mb_trim(Str::take(implode(',', $this->faker->persianWords(3)), 255)),
-            'icon'             => $this->faker->imageUrl(),
+            'icon'             => url('/storage/fake-media/placeholder.svg'),
             'created_at'       => Carbon::now(),
             'updated_at'       => Carbon::now(),
 
