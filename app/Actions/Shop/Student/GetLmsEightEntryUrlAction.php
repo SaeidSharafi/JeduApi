@@ -60,7 +60,9 @@ final readonly class GetLmsEightEntryUrlAction
         if ($redirect === null) {
             try {
                 foreach ($this->lmsEight->listActiveCourses($reference->lms_username, $requestId) as $course) {
-                    if ((string) ($course['id'] ?? '') === (string) $reference->lms_course_id
+                    if (
+                        ((string) ($course['id'] ?? '')         === (string) $reference->lms_course_id
+                            || (string) ($course['slug'] ?? '') === (string) $reference->lms_course_id)
                         && ($course['role'] ?? null) !== 'teacher'
                         && is_string($course['url'] ?? null)
                     ) {

@@ -493,9 +493,9 @@ Each value determines which `details.*` fields are required.',
 
             // ── lms_eight ─────────────────────────────────────────────────────
             'details.lms_course_id' => [
-                'description' => 'For `lms_eight` (**required**). The LMS Eight course ID students are enrolled into. Accepted under both `online_service` and `offline_service`; provisioning grants the resolved access window at the provider.',
+                'description' => 'For `lms_eight` (**required**). The LMS Eight course reference students are enrolled into: the numeric course ID or its slug (e.g. `test-provisioning`). Accepted under both `online_service` and `offline_service`; provisioning grants the resolved access window at the provider.',
                 'required'    => false,
-                'example'     => 88,
+                'example'     => 'test-provisioning',
             ],
 
             // ── direct_download ───────────────────────────────────────────────

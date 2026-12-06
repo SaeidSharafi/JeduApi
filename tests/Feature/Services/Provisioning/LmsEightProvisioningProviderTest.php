@@ -121,6 +121,36 @@ it('syncs the learner, grants the window and stores the course url the provider 
         ->and($reference->provisioned_at)->toBeString();
 });
 
+it('accepts a course slug and stores the provider numeric id it resolves to', function (): void {
+    $enrollment = lmsEightProviderEnrollment();
+    $enrollment->productDeliveryOption->forceFill(['details_json' => ['lms_course_id' => 'test-provisioning']])->save();
+    $enrollment->setRelation('productDeliveryOption', $enrollment->productDeliveryOption->fresh());
+    $window = lmsEightWindow();
+
+    /** @var LmsEightClientContract&MockInterface $client */
+    $client = $this->mock(LmsEightClientContract::class);
+    $client->shouldReceive('isEnabled')->andReturnTrue();
+    $client->shouldReceive('assertConfigured');
+    $client->shouldReceive('createOrSyncUser')->once();
+    $client->shouldReceive('grantCourseAccess')->once()->with(
+        'nc0012345678',
+        'test-provisioning',
+        Mockery::any(),
+        'attempt-correlation',
+    );
+    $client->shouldReceive('listActiveCourses')->once()->andReturn([
+        ['id' => '31', 'slug' => 'test-provisioning', 'url' => 'https://window.eight.ir/learn/test-provisioning'],
+    ]);
+
+    $reference = (new LmsEightProvisioningProvider($client))
+        ->provision($enrollment, $window, null, 'attempt-correlation');
+
+    expect($reference->toArray())->toMatchArray([
+        'lms_course_id' => 31,
+        'course_url'    => 'https://window.eight.ir/learn/test-provisioning',
+    ]);
+});
+
 it('revokes access through the provider and keeps the local reference intact', function (): void {
     $enrollment = lmsEightProviderEnrollment();
     $enrollment->forceFill(['provisioning_data' => ['providers' => ['lms_eight' => [

@@ -152,11 +152,12 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
             $request,
         );
         $this->lmsEight->grantCourseAccess($username, (string) $courseId, $window, $request);
+        $course = $this->resolveCourse($username, $courseId, $request);
 
         return new LmsEightProvisioningReference(
             lms_username: $username,
-            lms_course_id: $courseId,
-            course_url: $this->resolveCourseUrl($username, $courseId, $request),
+            lms_course_id: $course['id'] ?? $courseId,
+            course_url: $course['url']   ?? null,
             provisioned_at: Carbon::now()->toISOString(),
         );
     }
@@ -237,16 +238,23 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         $this->lmsEight->assertConfigured();
     }
 
-    private function courseId(Enrollment $enrollment): int
+    private function courseId(Enrollment $enrollment): int|string
     {
         $courseId = data_get($enrollment->productDeliveryOption?->details_json, 'lms_course_id');
-        if (! is_numeric($courseId) || (int) $courseId < 1) {
-            throw new UnrecoverableProvisioningException(
-                __('messages.provisioning.lms_eight_course_id_missing')
-            );
+
+        if (is_int($courseId) && $courseId > 0) {
+            return $courseId;
         }
 
-        return (int) $courseId;
+        if (is_string($courseId) && mb_trim($courseId) !== '') {
+            $courseId = mb_trim($courseId);
+
+            return ctype_digit($courseId) && (int) $courseId > 0 ? (int) $courseId : $courseId;
+        }
+
+        throw new UnrecoverableProvisioningException(
+            __('messages.provisioning.lms_eight_course_id_missing')
+        );
     }
 
     private function username(Enrollment $enrollment, ?ProviderIdentityData $identity): string
@@ -264,7 +272,8 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         return $username;
     }
 
-    private function resolveCourseUrl(string $username, int $courseId, string $requestId): ?string
+    /** @return array{id: int|string, url: ?string}|null */
+    private function resolveCourse(string $username, int|string $courseId, string $requestId): ?array
     {
         try {
             $courses = $this->lmsEight->listActiveCourses($username, $requestId);
@@ -275,13 +284,20 @@ final readonly class LmsEightProvisioningProvider implements ProvisioningProvide
         }
 
         foreach ($courses as $course) {
-            if ((string) ($course['id'] ?? '') !== (string) $courseId) {
+            $id   = $course['id']   ?? null;
+            $slug = $course['slug'] ?? null;
+
+            if ((string) $id !== (string) $courseId && (string) $slug !== (string) $courseId) {
                 continue;
             }
 
-            $url = $course['url'] ?? null;
+            $resolvedId = is_string($id) && ctype_digit($id) && (int) $id > 0 ? (int) $id : $id;
+            $url        = $course['url'] ?? null;
 
-            return is_string($url) && $url !== '' ? $url : null;
+            return [
+                'id'  => is_int($resolvedId) || (is_string($resolvedId) && $resolvedId !== '') ? $resolvedId : $courseId,
+                'url' => is_string($url) && $url !== '' ? $url : null,
+            ];
         }
 
         return null;

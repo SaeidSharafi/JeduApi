@@ -23,7 +23,7 @@ final readonly class LmsEightProvisioningReference implements ProvisioningRefere
 
     public function __construct(
         public string $lms_username,
-        public int $lms_course_id,
+        public int|string $lms_course_id,
         public ?string $course_url = null,
         public ?string $provisioned_at = null,
     ) {}
@@ -32,7 +32,7 @@ final readonly class LmsEightProvisioningReference implements ProvisioningRefere
     {
         return new self(
             lms_username: self::requiredString($data, 'lms_username'),
-            lms_course_id: self::requiredInt($data, 'lms_course_id'),
+            lms_course_id: self::courseId($data),
             course_url: self::optionalString($data, 'course_url'),
             provisioned_at: self::optionalString($data, 'provisioned_at'),
         );
@@ -69,5 +69,21 @@ final readonly class LmsEightProvisioningReference implements ProvisioningRefere
             'course_url'     => $this->course_url,
             'provisioned_at' => $this->provisioned_at,
         ];
+    }
+
+    /** @param array<string, mixed> $data */
+    private static function courseId(array $data): int|string
+    {
+        $value = $data['lms_course_id'] ?? null;
+
+        if (is_int($value) && $value > 0) {
+            return $value;
+        }
+
+        if (is_string($value) && mb_trim($value) !== '') {
+            return $value;
+        }
+
+        throw new InvalidArgumentException('Provisioning reference field [lms_course_id] must be a positive id or slug.');
     }
 }
