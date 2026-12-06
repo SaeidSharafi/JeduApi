@@ -29,11 +29,24 @@ final readonly class CreateLmsEightSsoUrlAction
             );
         }
 
-        $username = LearnerKey::for($user);
+        $username  = LearnerKey::for($user);
+        $requestId = 'user:'.$user->uuid.':sso';
+
+        // SSO auto-creates a missing provider user, but with a username only.
+        // Sync the safe profile fields first so the provider panel never opens
+        // with blank names; email and phone are deliberately never sent.
+        $this->lmsEight->createOrSyncUser(
+            $username,
+            (string) $user->first_name,
+            (string) $user->last_name,
+            'user-create:'.$user->id.':v1',
+            $requestId,
+        );
+
         $loginUrl = $this->lmsEight->createLoginUrl(
             $username,
             null,
-            'user:'.$user->uuid.':sso',
+            $requestId,
         );
 
         return new LmsEightSsoUrlData(

@@ -18,6 +18,15 @@ it('returns a course-less LMS Eight SSO URL for the authenticated learner', func
 
     $this->mock(LmsEightClientContract::class, function ($mock) use ($url): void {
         $mock->shouldReceive('isReady')->once()->andReturnTrue();
+        $mock->shouldReceive('createOrSyncUser')
+            ->once()
+            ->with(
+                LearnerKey::for($this->user),
+                (string) $this->user->first_name,
+                (string) $this->user->last_name,
+                'user-create:'.$this->user->id.':v1',
+                'user:'.$this->user->uuid.':sso',
+            );
         $mock->shouldReceive('createLoginUrl')
             ->once()
             ->with(LearnerKey::for($this->user), null, 'user:'.$this->user->uuid.':sso')
@@ -35,6 +44,7 @@ it('refuses a course-less SSO URL when LMS Eight is not configured', function ()
 
     $this->mock(LmsEightClientContract::class, function ($mock): void {
         $mock->shouldReceive('isReady')->once()->andReturnFalse();
+        $mock->shouldNotReceive('createOrSyncUser');
         $mock->shouldNotReceive('createLoginUrl');
     });
 
@@ -49,6 +59,7 @@ it('refuses a course-less SSO URL when the profile cannot produce a learner key'
 
     $this->mock(LmsEightClientContract::class, function ($mock): void {
         $mock->shouldReceive('isReady')->once()->andReturnTrue();
+        $mock->shouldNotReceive('createOrSyncUser');
         $mock->shouldNotReceive('createLoginUrl');
     });
 
