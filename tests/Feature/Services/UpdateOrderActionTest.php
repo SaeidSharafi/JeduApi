@@ -26,6 +26,56 @@ use Illuminate\Validation\ValidationException;
 mutates(UpdateOrderAction::class);
 
 describe('UpdateOrderAction', function (): void {
+    it('creates the enrollment when an admin completes an order without one', function (): void {
+        $order  = Order::factory()->create(['status' => OrderStatusEnum::PROCESSING]);
+        $option = ProductDeliveryOption::factory()->create([
+            'fulfillment_type' => 'online_service',
+            'delivery_method'  => 'lms_moodle',
+            'details_json'     => ['moodle_course_id' => 297, 'activity_id' => null],
+        ]);
+        $item = OrderItem::factory()->for($order)->create([
+            'product_delivery_option_id' => $option->id,
+            'status'                     => OrderItemStatusEnum::COMPLETED,
+        ]);
+        Event::fake([OrderStatusUpdatedEvent::class]);
+
+        app(UpdateOrderAction::class)->handle(
+            new OrderUpdateData(OrderStatusEnum::COMPLETED->value),
+            $order,
+        );
+
+        $enrollment = $item->fresh()->enrollment;
+
+        expect($enrollment)->not->toBeNull()
+            ->and($enrollment->enrollment_status)->toBe(EnrollmentStatusEnum::ACTIVE)
+            ->and($enrollment->access_start_date)->not->toBeNull();
+        Event::assertDispatched(OrderStatusUpdatedEvent::class);
+    });
+
+    it('completes a pending admin order item, consumes its reservation and stays idempotent', function (): void {
+        $order  = Order::factory()->create(['status' => OrderStatusEnum::PROCESSING]);
+        $option = ProductDeliveryOption::factory()->create([
+            'fulfillment_type' => 'online_service',
+            'delivery_method'  => 'lms_moodle',
+            'details_json'     => ['moodle_course_id' => 297, 'activity_id' => null],
+            'reserved_count'   => 1,
+        ]);
+        $item = OrderItem::factory()->for($order)->create([
+            'product_delivery_option_id' => $option->id,
+            'qty_ordered'                => 1,
+            'status'                     => OrderItemStatusEnum::PENDING,
+        ]);
+        Event::fake([OrderStatusUpdatedEvent::class]);
+
+        app(UpdateOrderAction::class)->handle(new OrderUpdateData(OrderStatusEnum::COMPLETED->value), $order);
+        app(UpdateOrderAction::class)->handle(new OrderUpdateData(OrderStatusEnum::COMPLETED->value), $order->fresh());
+
+        expect($item->fresh()->status)->toBe(OrderItemStatusEnum::COMPLETED)
+            ->and($item->fresh()->enrollment)->not->toBeNull()
+            ->and(Enrollment::query()->where('order_item_id', $item->id)->count())->toBe(1)
+            ->and($option->fresh()->reserved_count)->toBe(0);
+    });
+
     it('releases only pending reservations and cancels enrollments when closing an order', function (OrderStatusEnum $status): void {
         $order           = Order::factory()->create(['status' => OrderStatusEnum::PENDING]);
         $pendingOption   = ProductDeliveryOption::factory()->create(['reserved_count' => 5]);

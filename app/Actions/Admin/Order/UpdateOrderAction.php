@@ -15,6 +15,7 @@ use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
 use App\Events\OrderStatusUpdatedEvent;
 use App\Models\Order;
+use App\Services\OrderStatusService;
 use App\Services\ProductReservationService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -27,6 +28,7 @@ final readonly class UpdateOrderAction
         private SettleCompletedOrderAction $settleCompletedOrder,
         private CancelOrderAction $cancelOrder,
         private FailPendingOrderPaymentsAction $failPendingOrderPayments,
+        private OrderStatusService $orderStatusService,
     ) {}
 
     /**
@@ -68,6 +70,11 @@ final readonly class UpdateOrderAction
                 // so settle the usage counters and the order's rewards here. Both
                 // steps are internally idempotent.
                 if ($order->status === OrderStatusEnum::COMPLETED) {
+                    // Admin completion bypasses OrderStatusService's payment
+                    // path, but the provisioning listener needs the item
+                    // enrollments that path materializes.
+                    $this->orderStatusService->completeItems($order);
+                    $order->refresh()->load('items.enrollment');
                     $this->settleCompletedOrder->handle($order);
                 }
 

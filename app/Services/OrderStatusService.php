@@ -145,6 +145,23 @@ final class OrderStatusService
     }
 
     /**
+     * Complete every line item and materialize its enrollment.
+     *
+     * The admin order update can jump straight to COMPLETED; that path bypasses
+     * handlePaymentCompletion(), so it must still complete the items and create
+     * the enrollments the provisioning listener expects. Reserving seats is
+     * idempotent: an item already completed is not consumed twice.
+     */
+    public function completeItems(Order $order): void
+    {
+        $order->loadMissing('items');
+
+        foreach ($order->items as $item) {
+            $this->completeOrderItemAfterPayment($item);
+        }
+    }
+
+    /**
      * Updates an individual OrderItem and its Enrollment after a payment.
      */
     private function completeOrderItemAfterPayment(OrderItem $item): bool
