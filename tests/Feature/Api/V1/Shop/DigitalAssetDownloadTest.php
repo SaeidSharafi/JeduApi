@@ -15,6 +15,10 @@ uses(Tests\Support\Traits\AuthTestTrait::class);
 uses(Tests\Support\Traits\FakeMediaTrait::class);
 
 beforeEach(function (): void {
+    // Fake the public disk per test: this file deletes a media file to prove the
+    // missing-file 404, and the suite runs in parallel. Sharing the real disk
+    // lets that deletion race another worker's download fixture.
+    Storage::fake('public');
     $this->customer();
 });
 
