@@ -77,6 +77,27 @@ it('streams file for an owner with an effective window despite stale expiry stat
     ]))->assertOk();
 });
 
+it('streams the main file when the same media row is attached to another digital asset', function (): void {
+    $this->fakeMedia();
+    $otherAsset = DigitalAsset::factory()->withFile()->create();
+    $media      = $otherAsset->getMedia(MediaTagEnum::MAIN->value)->first();
+
+    // Reusing one media row for two purchasable assets must not hide the file.
+    $digitalAsset = DigitalAsset::factory()->create();
+    $digitalAsset->attachMedia($media, MediaTagEnum::MAIN->value);
+    $enrollment = createDirectDownloadEnrollmentForAsset($this->user, $digitalAsset);
+    $enrollment->forceFill([
+        'enrollment_status' => EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
+
+    $this->getJson(route('api.v1.shop.student.digital-assets.download', [
+        'enrollment'   => $enrollment->uuid,
+        'digitalAsset' => $digitalAsset->uuid,
+    ]))->assertOk();
+});
+
 it('redirects an enrolled buyer to a temporary URL for a named S3 disk', function (): void {
     $disk = Storage::fake('s3-private');
     $disk->buildTemporaryUrlsUsing(fn (): string => 'https://objects.example.com/signed-download');

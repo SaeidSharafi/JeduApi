@@ -92,9 +92,11 @@ final class DigitalAssetDownloadController extends Controller
             return apiResponse()->notFound(__('messages.digital_asset.not_found_for_enrollment'));
         }
 
-        // 4. Load downloadable media — prefer 'main' tag
-        $digitalAsset->loadMediaWithVariantsMatchAll([MediaTagEnum::MAIN->value]);
-        $media = $digitalAsset->getMedia(MediaTagEnum::MAIN->value)->first();
+        // 4. Load downloadable media — prefer 'main' tag. Deliberately avoid
+        // loadMediaWithVariantsMatchAll(): its match-all subquery groups the
+        // mediables pivot by media_id only, so any media row shared with another
+        // model (same tag) stops matching this asset and the download 404s.
+        $media = $digitalAsset->firstMedia(MediaTagEnum::MAIN->value);
 
         if (! $media) {
             return apiResponse()->notFound(__('messages.digital_asset.no_downloadable_file'));
