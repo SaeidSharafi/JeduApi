@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\ProvisioningProviderEnum;
 use App\Http\Controllers\Api\Admin\Enrollment\AdvancedProvisioningDiagnosticsController;
 use App\Http\Controllers\Api\Admin\Enrollment\ChangeEnrollmentStatusController;
 use App\Http\Controllers\Api\Admin\Enrollment\ConfirmEnrollmentRevocationController;
@@ -93,7 +94,7 @@ Route::post('enrollments/{enrollment}/retry-provisioning', RetryProvisioningCont
     ->name('enrollments.retry-provisioning');
 Route::post('enrollments/{enrollment}/retry-provisioning/{provider}', RetryProvisioningController::class)
     ->name('enrollments.retry-provisioning.provider')
-    ->whereIn('provider', ['ims', 'moodle', 'spotplayer', 'skyroom', 'moodle_quiz']);
+    ->whereIn('provider', ProvisioningProviderEnum::getAllValues());
 Route::post('enrollments/{enrollment}/retry-revocation', RetryEnrollmentRevocationController::class)
     ->name('enrollments.retry-revocation')
     ->whereNumber('enrollment');
