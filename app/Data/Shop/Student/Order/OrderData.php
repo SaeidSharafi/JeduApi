@@ -69,8 +69,9 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
         public ?Collection $payments = null,
         /**
          * True when an attempt was persisted as ambiguous (transport/malformed
-         * provider result) and may still settle. The customer must check payment
-         * history before another charge is allowed.
+         * provider result) and may still settle. The shop warns the customer to
+         * check payment history, but it never withholds another attempt: only
+         * bank verification can settle a payment.
          */
         public bool $payment_attempt_unresolved = false,
         /** UUID of the saved attempt that is awaiting confirmation, when known. */

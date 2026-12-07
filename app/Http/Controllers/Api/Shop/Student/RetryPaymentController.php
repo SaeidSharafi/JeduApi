@@ -57,7 +57,6 @@ final class RetryPaymentController extends Controller
         $result = $action->handle(
             order: $order,
             paymentMethod: $data->payment_method,
-            amountToPay: $order->grand_total,
             actor: $user,
             ipAddress: $request->ip(),
             userAgent: $request->userAgent(),

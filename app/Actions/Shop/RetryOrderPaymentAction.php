@@ -33,12 +33,12 @@ final readonly class RetryOrderPaymentAction
      * - Have failed or pending payment attempts
      * - Still have outstanding balance
      *
-     * NOTE: In the current pre-payment model, PENDING orders have zero
-     * completed payments, so balance_due === grand_total. The $amountToPay
-     * parameter defaults to balance_due for forward-compatibility with future
-     * installment / online rest-payment features. Callers SHOULD omit the
-     * parameter to use the default; passing grand_total explicitly is safe
-     * today but will break once partial payments exist.
+     * NOTE: The amount billed is the order's outstanding balance
+     * (`balance_due` = billable total − completed payments). A prepayment
+     * (deposit) order is billed only its deposit; the rest of the course value
+     * lives in `prepayment_remainder` and is settled outside the e-shop, so it
+     * is never charged online here. Callers should omit $amountToPay — the HTTP
+     * retry endpoint accepts no client-supplied amount.
      *
      * @param  Order  $order  The order to retry payment for
      * @param  PaymentMethodEnum  $paymentMethod  The payment method to use for retry
