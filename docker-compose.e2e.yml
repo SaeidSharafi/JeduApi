@@ -2,7 +2,7 @@ name: ${COMPOSE_PROJECT_NAME:-jedu-e2e}
 
 services:
   api:
-    image: ${API_IMAGE:-nexus.jedu.ir/repository/docker-hub/jedu-api:latest}
+    image: ${API_IMAGE:-nexus.jedu.ir/repository/docker-hub/jedu-api:1}
     restart: "no"
     ports:
       - "${E2E_APP_PORT:-8000}:8000"
@@ -60,7 +60,7 @@ services:
       start_period: 30s
 
   worker:
-    image: ${API_IMAGE:-nexus.jedu.ir/repository/docker-hub/jedu-api:latest}
+    image: ${API_IMAGE:-nexus.jedu.ir/repository/docker-hub/jedu-api:1}
     restart: "no"
     environment:
       DEPLOYMENT_TYPE: worker

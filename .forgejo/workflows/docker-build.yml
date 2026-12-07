@@ -12,6 +12,10 @@ on:
         type: boolean
         required: true
         default: true
+      tag:
+        description: 'Image tag to publish (e.g. dev-manual or 1.4.0)'
+        required: true
+        default: 'dev-manual'
 
 env:
   REGISTRY: nexus.jedu.ir
@@ -42,15 +46,21 @@ jobs:
         id: tags
         run: |
           set -eu
-          SHORT_SHA=$(git rev-parse --short HEAD)
-          TAGS="${REGISTRY}/${IMAGE}:${SHORT_SHA}"
+          TAG="${{ inputs.tag }}"
 
-          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
-            TAGS="${REGISTRY}/${IMAGE}:${GITHUB_REF_NAME},${TAGS}"
+          if ! printf '%s' "${TAG}" | grep -Eq '^[a-z0-9][a-z0-9._-]*$'; then
+            echo "::error::Invalid tag '${TAG}'."
+            exit 1
           fi
 
-          echo "tags=${TAGS},${REGISTRY}/${IMAGE}:latest" >> "$GITHUB_OUTPUT"
-          echo "Tags: ${TAGS},${REGISTRY}/${IMAGE}:latest"
+          TAGS="${REGISTRY}/${IMAGE}:${TAG}"
+
+          if printf '%s' "${TAG}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            TAGS="${TAGS},${REGISTRY}/${IMAGE}:${TAG%.*},${REGISTRY}/${IMAGE}:${TAG%%.*}"
+          fi
+
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+          echo "Tags: ${TAGS}"
 
       - name: Login to Nexus registry
         if: env.SHOULD_PUSH == 'true'

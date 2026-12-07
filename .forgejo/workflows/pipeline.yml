@@ -2,24 +2,20 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'tests/**'
-      - 'lang/**'
-      - 'config/**'
-      - 'composer.json'
-      - 'composer.lock'
-      - '.env.example'
-      - 'phpunit.xml'
-      - 'routes/**'
-      - '.forgejo/workflows/**'
+    branches:
+      - main
+      - dev
+      - 'feat/**'
+      - 'fix/**'
+      - 'chore/**'
+    tags:
+      - 'v*'
   pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
       push_docker:
-        description: 'Push Docker image to Nexus?'
+        description: 'Push the image to Nexus?'
         type: boolean
         required: true
         default: true
@@ -108,48 +104,24 @@ jobs:
         run: ./vendor/bin/pest --parallel --coverage --coverage-clover=coverage.xml --log-junit junit.xml
 
   # =========================================================================
-  # JOB 2: Deploy API (Only executes on push to main or workflow_dispatch)
-  # =========================================================================
-  deploy:
-    name: Deploy API
-    needs: tests
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    container:
-      image: nexus.jedu.ir/docker-hub/php-ci:8.4
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install Deployer
-        run: |
-          set -eux
-          curl -fsSL -o /usr/local/bin/dep https://nexus.jedu.ir/repository/raw-assets/deployer/deployer.phar
-          chmod +x /usr/local/bin/dep
-          dep --version
-
-      - name: Setup SSH
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
-
-      - name: Deploy
-        # Migrations only, never migrate:fresh: a deploy must not drop the database.
-        # A schema wipe is a manual operation: dep deploy production -o migrate-fresh=true
-        run: dep deploy production -o migrate=true
-      - name: Cleanup SSH
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
-
-  # =========================================================================
-  # JOB 3: Docker Build & Push (Runs after deployment succeeds)
+  # JOB 2: Build & Push Image
+  #
+  # Tags:
+  #   main                    -> jedu-api:1          (production, all servers)
+  #   dev                     -> jedu-api:dev        (canary)
+  #   feat/<name>             -> jedu-api:dev-feat-<name>
+  #   fix/<name>              -> jedu-api:dev-fix-<name>
+  #   v1.4.0                  -> jedu-api:1.4.0, :1.4, :1
+  #
+  # No :latest and no per-commit sha tags. A canary server points at a dev-*
+  # tag; production servers point at :1 and only move when main is pushed.
+  # Deployment is manual after the image is published:
+  #   cd /home/kuro/jedu-api && docker compose pull api worker && docker compose up -d api worker
   # =========================================================================
   build-and-push:
     name: Build & Push Image
-    needs: deploy
+    needs: tests
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     env:
       SHOULD_PUSH: ${{ github.event_name != 'workflow_dispatch' || inputs.push_docker == true }}
@@ -162,15 +134,53 @@ jobs:
         id: tags
         run: |
           set -eu
-          SHORT_SHA=$(git rev-parse --short HEAD)
-          TAGS="${REGISTRY}/${IMAGE}:${SHORT_SHA}"
+
+          slugify() {
+            printf '%s' "$1" \
+              | tr '[:upper:]' '[:lower:]' \
+              | sed -E 's#[/_]+#-#g; s/[^a-z0-9.-]+/-/g; s/^-+//; s/-+$//' \
+              | cut -c1-80
+          }
 
           if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
-            TAGS="${REGISTRY}/${IMAGE}:${GITHUB_REF_NAME},${TAGS}"
+            VERSION="${GITHUB_REF_NAME#v}"
+
+            if ! printf '%s' "${VERSION}" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              echo "::error::Release tags must look like v1.4.0 (got ${GITHUB_REF_NAME})."
+              exit 1
+            fi
+
+            TAG="${VERSION}"
+            TAGS="${REGISTRY}/${IMAGE}:${VERSION},${REGISTRY}/${IMAGE}:${VERSION%.*},${REGISTRY}/${IMAGE}:${VERSION%%.*},${REGISTRY}/${IMAGE}:1"
+          else
+            BRANCH="${GITHUB_REF_NAME}"
+
+            case "${BRANCH}" in
+              main)
+                TAG="1"
+                ;;
+              dev)
+                TAG="dev"
+                ;;
+              dev/*)
+                TAG="dev-$(slugify "${BRANCH#dev/}")"
+                ;;
+              feat/*|feature/*|fix/*|chore/*)
+                TYPE="${BRANCH%%/*}"
+                NAME="${BRANCH#*/}"
+                TAG="dev-${TYPE}-$(slugify "${NAME}")"
+                ;;
+              *)
+                TAG="dev-$(slugify "${BRANCH}")"
+                ;;
+            esac
+
+            TAGS="${REGISTRY}/${IMAGE}:${TAG}"
           fi
 
-          echo "tags=${TAGS},${REGISTRY}/${IMAGE}:latest" >> "$GITHUB_OUTPUT"
-          echo "Tags: ${TAGS},${REGISTRY}/${IMAGE}:latest"
+          echo "tags=${TAGS}" >> "$GITHUB_OUTPUT"
+          echo "Tag: ${TAG}"
+          echo "Tags: ${TAGS}"
 
       - name: Login to Nexus registry
         if: env.SHOULD_PUSH == 'true'
@@ -178,7 +188,7 @@ jobs:
           set -eu
           echo "${{ secrets.NEXUS_PASSWORD }}" | docker login "${REGISTRY}" -u "${{ secrets.NEXUS_USERNAME }}" --password-stdin
 
-      - name: Build image (Dry Run)
+      - name: Build image (dry run)
         if: env.SHOULD_PUSH != 'true'
         run: |
           set -eu
