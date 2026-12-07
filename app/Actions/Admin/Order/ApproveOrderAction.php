@@ -99,11 +99,13 @@ final readonly class ApproveOrderAction
 
         $requiredPayment = 0;
         foreach ($order->items as $item) {
-            if ($item->payment_type === OrderItemPaymentTypeEnum::PRE_PAYMENT && $item->prepayment_amount > 0) {
-                $requiredPayment += $item->prepayment_amount;
-            } else {
-                $requiredPayment += $item->total;
-            }
+            // A deposit line bills `prepayment_amount × qty_ordered`; legacy
+            // rows may store the full price in `total`, so read the deposit
+            // field explicitly instead of assuming the line-total invariant.
+            $requiredPayment += $item->payment_type === OrderItemPaymentTypeEnum::PRE_PAYMENT
+                && $item->prepayment_amount > 0
+                    ? $item->prepayment_amount * $item->qty_ordered
+                    : $item->total;
         }
 
         if ($order->total_paid < $requiredPayment) {

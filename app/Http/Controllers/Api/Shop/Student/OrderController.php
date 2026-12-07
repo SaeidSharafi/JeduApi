@@ -33,7 +33,7 @@ final class OrderController extends Controller
         $user   = Auth::guard('user')->user();
         $orders = $user
             ->orders()
-            ->with(['standaloneItems.productDeliveryOption', 'bundlePurchases.components.enrollment', 'payments'])
+            ->with(['items', 'standaloneItems.productDeliveryOption', 'bundlePurchases.components.enrollment', 'payments'])
             ->latest()
             ->paginate(request()->integer('per_page', config('app.page_size')))
             ->withQueryString();
@@ -54,7 +54,7 @@ final class OrderController extends Controller
         $user  = Auth::guard('user')->user();
         $order = $user->orders()
             ->where('increment_id', $incrementId)
-            ->with(['standaloneItems.productDeliveryOption', 'bundlePurchases.components.enrollment', 'payments'])
+            ->with(['items', 'standaloneItems.productDeliveryOption', 'bundlePurchases.components.enrollment', 'payments'])
             ->firstOrFail();
 
         return apiResponse()->success(OrderData::fromModel($order));

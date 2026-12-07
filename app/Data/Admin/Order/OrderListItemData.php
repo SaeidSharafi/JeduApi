@@ -28,10 +28,13 @@ final class OrderListItemData extends Data implements WalletTransactionSourceabl
         public string $customer_phone,
         public int $subtotal,
         public int $discount_amount,
+        public int $total_product_discount,
+        public int $total_discount,
         public int $tax_amount,
         public int $grand_total,
         public int $total_paid,
         public int $balance_due,
+        public int $prepayment_remainder,
         public ?string $admin_notes,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public OrderStatusEnum $status,

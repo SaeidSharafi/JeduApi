@@ -294,10 +294,12 @@ it('reports every tag as uncovered when no writer clears it', function (): void 
  * Tags whose keys are TTL-only on purpose: no write path changes them, and a
  * caller recomputes one entry with `fresh=1` instead of bumping a generation.
  * Adding a tag here is a decision, not a default.
+ *
+ * Empty: `Dashboard` gained a writer when a completed refund started forgetting
+ * `CacheKey::AdminDashboardWallet` (a wallet refund changes the liability
+ * snapshot). The other dashboard keys keep their short TTL / `fresh=1` recompute.
  */
-const CACHE_TAGS_WITHOUT_WRITERS = [
-    CacheTag::Dashboard->value,
-];
+const CACHE_TAGS_WITHOUT_WRITERS = [];
 
 it('has at least one writer clearing every cache tag that has writers', function (): void {
     expect(cacheGatewayUncoveredTags(cacheGatewayClearedTags()))->toBe(CACHE_TAGS_WITHOUT_WRITERS);

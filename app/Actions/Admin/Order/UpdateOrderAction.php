@@ -6,6 +6,7 @@ namespace App\Actions\Admin\Order;
 
 use App\Actions\Admin\Discounts\ReleasePromotionUsageSlotsAction;
 use App\Actions\Admin\Discounts\SettleCompletedOrderAction;
+use App\Actions\Order\AbandonOrderLinesAction;
 use App\Actions\Order\CancelOrderAction;
 use App\Actions\Payment\FailPendingOrderPaymentsAction;
 use App\Data\Admin\Order\OrderUpdateData;
@@ -24,6 +25,7 @@ final readonly class UpdateOrderAction
 {
     public function __construct(
         private ProductReservationService $productReservationService,
+        private AbandonOrderLinesAction $abandonOrderLines,
         private ReleasePromotionUsageSlotsAction $releasePromotionUsageSlots,
         private SettleCompletedOrderAction $settleCompletedOrder,
         private CancelOrderAction $cancelOrder,
@@ -63,6 +65,10 @@ final readonly class UpdateOrderAction
                 // Failed orders release the coupon/promotion slot. Refunded
                 // orders keep it — a refund does not restore usage.
                 if ($order->status === OrderStatusEnum::FAILED) {
+                    // A failed order never collects its bill, so its pending
+                    // lines are abandoned exactly as cancellation does: the
+                    // order and its lines must not disagree.
+                    $this->abandonOrderLines->handle($order);
                     $this->releasePromotionUsageSlots->handle($order);
                 }
 

@@ -41,7 +41,6 @@ function simulatorPayment(): Payment
         'customer_last_name'     => $user->last_name,
         'customer_snapshot_json' => $user->toArray(),
         'grand_total'            => 500_000,
-        'full_value_grand_total' => 500_000,
     ]);
 
     /** @var Payment $payment */

@@ -31,6 +31,7 @@ final class RefundController extends Controller
      * Display a listing of the refunds.
      *
      * @queryParam filter[status] string Filter by Refund status. Example: completed
+     * @queryParam filter[order_id] integer Filter by the owning order id. Example: 12
      * @queryParam filter[customer_first_name] string Filter by customer's first name. Example: John
      * @queryParam filter[customer_last_name] string Filter by customer's last name. Example: Doe
      * @queryParam filter[customer_email] string Filter by customer's email. Example: John@example.com
@@ -56,6 +57,7 @@ final class RefundController extends Controller
                 AllowedFilter::partial('customer_phone', 'order.customer_phone'),
                 AllowedFilter::partial('increment_id', 'order.increment_id'),
                 AllowedFilter::exact('status', 'status'),
+                AllowedFilter::exact('order_id', 'order_id'),
                 AllowedFilter::exact('customer_id', 'customer_id'),
             ])
             ->allowedSorts(['created_at', 'status'])

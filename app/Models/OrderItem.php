@@ -109,7 +109,11 @@ final class OrderItem extends Model
     protected function originalPrice(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => $this->pricing_metadata['original_price'] ?? $this->price,
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                return $metadata['original_price'] ?? $this->price;
+            },
         );
     }
 
@@ -121,7 +125,18 @@ final class OrderItem extends Model
     protected function basePriceAmount(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => (int) data_get($this->pricing_metadata, 'base_price_amount', 0),
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                // Rows that predate the snapshot never carried a base value.
+                // Their catalogue line value is still `price × qty_ordered`,
+                // which is the basis every deduction policy expects.
+                if (! array_key_exists('base_price_amount', $metadata)) {
+                    return max(0, (int) $this->price * (int) $this->qty_ordered);
+                }
+
+                return max(0, (int) $metadata['base_price_amount']);
+            },
         );
     }
 
@@ -133,7 +148,19 @@ final class OrderItem extends Model
     protected function paidAmount(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => max(0, (int) data_get($this->pricing_metadata, 'paid_amount', 0)),
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                // A row without the snapshot paid the line's captured total —
+                // the amount it was billed for. An explicit 0 means nothing was
+                // paid for the line and must stay 0, so absence is the only
+                // signal that falls back.
+                if (! array_key_exists('paid_amount', $metadata)) {
+                    return max(0, (int) $this->total);
+                }
+
+                return max(0, (int) $metadata['paid_amount']);
+            },
         );
     }
 
@@ -145,7 +172,11 @@ final class OrderItem extends Model
     protected function applicableDiscountAmount(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => max(0, (int) data_get($this->pricing_metadata, 'total_discount_amount', 0)),
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                return max(0, (int) ($metadata['total_discount_amount'] ?? 0));
+            },
         );
     }
 
@@ -157,7 +188,11 @@ final class OrderItem extends Model
     protected function productDiscountAmount(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => ($this->pricing_metadata['discount_amount'] ?? 0) * $this->qty_ordered,
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                return ($metadata['discount_amount'] ?? 0) * $this->qty_ordered;
+            },
         );
     }
 
@@ -169,7 +204,11 @@ final class OrderItem extends Model
     protected function currentPrice(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => $this->price - ($this->pricing_metadata['discount_amount'] ?? 0),
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                return $this->price - ($metadata['discount_amount'] ?? 0);
+            },
         );
     }
 
@@ -193,7 +232,21 @@ final class OrderItem extends Model
     protected function totalDiscountAmount(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => (int) data_get($this->pricing_metadata, 'total_discount_amount', 0),
+            get: function (): int {
+                $metadata = $this->pricingMetadataArray();
+
+                return (int) ($metadata['total_discount_amount'] ?? 0);
+            },
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function pricingMetadataArray(): array
+    {
+        $metadata = $this->pricing_metadata;
+
+        return is_array($metadata) ? $metadata : [];
     }
 }

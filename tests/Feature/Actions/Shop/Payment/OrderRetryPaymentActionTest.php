@@ -17,10 +17,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 0,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 500000,
         ]);
 
         $this->customer($user);
@@ -34,10 +33,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 100000,
-            'full_value_grand_total' => 100000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 100000,
         ]);
 
         $this->customer($user);
@@ -53,10 +51,9 @@ describe('Retry Order Payment', function (): void {
         $user->wallet->update(['balance' => 500000]);
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 100000,
-            'full_value_grand_total' => 100000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 100000,
         ]);
 
         $this->customer($user);

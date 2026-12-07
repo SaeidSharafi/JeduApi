@@ -15,10 +15,9 @@ mutates(App\Actions\Shop\Payment\BuildPaymentResponseAction::class);
 it('uses the same outcome fields for gateway initiation on retry and topup', function (string $flow, string $gatewayOutcome, string $status, int $httpStatus): void {
     $this->customer();
     $order = $flow === 'retry' ? Order::factory()->create([
-        'customer_id'            => $this->user->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 500000,
-        'full_value_grand_total' => 500000,
+        'customer_id' => $this->user->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 500000,
     ]) : null;
     $soap = Mockery::mock(SoapClient::class);
     if ($gatewayOutcome === 'timeout') {
@@ -95,10 +94,9 @@ it('returns successful outcome after wallet payment without a gateway redirect',
     $this->customer();
     $this->user->wallet->update(['balance' => 500000, 'gift_balance' => 0]);
     $order = Order::factory()->create([
-        'customer_id'            => $this->user->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 500000,
-        'full_value_grand_total' => 500000,
+        'customer_id' => $this->user->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 500000,
     ]);
 
     $response = $this->postJson(route('api.v1.shop.student.orders.retry-payment', $order->increment_id), [

@@ -60,14 +60,17 @@
                     "grand_total": 0,
                     "total_paid": 0,
                     "balance_due": 0,
+                    "total_product_discount": 0,
+                    "total_discount": 0,
+                    "prepayment_remainder": 0,
                     "admin_notes": "velit",
                     "status": {
                         "value": "cancelled",
                         "label": "Cancelled"
                     },
                     "payment_status": {
-                        "value": "paid",
-                        "label": "Paid"
+                        "value": "cancelled",
+                        "label": "Cancelled"
                     },
                     "created_at": "1405-06-16 12:55:53",
                     "updated_at": "1405-06-16 12:55:53",

@@ -20,12 +20,11 @@
         "discount_amount": 0,
         "tax_amount": 0,
         "grand_total": 1000000,
-        "full_value_grand_total": 4000000,
         "total_product_discount": 0,
         "total_cart_discount": 0,
         "total_discount": 0,
         "total_paid": 1000000,
-        "balance_due": 3000000,
+        "balance_due": 0,
         "currency_code": "IRR",
         "payment_status": {
           "value": "paid",
@@ -81,7 +80,9 @@
             "attempt_count": 1,
             "transactions": null
           }
-        ]
+        ],
+        "total_refunded": 0,
+        "prepayment_remainder": 3000000
       },
       {
         "id": 8,
@@ -100,7 +101,6 @@
         "discount_amount": 0,
         "tax_amount": 0,
         "grand_total": 1450000,
-        "full_value_grand_total": 1450000,
         "total_product_discount": 0,
         "total_cart_discount": 0,
         "total_discount": 0,
@@ -189,7 +189,9 @@
             "attempt_count": 1,
             "transactions": null
           }
-        ]
+        ],
+        "total_refunded": 0,
+        "prepayment_remainder": 0
       },
       {
         "id": 6,
@@ -208,7 +210,6 @@
         "discount_amount": 0,
         "tax_amount": 0,
         "grand_total": 2950000,
-        "full_value_grand_total": 2950000,
         "total_product_discount": 0,
         "total_cart_discount": 0,
         "total_discount": 0,
@@ -297,7 +298,9 @@
             "attempt_count": 1,
             "transactions": null
           }
-        ]
+        ],
+        "total_refunded": 0,
+        "prepayment_remainder": 0
       },
       {
         "id": 4,
@@ -316,7 +319,6 @@
         "discount_amount": 0,
         "tax_amount": 0,
         "grand_total": 3300000,
-        "full_value_grand_total": 3300000,
         "total_product_discount": 0,
         "total_cart_discount": 0,
         "total_discount": 0,
@@ -405,7 +407,9 @@
             "attempt_count": 1,
             "transactions": null
           }
-        ]
+        ],
+        "total_refunded": 0,
+        "prepayment_remainder": 0
       },
       {
         "id": 1,
@@ -424,7 +428,6 @@
         "discount_amount": 0,
         "tax_amount": 0,
         "grand_total": 1950000,
-        "full_value_grand_total": 1950000,
         "total_product_discount": 0,
         "total_cart_discount": 0,
         "total_discount": 0,
@@ -513,7 +516,9 @@
             "attempt_count": 1,
             "transactions": null
           }
-        ]
+        ],
+        "total_refunded": 0,
+        "prepayment_remainder": 0
       }
     ],
     "first_page_url": "http://jedu.test/api/v1/shop/student/orders?page=1",

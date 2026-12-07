@@ -22,10 +22,9 @@ beforeEach(function (): void {
 
 it('returns structured error when wallet balance is insufficient', function (): void {
     $order = Order::factory()->create([
-        'customer_id'            => $this->user->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->user->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $response = postJson(
@@ -68,10 +67,9 @@ it('processes payment successfully when wallet has sufficient balance', function
     $this->wallet->update(['balance' => 1500000]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->user->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->user->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $response = postJson(
@@ -98,10 +96,9 @@ it('provides exact shortfall amount in error response', function (): void {
     $this->wallet->update(['balance' => 750000]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->user->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->user->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $response = postJson(
@@ -133,10 +130,9 @@ it('returns error when wallet balance is zero', function (): void {
     $this->wallet->update(['balance' => 0]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->user->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->user->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $response = postJson(

@@ -37,12 +37,17 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
         public int $discount_amount,
         public int $tax_amount,
         public int $grand_total,
-        public int $full_value_grand_total,
         public int $total_product_discount,
         public int $total_cart_discount,
         public int $total_discount,
         public int $total_paid,
+        public int $total_refunded,
         public int $balance_due,
+        /**
+         * The course value a prepayment order leaves outside the e-shop. It is
+         * information, not debt: `balance_due` is zero once the deposit lands.
+         */
+        public int $prepayment_remainder,
         public ?string $currency_code,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public ?OrderPaymentStatusEnum $payment_status,
@@ -65,6 +70,7 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
     public static function fromModel(Order $order): self
     {
         $order->loadMissing([
+            'items',
             'standaloneItems.productDeliveryOption',
             'bundlePurchases.components.enrollment',
             'payments',
@@ -84,12 +90,13 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
             discount_amount: $order->discount_amount,
             tax_amount: $order->tax_amount,
             grand_total: $order->grand_total,
-            full_value_grand_total: $order->full_value_grand_total,
             total_product_discount: $order->total_product_discount,
             total_cart_discount: $order->total_cart_discount,
             total_discount: $order->total_discount,
             total_paid: $order->total_paid,
+            total_refunded: (int) $order->total_refunded,
             balance_due: $order->balance_due,
+            prepayment_remainder: $order->prepayment_remainder,
             currency_code: $order->currency_code,
             payment_status: OrderPaymentStatusEnum::from($order->payment_status),
             applied_coupon_code: $order->applied_coupon_code,

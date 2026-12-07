@@ -5,9 +5,11 @@ declare(strict_types=1);
 use App\Actions\Admin\Refund\UpdateRefundAction;
 use App\Data\Admin\Refund\RefundTransactionData;
 use App\Data\Admin\Refund\RefundUpdateData;
+use App\Enums\Order\OrderItemPaymentTypeEnum;
 use App\Enums\Order\RefundStatusEnum;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Refund;
 use App\Models\User;
 
 describe('UpdateRefundAction', function (): void {
@@ -20,7 +22,7 @@ describe('UpdateRefundAction', function (): void {
             ])
             ->create();
         $orderItem = $order->items()->first();
-        $refund    = App\Models\Refund::factory()->create([
+        $refund    = Refund::factory()->create([
             'order_item_id'    => $orderItem->id,
             'status'           => RefundStatusEnum::PENDING,
             'amount'           => 0,
@@ -37,7 +39,7 @@ describe('UpdateRefundAction', function (): void {
             ),
             admin_notes: 'Test note',
         );
-        $action  = new UpdateRefundAction();
+        $action  = resolve(UpdateRefundAction::class);
         $updated = $action->handle($refund, $data);
         expect($updated->amount)->toBe(1500)
             ->and($updated->deduction_amount)->toBe(500)
@@ -57,7 +59,7 @@ describe('UpdateRefundAction', function (): void {
             ->fresh();
         $orderItem = $order->items()->first();
 
-        $refund = App\Models\Refund::factory()->create([
+        $refund = Refund::factory()->create([
             'order_item_id'    => $orderItem->id,
             'status'           => RefundStatusEnum::PENDING,
             'amount'           => 0,
@@ -75,7 +77,7 @@ describe('UpdateRefundAction', function (): void {
             ),
             admin_notes: 'Percent note',
         );
-        $action  = new UpdateRefundAction();
+        $action  = resolve(UpdateRefundAction::class);
         $updated = $action->handle($refund, $data);
         expect($updated->amount)->toBe(1500)
             ->and($updated->deduction_amount)->toBe(500)
@@ -85,7 +87,7 @@ describe('UpdateRefundAction', function (): void {
 
     it('throws if refund is not pending', function (): void {
         $orderItem = OrderItem::factory()->create();
-        $refund    = App\Models\Refund::factory()->create([
+        $refund    = Refund::factory()->create([
             'order_item_id' => $orderItem->id,
             'status'        => RefundStatusEnum::COMPLETED,
         ]);
@@ -100,18 +102,17 @@ describe('UpdateRefundAction', function (): void {
             ),
             admin_notes: 'Should fail',
         );
-        $action = new UpdateRefundAction();
-        expect(fn (): App\Models\Refund => $action->handle($refund, $data))
+        $action = resolve(UpdateRefundAction::class);
+        expect(fn (): Refund => $action->handle($refund, $data))
             ->toThrow(Illuminate\Validation\ValidationException::class);
     });
 
     it('refund amount never goes below zero', function (): void {
         $order = Order::factory()->create([
-            'full_value_grand_total' => 10000,
-            'grand_total'            => 10000,
-            'subtotal'               => 10000,
-            'discount_amount'        => 0,
-            'tax_amount'             => 0,
+            'grand_total'     => 10000,
+            'subtotal'        => 10000,
+            'discount_amount' => 0,
+            'tax_amount'      => 0,
         ]);
         $orderItem = OrderItem::factory()->create([
             'order_id'        => $order->id,
@@ -121,7 +122,7 @@ describe('UpdateRefundAction', function (): void {
             'qty_ordered'     => 1,
             'total'           => 1000,
         ]);
-        $refund = App\Models\Refund::factory()->create([
+        $refund = Refund::factory()->create([
             'order_item_id'    => $orderItem->id,
             'status'           => RefundStatusEnum::PENDING,
             'amount'           => 0,
@@ -138,18 +139,18 @@ describe('UpdateRefundAction', function (): void {
             ),
             admin_notes: 'Zero test',
         );
-        $action  = new UpdateRefundAction();
+        $action  = resolve(UpdateRefundAction::class);
         $updated = $action->handle($refund, $data);
-        expect($updated->amount)->toBe(0);
+        expect($updated->amount)->toBe(0)
+            ->and($updated->deduction_amount)->toBe(1000);
     });
 
     it('uses fallback deduction amount as zero if both are null', function (): void {
         $order = Order::factory()->create([
-            'full_value_grand_total' => 10000,
-            'grand_total'            => 10000,
-            'subtotal'               => 10000,
-            'discount_amount'        => 0,
-            'tax_amount'             => 0,
+            'grand_total'     => 10000,
+            'subtotal'        => 10000,
+            'discount_amount' => 0,
+            'tax_amount'      => 0,
         ]);
         $orderItem = OrderItem::factory()->create([
             'order_id'        => $order->id,
@@ -159,7 +160,7 @@ describe('UpdateRefundAction', function (): void {
             'qty_ordered'     => 1,
             'total'           => 1000,
         ]);
-        $refund = App\Models\Refund::factory()->create([
+        $refund = Refund::factory()->create([
             'order_item_id'    => $orderItem->id,
             'status'           => RefundStatusEnum::PENDING,
             'amount'           => 0,
@@ -176,9 +177,87 @@ describe('UpdateRefundAction', function (): void {
             ),
             admin_notes: 'Fallback test',
         );
-        $action  = new UpdateRefundAction();
+        $action  = resolve(UpdateRefundAction::class);
         $updated = $action->handle($refund, $data);
         expect($updated->deduction_amount)->toBe(0)
             ->and($updated->amount)->toBe(1000);
+    });
+
+    it('bases the deduction on the catalogue price and caps the refund at the deposit paid', function (): void {
+        $order = Order::factory()->create([
+            'subtotal'    => 100000,
+            'grand_total' => 10000,
+        ]);
+        $orderItem = OrderItem::factory()->create([
+            'order_id'         => $order->id,
+            'payment_type'     => OrderItemPaymentTypeEnum::PRE_PAYMENT,
+            'price'            => 100000,
+            'qty_ordered'      => 1,
+            'discount_amount'  => 0,
+            'tax_amount'       => 0,
+            'total'            => 10000,
+            'pricing_metadata' => [
+                'base_price_amount' => 100000,
+                'paid_amount'       => 10000,
+            ],
+        ]);
+        $refund = Refund::factory()->create([
+            'order_item_id'    => $orderItem->id,
+            'status'           => RefundStatusEnum::PENDING,
+            'amount'           => 0,
+            'deduction_amount' => 0,
+        ]);
+
+        $updated = resolve(UpdateRefundAction::class)->handle($refund, new RefundUpdateData(
+            deduction_amount: null,
+            deduction_percent: 5,
+            transaction_details: new RefundTransactionData(
+                receiver_name: 'Deposit Doe',
+                card_number: '2222222222222222',
+                iban_number: 'IR222222222222222222222222',
+                tracking_code: 'DEPOSIT',
+            ),
+        ));
+
+        // 5 % of the 100,000 catalogue price is 5,000, and the refund can
+        // never pay out more than the 10,000 deposit the customer actually paid.
+        expect($updated->deduction_amount)->toBe(5000)
+            ->and($updated->amount)->toBe(5000);
+    });
+
+    it('falls back to the catalogue price and line total for a row without a pricing snapshot', function (): void {
+        $order = Order::factory()->create([
+            'subtotal'    => 50000,
+            'grand_total' => 20000,
+        ]);
+        $orderItem = OrderItem::factory()->create([
+            'order_id'         => $order->id,
+            'price'            => 50000,
+            'qty_ordered'      => 1,
+            'discount_amount'  => 0,
+            'tax_amount'       => 0,
+            'total'            => 20000,
+            'pricing_metadata' => [],
+        ]);
+        $refund = Refund::factory()->create([
+            'order_item_id'    => $orderItem->id,
+            'status'           => RefundStatusEnum::PENDING,
+            'amount'           => 0,
+            'deduction_amount' => 0,
+        ]);
+
+        $updated = resolve(UpdateRefundAction::class)->handle($refund, new RefundUpdateData(
+            deduction_amount: 5000,
+            deduction_percent: null,
+            transaction_details: new RefundTransactionData(
+                receiver_name: 'Legacy Doe',
+                card_number: '3333333333333333',
+                iban_number: 'IR333333333333333333333333',
+                tracking_code: 'LEGACY',
+            ),
+        ));
+
+        expect($updated->deduction_amount)->toBe(5000)
+            ->and($updated->amount)->toBe(15000);
     });
 });

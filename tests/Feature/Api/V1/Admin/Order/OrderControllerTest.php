@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\Order\OrderItemPaymentTypeEnum;
+use App\Enums\Order\OrderItemStatusEnum;
+use App\Enums\Order\OrderPaymentStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
+use App\Enums\Order\RefundStatusEnum;
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\PermissionEnum;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
+use App\Models\Refund;
 use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Tests\Support\Traits\AuthTestTrait;
@@ -62,7 +68,7 @@ describe('OrderController', function (): void {
         ]);
         // Filter by status
         $this->getJson(route('api.v1.admin.orders.index',
-            ['filter[payment_status]' => PaymentStatusEnum::FAILED->value]))
+            ['filter[payment_attempt_status]' => PaymentStatusEnum::FAILED->value]))
             ->assertOk()->assertJsonCount(1, 'data.data')
             ->assertJsonPath('data.data.0.payments.0.status.value', PaymentStatusEnum::FAILED->value);
 
@@ -81,6 +87,108 @@ describe('OrderController', function (): void {
         // Filter by product_sku (partial)
         $this->getJson(route('api.v1.admin.orders.index', ['filter[product_sku]' => 'SKU']))
             ->assertOk()->assertJsonCount(1, 'data.data')->assertJsonPath('data.data.0.items.0.sku', 'SKU123');
+    });
+
+    it('filters orders by the computed payment status', function (OrderPaymentStatusEnum $status, array $expectedIncrementIds): void {
+        $this->authorized_user([PermissionEnum::ORDER_VIEW_ANY->value]);
+
+        $recordCompletedPayment = function (Order $order, int $amount): void {
+            $order->payments()->create([
+                'amount'      => $amount,
+                'method'      => PaymentMethodEnum::MELLAT_GATEWAY->value,
+                'status'      => PaymentStatusEnum::COMPLETED->value,
+                'admin_notes' => null,
+                'created_by'  => null,
+                'customer_id' => $order->customer_id,
+            ]);
+        };
+
+        // Closed without money: cancelled.
+        Order::factory()->create([
+            'status'       => OrderStatusEnum::CANCELLED->value,
+            'grand_total'  => 1000,
+            'increment_id' => '2001',
+        ]);
+
+        // Open without money: pending.
+        Order::factory()->create([
+            'status'       => OrderStatusEnum::PENDING->value,
+            'grand_total'  => 1000,
+            'increment_id' => '2002',
+        ]);
+
+        $partiallyPaid = Order::factory()->create([
+            'status'       => OrderStatusEnum::PROCESSING->value,
+            'grand_total'  => 1000,
+            'increment_id' => '2003',
+        ]);
+        $recordCompletedPayment($partiallyPaid, 400);
+
+        $paid = Order::factory()->create([
+            'status'       => OrderStatusEnum::PROCESSING->value,
+            'grand_total'  => 1000,
+            'increment_id' => '2004',
+        ]);
+        $recordCompletedPayment($paid, 1000);
+
+        $partiallyRefunded = Order::factory()->create([
+            'status'         => OrderStatusEnum::PROCESSING->value,
+            'grand_total'    => 1000,
+            'total_refunded' => 400,
+            'increment_id'   => '2005',
+        ]);
+        $recordCompletedPayment($partiallyRefunded, 1000);
+
+        $refunded = Order::factory()->create([
+            'status'         => OrderStatusEnum::REFUNDED->value,
+            'grand_total'    => 1000,
+            'total_refunded' => 1000,
+            'increment_id'   => '2006',
+        ]);
+        $recordCompletedPayment($refunded, 1000);
+
+        // Every line refunded with a retained deduction: returned money is
+        // below the received money, but the refund is complete.
+        $refundedWithDeduction = Order::factory()->create([
+            'status'         => OrderStatusEnum::REFUNDED->value,
+            'grand_total'    => 1000,
+            'total_refunded' => 600,
+            'increment_id'   => '2008',
+        ]);
+        $recordCompletedPayment($refundedWithDeduction, 1000);
+
+        // Completed without money is a settled comp order, so it is paid too.
+        Order::factory()->create([
+            'status'       => OrderStatusEnum::COMPLETED->value,
+            'grand_total'  => 1000,
+            'increment_id' => '2007',
+        ]);
+
+        $response = $this->getJson(route('api.v1.admin.orders.index', [
+            'filter[payment_status]' => $status->value,
+        ]));
+
+        $response->assertOk()
+            ->assertJsonPath('data.data.0.payment_status.value', $status->value);
+
+        expect(collect($response->json('data.data'))->pluck('increment_id')->sort()->values()->all())
+            ->toBe($expectedIncrementIds);
+    })->with([
+        'cancelled'          => [OrderPaymentStatusEnum::CANCELLED, ['2001']],
+        'pending'            => [OrderPaymentStatusEnum::PENDING, ['2002']],
+        'partially paid'     => [OrderPaymentStatusEnum::PARTIALLY_PAID, ['2003']],
+        'paid'               => [OrderPaymentStatusEnum::PAID, ['2004', '2007']],
+        'partially refunded' => [OrderPaymentStatusEnum::PARTIALLY_REFUNDED, ['2005']],
+        'refunded'           => [OrderPaymentStatusEnum::REFUNDED, ['2006', '2008']],
+    ]);
+
+    it('returns no orders for an unknown computed payment status', function (): void {
+        $this->authorized_user([PermissionEnum::ORDER_VIEW_ANY->value]);
+        Order::factory()->create(['status' => OrderStatusEnum::PENDING->value, 'grand_total' => 1000]);
+
+        $this->getJson(route('api.v1.admin.orders.index', ['filter[payment_status]' => 'not_a_status']))
+            ->assertOk()
+            ->assertJsonCount(0, 'data.data');
     });
 
     // 2. CRUD and permissions
@@ -177,7 +285,8 @@ describe('OrderController', function (): void {
 
             $response->assertStatus(201)
                 ->assertJsonPath('data.grand_total', 20000)
-                ->assertJsonPath('data.balance_due', 100000);
+                ->assertJsonPath('data.balance_due', 20000)
+                ->assertJsonPath('data.prepayment_remainder', 80000);
         });
 
         it('returns OrderData computed fields correctly for pre-payment order', function (): void {
@@ -212,10 +321,12 @@ describe('OrderController', function (): void {
 
             $response->assertStatus(201)
                 ->assertJsonPath('data.grand_total', 20000)
-                ->assertJsonPath('data.full_value_grand_total', 100000) // Original price
+                ->assertJsonPath('data.subtotal', 100000) // Receipt goods value
                 ->assertJsonPath('data.total_product_discount', 0) // NO product discount for pre-payment
                 ->assertJsonPath('data.total_cart_discount', 0)
-                ->assertJsonPath('data.total_discount', 0);
+                ->assertJsonPath('data.total_discount', 0)
+                ->assertJsonPath('data.balance_due', 20000)
+                ->assertJsonPath('data.prepayment_remainder', 80000);
         });
 
         it('returns OrderItemData computed fields correctly for featured price and coupon', function (): void {
@@ -303,12 +414,11 @@ describe('OrderController', function (): void {
             ]);
             $user  = User::factory()->create();
             $order = Order::factory()->create([
-                'customer_id'            => $user->id,
-                'status'                 => OrderStatusEnum::PENDING->value,
-                'applied_coupon_code'    => 'OLD_COUPON',
-                'admin_notes'            => 'Old notes',
-                'grand_total'            => 1000,
-                'full_value_grand_total' => 1000,
+                'customer_id'         => $user->id,
+                'status'              => OrderStatusEnum::PENDING->value,
+                'applied_coupon_code' => 'OLD_COUPON',
+                'admin_notes'         => 'Old notes',
+                'grand_total'         => 1000,
             ]);
             $prdouct_delivery_option = ProductDeliveryOption::factory()->create([
                 'price' => 1000,
@@ -354,7 +464,7 @@ describe('OrderController', function (): void {
                     'metadata',
                 ])
                 ->assertJsonPath('data.status.value', OrderStatusEnum::CANCELLED->value)
-                ->assertJsonPath('data.payment_status.value', PaymentStatusEnum::PENDING->value)
+                ->assertJsonPath('data.payment_status.value', OrderPaymentStatusEnum::CANCELLED->value)
                 ->assertJsonPath('data.id', $order->id);
             Event::assertDispatched(App\Events\OrderStatusUpdatedEvent::class);
             $this->assertDatabaseHas('orders', [
@@ -400,7 +510,7 @@ describe('OrderController', function (): void {
             $user    = User::factory()->create();
             $order   = Order::factory()->create(['customer_id' => $user->id, 'status' => OrderStatusEnum::PENDING]);
             $product = ProductDeliveryOption::factory()->create();
-            $item    = App\Models\OrderItem::factory()->create(
+            $item    = OrderItem::factory()->create(
                 [
                     'order_id'                   => $order->id,
                     'product_delivery_option_id' => $product->id,
@@ -413,7 +523,7 @@ describe('OrderController', function (): void {
                     'discount_amount'            => 0,
                     'tax_amount'                 => 0,
                     'total'                      => 1000,
-                    'status'                     => App\Enums\Order\OrderItemStatusEnum::PENDING,
+                    'status'                     => OrderItemStatusEnum::PENDING,
                 ]
             );
             $item->enrollment()->create([
@@ -442,7 +552,7 @@ describe('OrderController', function (): void {
             $order = Order::factory()->create(['customer_id' => $user->id, 'status' => OrderStatusEnum::PENDING])
                 ->fresh();
             $product = ProductDeliveryOption::factory()->create()->fresh();
-            $item    = App\Models\OrderItem::factory()->create(
+            $item    = OrderItem::factory()->create(
                 [
                     'order_id'                   => $order->id,
                     'product_delivery_option_id' => $product->id,
@@ -455,7 +565,7 @@ describe('OrderController', function (): void {
                     'discount_amount'            => 0,
                     'tax_amount'                 => 0,
                     'total'                      => 1000,
-                    'status'                     => App\Enums\Order\OrderItemStatusEnum::COMPLETED,
+                    'status'                     => OrderItemStatusEnum::COMPLETED,
                 ]
             );
             $order->payments()->create([
@@ -499,7 +609,7 @@ describe('OrderController', function (): void {
             $order = Order::factory()->create(['customer_id' => $user->id, 'status' => OrderStatusEnum::COMPLETED])
                 ->fresh();
             $product = ProductDeliveryOption::factory()->create()->fresh();
-            $item    = App\Models\OrderItem::factory()->create(
+            $item    = OrderItem::factory()->create(
                 [
                     'order_id'                   => $order->id,
                     'product_delivery_option_id' => $product->id,
@@ -512,7 +622,7 @@ describe('OrderController', function (): void {
                     'discount_amount'            => 0,
                     'tax_amount'                 => 0,
                     'total'                      => 1000,
-                    'status'                     => App\Enums\Order\OrderItemStatusEnum::COMPLETED,
+                    'status'                     => OrderItemStatusEnum::COMPLETED,
                 ]
             );
             $response = $this->deleteJson(route('api.v1.admin.orders.destroy', ['order' => $order->id]));
@@ -581,4 +691,61 @@ describe('OrderController', function (): void {
                 'items.0.payment_type',
             ]);
     });
+});
+
+it('reports a fully refunded order with a retained deduction as refunded and zero unrefunded', function (): void {
+    $this->authorized_user([PermissionEnum::ORDER_VIEW->value]);
+
+    $user  = User::factory()->create();
+    $order = Order::factory()->create([
+        'customer_id'    => $user->id,
+        'status'         => OrderStatusEnum::REFUNDED->value,
+        'subtotal'       => 3_872_000,
+        'grand_total'    => 3_872_000,
+        'total_refunded' => 2_710_000,
+    ]);
+
+    $item = OrderItem::factory()->create([
+        'order_id'         => $order->id,
+        'status'           => OrderItemStatusEnum::REFUNDED->value,
+        'qty_ordered'      => 1,
+        'price'            => 3_872_000,
+        'total'            => 3_872_000,
+        'pricing_metadata' => [
+            'base_price_amount' => 3_872_000,
+            'paid_amount'       => 3_872_000,
+        ],
+    ]);
+
+    Refund::factory()->create([
+        'order_id'         => $order->id,
+        'order_item_id'    => $item->id,
+        'customer_id'      => $user->id,
+        'amount'           => 2_710_000,
+        'deduction_amount' => 1_162_000,
+        'status'           => RefundStatusEnum::COMPLETED->value,
+    ]);
+
+    Payment::factory()->create([
+        'order_id'    => $order->id,
+        'customer_id' => $user->id,
+        'amount'      => 3_872_000,
+        'method'      => PaymentMethodEnum::BANK_TRANSFER->value,
+        'status'      => PaymentStatusEnum::COMPLETED->value,
+    ]);
+
+    $response = $this->getJson(route('api.v1.admin.orders.show', ['order' => $order->id]));
+
+    $response->assertOk()
+        ->assertJsonPath('data.payment_status.value', OrderPaymentStatusEnum::REFUNDED->value)
+        ->assertJsonPath('data.total_refunded', 2_710_000)
+        ->assertJsonPath('data.total_deduction', 1_162_000)
+        ->assertJsonPath('data.unrefunded_amount', 0)
+        ->assertJsonPath('data.refunds.0.deduction_amount', 1_162_000);
+
+    // The comparison stays available as data: returned + retained + outstanding
+    // accounts for every rial the customer paid.
+    $data = $response->json('data');
+    expect($data['total_refunded'] + $data['total_deduction'] + $data['unrefunded_amount'])
+        ->toBe($data['total_paid']);
 });

@@ -108,10 +108,9 @@ function bundleRefundScenario(
     $customer = User::factory()->create();
     $grand    = array_sum(array_column($components, 'paid'));
     $order    = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::COMPLETED,
-        'grand_total'            => $grand,
-        'full_value_grand_total' => $grand,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::COMPLETED,
+        'grand_total' => $grand,
     ]);
     $order->payments()->create([
         'customer_id' => $customer->id,

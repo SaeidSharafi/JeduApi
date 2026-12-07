@@ -285,7 +285,6 @@ describe('Coupon usage counters move to order completion', function (): void {
             'customer_id'                 => $customer->id,
             'status'                      => OrderStatusEnum::PENDING,
             'grand_total'                 => 90000,
-            'full_value_grand_total'      => 100000,
             'applied_coupon_code'         => 'APPROVE10',
             'applied_cart_discounts_json' => [
                 [

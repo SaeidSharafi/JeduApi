@@ -21,7 +21,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 4450000,
-    "full_value_grand_total": 4450000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -29,7 +28,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-09-26 15:30:00",
-    "updated_at": "2026-09-26 15:40:00"
+    "updated_at": "2026-09-26 15:40:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 2,
@@ -53,7 +53,6 @@
     "discount_amount": 250000,
     "tax_amount": 0,
     "grand_total": 2250000,
-    "full_value_grand_total": 2500000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": "WELCOME10",
@@ -68,7 +67,8 @@
     ],
     "created_by": 1,
     "created_at": "2026-09-25 10:00:00",
-    "updated_at": "2026-09-25 10:05:00"
+    "updated_at": "2026-09-25 10:05:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 3,
@@ -92,7 +92,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 1500000,
-    "full_value_grand_total": 1500000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -100,7 +99,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-09-29 12:15:00",
-    "updated_at": "2026-09-29 12:15:00"
+    "updated_at": "2026-09-29 12:15:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 4,
@@ -124,7 +124,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 3300000,
-    "full_value_grand_total": 3300000,
     "total_refunded": 900000,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -132,7 +131,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-01 09:45:00",
-    "updated_at": "2026-10-01 10:00:00"
+    "updated_at": "2026-10-01 10:00:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 5,
@@ -156,7 +156,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 3200000,
-    "full_value_grand_total": 3200000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -164,7 +163,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-04 14:00:00",
-    "updated_at": "2026-10-04 14:30:00"
+    "updated_at": "2026-10-04 14:30:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 6,
@@ -188,7 +188,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 2950000,
-    "full_value_grand_total": 2950000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -196,7 +195,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-05 11:00:00",
-    "updated_at": "2026-10-05 11:10:00"
+    "updated_at": "2026-10-05 11:10:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 7,
@@ -220,7 +220,6 @@
     "discount_amount": 127500,
     "tax_amount": 0,
     "grand_total": 722500,
-    "full_value_grand_total": 850000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": "TERM15",
@@ -235,7 +234,8 @@
     ],
     "created_by": 1,
     "created_at": "2026-10-07 14:20:00",
-    "updated_at": "2026-10-07 14:30:00"
+    "updated_at": "2026-10-07 14:30:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 8,
@@ -259,7 +259,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 1450000,
-    "full_value_grand_total": 1450000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -267,7 +266,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-09 09:00:00",
-    "updated_at": "2026-10-09 09:10:00"
+    "updated_at": "2026-10-09 09:10:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 9,
@@ -291,7 +291,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 4800000,
-    "full_value_grand_total": 4800000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -299,7 +298,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-15 10:30:00",
-    "updated_at": "2026-10-15 10:40:00"
+    "updated_at": "2026-10-15 10:40:00",
+    "prepayment_remainder": 0
   },
   {
     "id": 10,
@@ -323,7 +323,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 1000000,
-    "full_value_grand_total": 4000000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -331,7 +330,8 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-18 16:00:00",
-    "updated_at": "2026-10-18 16:10:00"
+    "updated_at": "2026-10-18 16:10:00",
+    "prepayment_remainder": 3000000
   },
   {
     "id": 11,
@@ -355,7 +355,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 700000,
-    "full_value_grand_total": 700000,
     "total_refunded": 0,
     "currency_code": "IRR",
     "applied_coupon_code": null,
@@ -363,6 +362,7 @@
     "applied_cart_discounts_json": null,
     "created_by": 1,
     "created_at": "2026-10-19 13:00:00",
-    "updated_at": "2026-10-19 13:05:00"
+    "updated_at": "2026-10-19 13:05:00",
+    "prepayment_remainder": 0
   }
 ]

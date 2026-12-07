@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Admin\Order\OrderCalculationController;
 use App\Http\Controllers\Api\Admin\Order\OrderController;
 use App\Http\Controllers\Api\Admin\Order\OrderItemController;
 use App\Http\Controllers\Api\Admin\Order\OrderRefundController;
+use App\Http\Controllers\Api\Admin\Order\OrderRefundPreviewController;
 use App\Http\Controllers\Api\Admin\Order\PaymentController;
 use App\Http\Controllers\Api\Admin\Order\RefundController;
 use App\Http\Controllers\Api\Admin\Order\RefundUpdateStatusController;
@@ -57,6 +58,8 @@ Route::apiResource('refunds', RefundController::class);
 
 Route::post('orders/{order}/refund', [OrderRefundController::class, 'store'])
     ->name('orders.refund');
+Route::get('orders/{order}/refund-preview', OrderRefundPreviewController::class)
+    ->name('orders.refund-preview');
 Route::post('bundle-purchases/{bundlePurchase}/refund', [BundlePurchaseRefundController::class, 'store'])
     ->name('bundle-purchases.refund')
     ->whereNumber('bundlePurchase');

@@ -68,10 +68,9 @@ function mixedOrderScenario(
     }
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::COMPLETED,
-        'grand_total'            => $standalonePaid + $bundlePaid,
-        'full_value_grand_total' => $standaloneBase + $bundleBase,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::COMPLETED,
+        'grand_total' => $standalonePaid + $bundlePaid,
     ]);
     $order->payments()->create([
         'customer_id' => $customer->id,

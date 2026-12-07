@@ -8,6 +8,8 @@ use App\Enums\Payment\NextPaymentTypeEnum;
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Models\Order;
 
+mutates(GetNextPaymentDetailsAction::class);
+
 describe('GetNextPaymentDetailsAction', function (): void {
 
     // Test for an order that is already fully paid
@@ -95,7 +97,9 @@ describe('GetNextPaymentDetailsAction', function (): void {
 
         expect($details->amount_due)->toBe(20000)
             ->and($details->payment_type->value)->toBe(NextPaymentTypeEnum::INITIAL_PAYMENT->value)
-            ->and($details->summary_description)->toContain(__('messages.order.initial_payment_partial'))
+            ->and($details->summary_description)->toContain('covers the deposit only')
+            ->and($details->summary_description)->toContain('settled outside the e-shop')
+            ->and($details->summary_description)->toContain('no longer shows a payable balance')
             ->and($details->line_item_details[0]['items'][0])->toBe('Workshop');
     });
     it('returns correct details for an initial pre-payment wit mixed payments', function (): void {
@@ -158,8 +162,8 @@ describe('GetNextPaymentDetailsAction', function (): void {
             [
                 'product_delivery_option_id' => $prodcutDeliveryOption->id,
                 'qty_ordered'                => 1,
-                'payment_type'               => OrderItemPaymentTypeEnum::PRE_PAYMENT->value,
-                'total'                      => $prodcutDeliveryOption->prepayment_amount,
+                'payment_type'               => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+                'total'                      => $prodcutDeliveryOption->price,
                 'price'                      => $prodcutDeliveryOption->price,
                 'name'                       => 'Full Course',
             ],
@@ -182,5 +186,66 @@ describe('GetNextPaymentDetailsAction', function (): void {
             ->and($details->payment_type->value)->toBe(NextPaymentTypeEnum::FINAL_BALANCE->value)
             ->and($details->summary_description)->toContain(__('messages.order.final_balance_payment_required'))
             ->and($details->line_item_details[0]['items'][0])->toBe('Full Course'); // 100k - 20k
+    });
+
+    // Test that internal Bundle component lines never surface as top-level lines
+    it('does not list internal Bundle component items in the final balance details', function (): void {
+        $product               = App\Models\Product::factory()->create(['status' => App\Enums\Content\PublicationStatusEnum::PUBLISHED]);
+        $prodcutDeliveryOption = App\Models\ProductDeliveryOption::factory()->create([
+            'product_id' => $product->id,
+            'price'      => 100000,
+            'status'     => App\Enums\Content\PublicationStatusEnum::PUBLISHED,
+        ]);
+        $items = [
+            [
+                'product_delivery_option_id' => $prodcutDeliveryOption->id,
+                'qty_ordered'                => 1,
+                'payment_type'               => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+                'total'                      => $prodcutDeliveryOption->price,
+                'price'                      => $prodcutDeliveryOption->price,
+                'name'                       => 'Standalone Course',
+            ],
+        ];
+        $order = Order::factory()
+            ->withCalculatedTotals($items)
+            ->create();
+
+        $bundlePurchase = App\Models\BundlePurchase::query()->create([
+            'order_id'                   => $order->id,
+            'product_delivery_option_id' => App\Models\ProductDeliveryOption::factory()->create(['price' => 50000])->id,
+            'bundle_name'                => 'Career Bundle',
+            'product_name'               => 'Career',
+            'name'                       => 'Complete package',
+            'sku'                        => 'BUNDLE-NEXT-PAYMENT',
+            'base_value'                 => 50000,
+            'selling_price'              => 50000,
+            'composition_version'        => 1,
+            'checkout_status'            => App\Enums\Order\OrderStatusEnum::PENDING->value,
+            'product_data_snapshot_json' => [],
+        ]);
+
+        App\Models\OrderItem::factory()->create([
+            'order_id'                   => $order->id,
+            'bundle_purchase_id'         => $bundlePurchase->id,
+            'product_delivery_option_id' => App\Models\ProductDeliveryOption::factory()->create(['price' => 50000])->id,
+            'qty_ordered'                => 1,
+            'payment_type'               => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+            'total'                      => 50000,
+            'price'                      => 50000,
+            'name'                       => 'Bundle Component',
+        ]);
+
+        $order->payments()->create([
+            'customer_id' => $order->customer_id,
+            'method'      => PaymentMethodEnum::MELLAT_GATEWAY->value,
+            'amount'      => 20000,
+            'status'      => App\Enums\Payment\PaymentStatusEnum::COMPLETED,
+        ]);
+
+        $details = (new GetNextPaymentDetailsAction())->handle($order->fresh());
+
+        expect($details->payment_type)->toBe(NextPaymentTypeEnum::FINAL_BALANCE)
+            ->and($details->amount_due)->toBe(80000)
+            ->and($details->line_item_details[0]['items'])->toBe(['Standalone Course']);
     });
 });

@@ -40,12 +40,18 @@ final class WalletTransactionFactory extends Factory
             'balance_after'      => $this->faker->numberBetween(0, 1000000),
             'gift_balance_after' => $this->faker->numberBetween(0, 500000),
             'source_type'        => $this->faker->randomElement(TransactionSourceEnum::getAllValues()),
-            'source_id'          => $this->faker->optional()->numberBetween(1, 1000),
-            'description'        => $this->faker->optional()->sentence(),
-            'metadata'           => $this->faker->optional()->randomElement([
+            // `wallet_topup_once_idx` is a partial UNIQUE index on `source_id`
+            // for rows whose type and source_type are both `deposit`, so a random
+            // id collides as soon as one test creates a handful of deposits.
+            // Unique values keep the factory usable for bulk creation.
+            'source_id' => $this->faker->boolean(70)
+                ? $this->faker->unique()->numberBetween(1, 1_000_000_000)
+                : null,
+            'description' => $this->faker->optional()->sentence(),
+            'metadata'    => $this->faker->optional()->randomElement([
                 null,
-                ['gateway'        => 'test', 'transaction_id' => $this->faker->uuid],
-                ['admin_note'     => $this->faker->sentence],
+                ['gateway' => 'test', 'transaction_id' => $this->faker->uuid],
+                ['admin_note' => $this->faker->sentence],
                 ['promotion_code' => $this->faker->word],
             ]),
             'expires_at'      => $this->faker->optional()->dateTimeBetween('now', '+1 year'),

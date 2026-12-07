@@ -205,7 +205,6 @@ it('create payment successfully', function (): void {
     $this->assertEquals($order->total_paid, 3000);
     $this->assertEquals($order->balance_due, 0);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
 });
 
 it('create partiall payment successfully', function (): void {
@@ -294,9 +293,9 @@ it('create partiall payment successfully', function (): void {
     ]);
 
     $this->assertEquals($order->total_paid, 500);
-    $this->assertEquals($order->balance_due, 2500);
+    $this->assertEquals($order->balance_due, 0);
+    $this->assertEquals($order->prepayment_remainder, 2500);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PARTIALLY_PAID->value);
 });
 it('prevent creating payment if amount to pay is 0', function (): void {
     $product = App\Models\ProductDeliveryOption::factory()
@@ -350,7 +349,6 @@ it('prevent creating payment if amount to pay is 0', function (): void {
     $this->assertEquals($order->total_paid, 0);
     $this->assertEquals($order->balance_due, 0);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
 });
 it('can update payment data', function (): void {
     $payment = App\Models\Payment::factory()->create([
@@ -482,7 +480,6 @@ it('can delete payment', function (): void {
     $this->assertEquals($order->total_paid, 0);
     $this->assertEquals($order->balance_due, 3000);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PENDING->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PENDING->value);
 
     $this->authorized_user([App\Enums\PermissionEnum::ORDER_DELETE]);
     $response = $this->deleteJson(route('api.v1.admin.payments.destroy',
@@ -501,7 +498,6 @@ it('can delete payment', function (): void {
     $this->assertEquals($order->total_paid, 0);
     $this->assertEquals($order->balance_due, 3000);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PENDING->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PENDING->value);
 });
 
 it('can not delete completed payment', function (): void {
@@ -557,7 +553,6 @@ it('can not delete completed payment', function (): void {
     $this->assertEquals($order->total_paid, 3000);
     $this->assertEquals($order->balance_due, 0);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
 
     $this->authorized_user([App\Enums\PermissionEnum::ORDER_DELETE]);
     $response = $this->deleteJson(route('api.v1.admin.payments.destroy',
@@ -579,5 +574,4 @@ it('can not delete completed payment', function (): void {
     $this->assertEquals($order->total_paid, 3000);
     $this->assertEquals($order->balance_due, 0);
     $this->assertEquals($order->payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
-    $this->assertEquals($order->overall_payment_status, App\Enums\Order\OrderPaymentStatusEnum::PAID->value);
 });

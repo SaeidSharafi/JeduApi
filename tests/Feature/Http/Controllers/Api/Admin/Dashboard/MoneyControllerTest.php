@@ -244,27 +244,66 @@ it('counts a free order and keeps it out of the payment mix', function (): void 
     $response->assertJsonPath('data.payment_mix.deposit.amount', 0);
 });
 
-it('sums the offline remainder of a prepayment line as price times quantity minus its line total', function (): void {
+it('sums the order prepayment remainder once instead of recomputing it per line', function (): void {
     $this->authorized_user([PermissionEnum::DASHBOARD_FINANCIALS->value]);
 
-    $order = moneyOrder(700_000);
+    // Fulfilment grants access, it does not collect the outside-shop remainder, so a completed
+    // prepayment order still owes it in person.
+    $order = moneyOrder(700_000, ['prepayment_remainder' => 900_000]);
     moneyPayment($order);
+    // Both lines recompute to 900_000, so a per-line sum would report the remainder twice.
     moneyLine(
         $order,
         moneyOption(ProductableEnum::COURSE, 1_000_000),
         1_000_000,
-        400_000,
+        100_000,
+        paymentType: OrderItemPaymentTypeEnum::PRE_PAYMENT,
+    );
+    moneyLine(
+        $order,
+        moneyOption(ProductableEnum::SEMINAR, 500_000),
+        500_000,
+        100_000,
         quantity: 2,
         paymentType: OrderItemPaymentTypeEnum::PRE_PAYMENT,
     );
-    moneyLine($order, moneyOption(ProductableEnum::SEMINAR, 300_000), 300_000, 300_000);
 
     $response = getJson(MONEY_ENDPOINT);
 
     $response->assertOk();
-    $response->assertJsonPath('data.offline_balance', 1_600_000);
-    $response->assertJsonPath('data.offline_balance', fn (int $balance): bool => is_int($balance));
+    $response->assertJsonPath('data.offline_balance', 900_000);
+    $response->assertJsonPath(
+        'data.offline_balance',
+        fn (int $balance): bool => $balance === $order->prepayment_remainder,
+    );
 });
+
+it('does not report a closed prepayment order remainder as collectable', function (OrderStatusEnum $closedStatus): void {
+    $this->authorized_user([PermissionEnum::DASHBOARD_FINANCIALS->value]);
+
+    $closed = moneyOrder(700_000, [
+        'status'               => $closedStatus,
+        'prepayment_remainder' => 1_200_000,
+    ]);
+    moneyPayment($closed);
+    moneyLine(
+        $closed,
+        moneyOption(ProductableEnum::COURSE, 1_000_000),
+        1_000_000,
+        200_000,
+        paymentType: OrderItemPaymentTypeEnum::PRE_PAYMENT,
+    );
+
+    $response = getJson(MONEY_ENDPOINT);
+
+    $response->assertOk();
+    $response->assertJsonPath('data.offline_balance', 0);
+})->with([
+    'cancelled'          => OrderStatusEnum::CANCELLED,
+    'failed'             => OrderStatusEnum::FAILED,
+    'refunded'           => OrderStatusEnum::REFUNDED,
+    'partially refunded' => OrderStatusEnum::PARTIALLY_REFUNDED,
+]);
 
 it('groups the paid cohort by product type with bundle purchases at selling price', function (): void {
     $this->authorized_user([PermissionEnum::DASHBOARD_FINANCIALS->value]);

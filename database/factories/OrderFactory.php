@@ -10,6 +10,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Staff;
 use App\Models\User;
+use App\Services\OrderReceiptTotals;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Carbon;
 
@@ -47,79 +48,22 @@ final class OrderFactory extends Factory
 
     public function withCalculatedTotals(array $items): self
     {
-        // The 'has' method can accept a factory instance with a sequence.
-        // This creates items based on the array of data we provide.
-        return $this->has(
-            OrderItem::factory()
-                ->count(count($items))
-                ->sequence(...$items), // The spread operator provides the sequence
-            'items'
-        )->afterCreating(function (Order $order) {
-            // After the order and its items are created, we recalculate all totals
-            // to ensure they are perfectly in sync, just like our action does.
-            $order->subtotal        = $order->items->sum(fn ($item) => $item->price * $item->qty_ordered);
-            $order->discount_amount = $order->items->sum(fn ($item) => $item->discount_amount * $item->qty_ordered);
-            $order->tax_amount      = $order->items->sum(fn ($item) => $item->tax_amount * $item->qty_ordered);
-
-            // Calculate totals based on our established business logic
-            $grandTotal          = 0;
-            $fullValueGrandTotal = 0;
-
-            foreach ($order->items as $item) {
-                $lineItemFullValue = ($item->price - $item->discount_amount + $item->tax_amount) * $item->qty_ordered;
-                $fullValueGrandTotal += $lineItemFullValue;
-
-                if ($item->payment_type === OrderItemPaymentTypeEnum::FULL_PAYMENT) {
-                    $grandTotal += $lineItemFullValue;
-                } else { // PRE_PAYMENT
-                    $grandTotal += $item->total * $item->qty_ordered;
-                }
-            }
-
-            $order->grand_total            = $grandTotal;
-            $order->full_value_grand_total = $fullValueGrandTotal;
-            $order->total_item_count       = $order->items->count();
-            $order->total_qty_ordered      = $order->items->sum('qty_ordered');
-            $order->save();
-        });
+        // A calculated order is a live bill by default: a random closed status
+        // would make balance_due zero and produce non-deterministic money tests.
+        // An explicit create(['status' => ...]) still wins over this state.
+        return $this->state(['status' => OrderStatusEnum::PENDING->value])
+            ->has(
+                OrderItem::factory()
+                    ->count(count($items))
+                    ->sequence(...$items), // The spread operator provides the sequence
+                'items'
+            )->afterCreating(fn (Order $order) => $this->recalculateReceiptTotals($order));
     }
 
     public function withCalculatedTotalsAutomated(): self
     {
-        return $this->afterCreating(function (Order $order) {
-            // Refresh the 'items' relationship to ensure all data is loaded.
-            $order->load('items');
-
-            // After the order and its items are created, we recalculate all totals.
-            $order->subtotal        = $order->items->sum(fn (OrderItem $item) => $item->price * $item->qty_ordered);
-            $order->discount_amount = $order->items->sum(fn (OrderItem $item) => $item->discount_amount
-                * $item->qty_ordered);
-            $order->tax_amount = $order->items->sum(fn (OrderItem $item) => $item->tax_amount * $item->qty_ordered);
-
-            // Calculate totals based on our established business logic
-            $grandTotal          = 0;
-            $fullValueGrandTotal = 0;
-
-            foreach ($order->items as $item) {
-                $lineItemFullValue = ($item->price - $item->discount_amount + $item->tax_amount) * $item->qty_ordered;
-                $fullValueGrandTotal += $lineItemFullValue;
-
-                if ($item->payment_type === OrderItemPaymentTypeEnum::FULL_PAYMENT->value) {
-                    $grandTotal += $lineItemFullValue;
-                } else { // PRE_PAYMENT
-                    // Note: The logic in your original OrderItemFactory seems to set 'total' incorrectly.
-                    // Assuming 'total' should be the pre-payment amount for a pre-payment item.
-                    // If an item is set to pre-payment, its 'total' should reflect the amount to be paid now.
-                    $grandTotal += $item->total;
-                }
-            }
-            $order->grand_total = $grandTotal;
-            $order->full_value_grand_total
-                                      = $fullValueGrandTotal; // You might want to define this field in your model/migration
-            $order->total_item_count  = $order->items->count();
-            $order->total_qty_ordered = $order->items->sum('qty_ordered');
-            $order->save();
-        });
+        return $this->state(['status' => OrderStatusEnum::PENDING->value])
+            ->afterCreating(fn (Order $order) => $this->recalculateReceiptTotals($order));
     }
 
     /**
@@ -151,5 +95,50 @@ final class OrderFactory extends Factory
         // This is a shortcut for the has() relationship method.
         // It will create $count new OrderItems and associate them with this Order.
         return $this->has(OrderItem::factory()->count($count), 'items');
+    }
+
+    /**
+     * Recompute the receipt columns from the persisted lines, the same way the
+     * receipt contract does. Both calculated states delegate here so they can
+     * never disagree with each other:
+     *
+     * - a deposit (pre-payment) line bills its `total` once — the deposit for
+     *   the whole line, never `total × qty_ordered`;
+     * - a full-payment line bills `(price − discount_amount + tax_amount) × qty_ordered`.
+     *
+     * `subtotal` and `prepayment_remainder` come from their single owner,
+     * {@see OrderReceiptTotals}.
+     */
+    private function recalculateReceiptTotals(Order $order): void
+    {
+        $order->load('items');
+
+        $lines = $order->items->map(fn (OrderItem $item): array => [
+            'price'        => (int) $item->price,
+            'qty_ordered'  => (int) $item->qty_ordered,
+            'total'        => (int) $item->total,
+            'payment_type' => $item->payment_type,
+        ])->all();
+
+        $receipt  = new OrderReceiptTotals();
+        $subtotal = $receipt->subtotal($lines, []);
+
+        $order->subtotal        = $subtotal;
+        $order->discount_amount = (int) $order->items->sum(
+            fn (OrderItem $item): int => (int) $item->discount_amount * (int) $item->qty_ordered
+        );
+        $order->tax_amount = (int) $order->items->sum(
+            fn (OrderItem $item): int => (int) $item->tax_amount * (int) $item->qty_ordered
+        );
+        $order->grand_total = (int) $order->items->sum(
+            fn (OrderItem $item): int => $item->payment_type === OrderItemPaymentTypeEnum::PRE_PAYMENT
+                ? (int) $item->total
+                : ((int) $item->price - (int) $item->discount_amount + (int) $item->tax_amount)
+                    * (int) $item->qty_ordered
+        );
+        $order->prepayment_remainder = $receipt->prepaymentRemainder($lines);
+        $order->total_item_count     = $order->items->count();
+        $order->total_qty_ordered    = (int) $order->items->sum('qty_ordered');
+        $order->save();
     }
 }

@@ -24,7 +24,7 @@ final class GetNextPaymentDetailsAction
     public function handle(Order $order): NextPaymentDetailsData
     {
         // Eager load everything we need upfront for efficiency.
-        $order->load('payments', 'items');
+        $order->load('payments', 'items', 'standaloneItems');
 
         // --- EDGE CASE 1: FREE ORDER ---
         if ($order->grand_total <= 0) {
@@ -55,7 +55,7 @@ final class GetNextPaymentDetailsAction
         }
 
         // --- STAGE 2: FINAL BALANCE PAYMENT ---
-        return $this->buildFinalBalancePaymentDetails($order, $prePaymentItems);
+        return $this->buildFinalBalancePaymentDetails($order);
 
     }
 
@@ -106,26 +106,26 @@ final class GetNextPaymentDetailsAction
     }
 
     /**
-     * Builds the details for the final balance payment.
+     * Builds the details for a remainder payment on an order whose bill is not
+     * settled yet, typically a mixed order after its initial payment. Only the
+     * standalone commercial lines are listed: Bundle component items are an
+     * internal implementation detail and never surface as top-level lines. A
+     * deposit-only order never reaches this branch, because its deposit settles
+     * the bill and its remainder is collected outside the shop.
      */
-    /**
-     * @param  Collection<int, OrderItem>  $prePaymentItems
-     */
-    private function buildFinalBalancePaymentDetails(
-        Order $order,
-        Collection $prePaymentItems
-    ): NextPaymentDetailsData {
+    private function buildFinalBalancePaymentDetails(Order $order): NextPaymentDetailsData
+    {
         return new NextPaymentDetailsData(
             amount_due: (int) $order->balance_due,
             payment_type: NextPaymentTypeEnum::FINAL_BALANCE,
             summary_description: __('messages.order.final_balance_payment_required'),
             line_item_details: [
                 [
-                    'type' => [ // Add this block for consistency
+                    'type' => [
                         'value' => 'final_balance',
                         'label' => __('messages.order.final_balance_payment'),
                     ],
-                    'items' => $this->formatItemList($prePaymentItems),
+                    'items' => $this->formatItemList($order->standaloneItems),
                 ],
             ]
         );
@@ -144,15 +144,12 @@ final class GetNextPaymentDetailsAction
         $hasPre  = $prePaymentItems->isNotEmpty();
 
         if ($hasFull && ! $hasPre) {
-            // 'This is a full and final payment that will settle the order completely.';
             return __('messages.order.initial_payment_full');
         }
         if (! $hasFull && $hasPre) {
-            // 'This is a partial payment covering only the pre-payment fees. A final balance payment will be required later.';
             return __('messages.order.initial_payment_partial');
         }
 
-        // 'This is an initial mixed payment. It covers the full cost of some items and only the pre-payment fee for others. A final balance payment will be required later.';
         return __('messages.order.initial_payment_mixed');
 
     }

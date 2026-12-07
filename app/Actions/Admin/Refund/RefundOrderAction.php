@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Actions\Admin\Refund;
 
 use App\Data\Admin\Refund\RefundOrderData;
+use App\Data\Admin\Refund\RefundPreviewData;
+use App\Data\Admin\Refund\RefundPreviewLineData;
+use App\Data\Admin\Refund\RefundPreviewUnitData;
 use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Order\RefundStatusEnum;
 use App\Enums\Payment\PaymentMethodEnum;
@@ -237,6 +240,71 @@ final class RefundOrderAction
     }
 
     /**
+     * What the same refund would pay, line by line, for a given deduction.
+     *
+     * Read-only: it discovers the same units and runs the same calculator as
+     * `handle()`, but creates no refund, takes no gateway call and writes
+     * nothing. It raises the same errors when nothing is refundable.
+     */
+    public function preview(Order $order, ?int $deductionAmount, ?int $deductionPercent): RefundPreviewData
+    {
+        $order->loadMissing(['bundlePurchases.components']);
+
+        $units       = $this->discoverUnits($order);
+        $calculation = $this->calculator->calculate($units, $deductionAmount, $deductionPercent);
+
+        $itemIds = [];
+        foreach ($units as $unit) {
+            foreach ($unit['components'] as $component) {
+                $itemIds[] = $component['order_item_id'];
+            }
+        }
+
+        /** @var array<int, string> $names */
+        $names = OrderItem::query()->whereIn('id', $itemIds)->pluck('name', 'id')->all();
+
+        $unitViews = [];
+        foreach ($units as $index => $unit) {
+            $unitCalculation = $calculation['units'][$index];
+
+            $lines = [];
+            foreach ($unitCalculation['components'] as $line) {
+                $lines[] = new RefundPreviewLineData(
+                    order_item_id: $line['order_item_id'],
+                    name: $names[$line['order_item_id']] ?? '',
+                    base_value: $line['base_price'],
+                    paid_value: $line['paid_amount'],
+                    deduction_amount: $line['effective_deduction_amount'],
+                    refund_amount: $line['refund_amount'],
+                );
+            }
+
+            $purchase = $unit['bundle_purchase'];
+            $firstId  = $unit['components'][0]['order_item_id'];
+
+            $unitViews[] = new RefundPreviewUnitData(
+                type: $unit['is_bundle'] ? 'bundle' : 'product',
+                id: $purchase?->id     ?? $firstId,
+                name: $purchase?->name ?? ($names[$firstId] ?? ''),
+                base_value: $unit['base_value'],
+                paid_value: $unit['paid_value'],
+                deduction_amount: $unitCalculation['effective_deduction_amount'],
+                refund_amount: $unitCalculation['refund_amount'],
+                lines: collect($lines),
+            );
+        }
+
+        return new RefundPreviewData(
+            order_id: (int) $order->id,
+            base_value: (int) array_sum(array_column($units, 'base_value')),
+            paid_value: (int) array_sum(array_column($units, 'paid_value')),
+            deduction_amount: $calculation['effective_deduction_amount'],
+            refund_amount: $calculation['refund_amount'],
+            units: collect($unitViews),
+        );
+    }
+
+    /**
      * Discover every commercial unit exactly once: standalone Order Items
      * individually and each Bundle Purchase as one indivisible unit. Internal
      * Bundle Component Order Items are never discovered on their own.
@@ -263,10 +331,14 @@ final class RefundOrderAction
                 throw new RefundValidationException(__('messages.order.refund.refund_request_exists'));
             }
 
-            $baseValue = $item->base_price_amount > 0
-                ? $item->base_price_amount
-                : $item->price * $item->qty_ordered;
-            $paidValue = $this->calculateAmountPaidForItem($order, $item);
+            // The accessor owns both the snapshot and the legacy fallback.
+            $baseValue = $item->base_price_amount;
+            // `paid_amount` is the immutable amount captured at order creation:
+            // it already includes every product and cart discount, and for a
+            // prepayment line it is the deposit. Deriving it from
+            // `price - discount_amount` would ignore the product-level discount
+            // and let the refund ceiling exceed what the customer actually paid.
+            $paidValue = (int) $item->paid_amount;
 
             $units[] = $this->unit(
                 isBundle: false,
@@ -421,19 +493,5 @@ final class RefundOrderAction
         return $item->refunds->contains(
             fn (Refund $refund): bool => $refund->status !== RefundStatusEnum::FAILED
         );
-    }
-
-    /**
-     * The established "Single Ledger" paid value for a standalone line: the
-     * full line value once the order is settled, otherwise the amount paid so
-     * far (prepayment).
-     */
-    private function calculateAmountPaidForItem(Order $order, OrderItem $item): int
-    {
-        if ($order->balance_due <= 0) {
-            return (int) (($item->price - $item->discount_amount + $item->tax_amount) * $item->qty_ordered);
-        }
-
-        return (int) $item->total;
     }
 }

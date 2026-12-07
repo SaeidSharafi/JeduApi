@@ -15,6 +15,7 @@ use App\Exceptions\RefundValidationException;
 use App\Models\OrderItem;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Services\MixedOrderRefundCalculator;
 use App\Services\OrderStatusService;
 use App\Services\Payment\Refund\RefundProcessorFactory;
 use App\Services\Provisioning\EnrollmentRevocationService;
@@ -31,6 +32,7 @@ final class CreateRefundAction
         private readonly RefundProcessorFactory $processorFactory,
         private readonly UpdateOrderRefundedAmountAction $updateOrderRefundedAmount,
         private readonly EnrollmentRevocationService $revocations,
+        private readonly MixedOrderRefundCalculator $refundCalculator,
     ) {}
 
     public function handle(RefundCreateData $data): Refund
@@ -43,9 +45,17 @@ final class CreateRefundAction
 
             $this->validateOrderItemIsRefundable($orderItem, $data);
 
-            $amountPaidForItem = $this->calculateAmountPaidForItem($orderItem);
-            $deductionAmount   = $this->calculateDeductionAmount($data, $orderItem->base_price_amount);
-            $refundAmount      = max(0, $amountPaidForItem - $deductionAmount);
+            // The deduction is a percentage of the catalogue base value (no
+            // product discount, no deposit) and is capped at what the customer
+            // actually paid, so the refund can never be negative.
+            $line = $this->refundCalculator->calculateForLine(
+                baseValue: $orderItem->base_price_amount,
+                paidValue: $orderItem->paid_amount,
+                deductionAmount: $data->deduction_amount,
+                deductionPercent: $data->deduction_percent,
+            );
+            $deductionAmount = $line['deduction_amount'];
+            $refundAmount    = $line['refund_amount'];
 
             $payment       = $this->resolvePayment($orderItem);
             $paymentMethod = $payment?->method->value ?? PaymentMethodEnum::BANK_TRANSFER->value;
@@ -208,41 +218,6 @@ final class CreateRefundAction
             ->where('status', PaymentStatusEnum::COMPLETED)
             ->oldest()
             ->first();
-    }
-
-    /**
-     * Calculates how much has actually been paid towards a specific item.
-     * This is the definitive logic for our "Single Ledger" model.
-     */
-    private function calculateAmountPaidForItem(OrderItem $orderItem): int
-    {
-        return $orderItem->paid_amount;
-    }
-
-    /**
-     * Calculates the final deduction amount based on either a fixed amount or a percentage of the original price.
-     */
-    private function calculateDeductionAmount(RefundCreateData $data, int $originalPrice): int
-    {
-        if ($data->deduction_amount !== null && $data->deduction_percent !== null) {
-            $dedcutionAmount = (int) floor(($originalPrice * $data->deduction_percent) / 100);
-            if ($dedcutionAmount !== $data->deduction_amount) {
-                throw ValidationException::withMessages([
-                    'deduction_amount' => __('messages.order.refund.deduction_conflict'),
-                ]);
-            }
-
-            return $data->deduction_amount;
-        }
-        if ($data->deduction_amount !== null) {
-            return $data->deduction_amount;
-        }
-
-        if ($data->deduction_percent !== null) {
-            return (int) floor(($originalPrice * $data->deduction_percent) / 100);
-        }
-
-        return 0;
     }
 
     /**

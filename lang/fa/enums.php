@@ -241,6 +241,7 @@ return [
         'paid'               => 'پرداخت شده',
         'refunded'           => 'بازپرداخت شده',
         'partially_refunded' => 'بازپرداخت جزئی',
+        'cancelled'          => 'لغو شده',
     ],
     'OrderProvisioningTriggerEnum' => [
         'any_payment'     => 'هر نوع پرداخت',

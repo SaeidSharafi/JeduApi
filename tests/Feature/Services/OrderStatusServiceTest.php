@@ -323,8 +323,8 @@ describe('OrderStatusService', function (): void {
         config(['order.provisioning.trigger' => 'full_payment']);
 
         $order = Order::factory()->create([
-            'status'                 => OrderStatusEnum::PENDING,
-            'full_value_grand_total' => 10000,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 10000,
         ]);
         $item = OrderItem::factory()->for($order)->create([
             'status' => OrderItemStatusEnum::PENDING,
@@ -344,6 +344,63 @@ describe('OrderStatusService', function (): void {
         ]);
 
         config(['order.provisioning.trigger' => $original]);
+    });
+
+    it('provisions a prepayment order once its deposit lands under the FULL_PAYMENT trigger', function (): void {
+        $original = config('order.provisioning.trigger');
+        config(['order.provisioning.trigger' => 'full_payment']);
+
+        try {
+            $deliveryOption = ProductDeliveryOption::factory()->create([
+                'details_json' => ['ims_course_code' => 'IMS-DEPOSIT-ORDER'],
+            ]);
+
+            // A deposit line bills its `total` (the deposit); the remaining
+            // course value stays in `prepayment_remainder` and is settled
+            // outside the e-shop, so the deposit is the whole bill.
+            $order = Order::factory()
+                ->withCalculatedTotals([[
+                    'product_delivery_option_id' => $deliveryOption->id,
+                    'payment_type'               => OrderItemPaymentTypeEnum::PRE_PAYMENT->value,
+                    'price'                      => 100000,
+                    'total'                      => 10000,
+                ]])
+                ->create(['status' => OrderStatusEnum::PENDING]);
+
+            $item = $order->fresh()->items->sole();
+
+            Payment::factory()->create([
+                'order_id' => $order->id,
+                'status'   => PaymentStatusEnum::COMPLETED,
+                'amount'   => 10000,
+            ]);
+
+            expect($order->fresh()->grand_total)->toBe(10000)
+                ->and($order->fresh()->prepayment_remainder)->toBe(90000)
+                ->and($order->fresh()->balance_due)->toBe(0);
+
+            app(OrderStatusService::class)->handlePaymentCompletion($order->fresh());
+
+            $this->assertDatabaseHas('orders', [
+                'id'     => $order->id,
+                'status' => OrderStatusEnum::COMPLETED->value,
+            ]);
+            $this->assertDatabaseHas('order_items', [
+                'id'     => $item->id,
+                'status' => OrderItemStatusEnum::COMPLETED->value,
+            ]);
+
+            $enrollment = Enrollment::where('order_item_id', $item->id)->sole();
+
+            expect($enrollment->enrollment_status)->toBe(EnrollmentStatusEnum::ACTIVE)
+                ->and($enrollment->access_start_date)->not->toBeNull();
+
+            // The next stage consumes COMPLETED: a provisioning job must be on
+            // the queue for the provider plan resolved from the delivery option.
+            Queue::assertPushed(ProvisionEnrollmentProviderJob::class);
+        } finally {
+            config(['order.provisioning.trigger' => $original]);
+        }
     });
 
     it('sets order to PROCESSING and does not complete items when provisioning trigger is MANUAL_APPROVAL',

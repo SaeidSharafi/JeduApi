@@ -87,7 +87,6 @@
           "type": "product"
         }
       ],
-      "full_value_grand_total": 900000,
       "total_product_discount": 0,
       "total_cart_discount": 100000,
       "total_discount": 100000,
@@ -112,7 +111,9 @@
           "attempt_count": 1,
           "transactions": []
         }
-      ]
+      ],
+      "total_refunded": 0,
+      "prepayment_remainder": 0
     },
     "redirect_url": null,
     "redirect_data": null,

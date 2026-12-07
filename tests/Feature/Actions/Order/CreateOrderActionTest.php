@@ -13,6 +13,7 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\DiscountTypeEnum;
 use App\Enums\Order\OrderItemPaymentTypeEnum;
 use App\Enums\Order\OrderItemStatusEnum;
+use App\Enums\Order\OrderPaymentStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
@@ -24,6 +25,7 @@ use App\Models\DiscountCoupon;
 use App\Models\DiscountPromotion;
 use App\Models\Enrollment;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Models\User;
@@ -716,7 +718,7 @@ describe('CreateOrderAction', function (): void {
         // CRITICAL: Pre-payment items do NOT receive product-level OR cart-level discounts
         // Customer pays prepayment_amount now and owes full ORIGINAL price later
         expect($order->grand_total)->toBe(20000); // Only prepayment amount
-        expect($order->full_value_grand_total)->toBe(100000); // Original full price
+        expect($order->subtotal)->toBe(100000); // Original full price
         expect($order->total_product_discount)->toBe(0); // NO product discount
         expect($order->total_cart_discount)->toBe(0); // NO cart discount
         expect($order->total_discount)->toBe(0); // NO discount at all
@@ -909,10 +911,13 @@ describe('CreateOrderAction', function (): void {
 
         // 80000 - 10% (8000) = 72000
         expect($order->grand_total)->toBe(72000);
-        expect($order->full_value_grand_total)->toBe(100000); // Original price
+        expect($order->subtotal)->toBe(100000); // Catalogue value before any discount
         expect($order->total_product_discount)->toBe(20000); // Featured price discount
         expect($order->total_cart_discount)->toBe(8000); // 10% of 80000
         expect($order->total_discount)->toBe(28000); // 20000 + 8000
+        expect($order->prepayment_remainder)->toBe(0)
+            ->and($order->balance_due)->toBe(72000)
+            ->and($order->payment_status)->toBe(OrderPaymentStatusEnum::PENDING->value);
 
         $orderItem = $order->items->first();
         expect($orderItem->original_price)->toBe(100000);
@@ -923,7 +928,7 @@ describe('CreateOrderAction', function (): void {
         expect($orderItem->total)->toBe(72000); // Final price after all discounts
     });
 
-    it('keeps full_value_grand_total on the base-priced all-lines total for a mixed cart', function (): void {
+    it('keeps subtotal on the base-priced all-lines total for a mixed cart', function (): void {
         $user    = User::factory()->create();
         $product = Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
 
@@ -972,9 +977,81 @@ describe('CreateOrderAction', function (): void {
         // The balance/refund reference stays the base-priced all-lines value:
         // 100,000 list + 50,000 list. The billable total uses the effective
         // amounts: 80,000 discounted line + 10,000 deposit.
-        expect($order->full_value_grand_total)->toBe(150000)
-            ->and($order->grand_total)->toBe(90000)
-            ->and($order->subtotal)->toBe(130000);
+        expect($order->grand_total)->toBe(90000)
+            ->and($order->subtotal)->toBe(150000)
+            ->and($order->prepayment_remainder)->toBe(40000)
+            ->and($order->balance_due)->toBe(90000);
+    });
+
+    it('keeps the receipt invariant for a discounted line, a deposit line and a coupon', function (): void {
+        $user = User::factory()->create();
+
+        // Full-payment line: 100,000 list, 80,000 after its product-level discount.
+        $fullOption = ProductDeliveryOption::factory()->create([
+            'product_id' => Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED])->id,
+            'status'     => PublicationStatusEnum::PUBLISHED,
+            'price'      => 100000,
+        ]);
+        App\Models\ProductDeliveryOptionDiscountPrice::factory()->create([
+            'product_delivery_option_id' => $fullOption->id,
+            'discount_promotion_id'      => DiscountPromotion::factory()->create()->id,
+            'discounted_price'           => 80000,
+        ]);
+
+        // Deposit line: 50,000 course price, 10,000 deposit.
+        $depositOption = ProductDeliveryOption::factory()->create([
+            'product_id'              => Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED])->id,
+            'status'                  => PublicationStatusEnum::PUBLISHED,
+            'price'                   => 50000,
+            'is_prepayment_available' => true,
+            'prepayment_amount'       => 10000,
+        ]);
+
+        // 10 % cart coupon, applied to the discountable full-payment line only.
+        $promotion = DiscountPromotion::factory()->create([
+            'type'            => DiscountTypeEnum::CART_CHECKOUT,
+            'is_active'       => true,
+            'requires_coupon' => true,
+        ]);
+        $promotion->rules()->create([
+            'type'          => 'action',
+            'handler'       => 'apply_percentage_off',
+            'configuration' => ['percentage' => 10],
+        ]);
+        DiscountCoupon::factory()->create([
+            'discount_promotion_id' => $promotion->id,
+            'code'                  => 'MIXED10',
+        ]);
+
+        $order = app(CreateOrderAction::class)->handle(new OrderCreateData(
+            status: OrderStatusEnum::PENDING->value,
+            customer_id: $user->id,
+            items: [
+                new OrderItemCreateData(
+                    product_delivery_option_id: $fullOption->id,
+                    payment_type: OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+                    qty_ordered: 1,
+                ),
+                new OrderItemCreateData(
+                    product_delivery_option_id: $depositOption->id,
+                    payment_type: OrderItemPaymentTypeEnum::PRE_PAYMENT->value,
+                    qty_ordered: 1,
+                ),
+            ],
+            applied_coupon_code: 'MIXED10',
+        ));
+
+        // Catalogue 150,000; discount 20,000 product + 8,000 coupon; deposit
+        // remainder 40,000; the bill is 72,000 effective + 10,000 deposit.
+        expect($order->subtotal)->toBe(150000)
+            ->and($order->prepayment_remainder)->toBe(40000)
+            ->and($order->grand_total)->toBe(82000)
+            ->and(
+                $order->subtotal
+                - $order->total_discount
+                - $order->prepayment_remainder
+                + $order->tax_amount
+            )->toBe($order->grand_total);
     });
 
     it('evaluates a cart-value threshold on the same basis as the cart preview', function (): void {
@@ -1256,6 +1333,66 @@ describe('CreateOrderAction', function (): void {
             ->and($giftItem->payment_type)->toBe(OrderItemPaymentTypeEnum::FULL_PAYMENT)
             ->and($giftItem->total)->toBe(0);
     });
+
+    it('keeps the receipt invariant for a gift line that also carries a featured price', function (): void {
+        $user        = User::factory()->create();
+        $product     = Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
+        $giftProduct = Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
+
+        $option = ProductDeliveryOption::factory()->create([
+            'product_id' => $product->id,
+            'status'     => PublicationStatusEnum::PUBLISHED,
+            'capacity'   => 20,
+            'price'      => 50000,
+        ]);
+        $giftOption = ProductDeliveryOption::factory()->create([
+            'product_id' => $giftProduct->id,
+            'status'     => PublicationStatusEnum::PUBLISHED,
+            'capacity'   => 20,
+            'price'      => 5000,
+        ]);
+
+        // The gift product carries a product-level markdown of its own. The gift
+        // is already 100 % discounted at cart level, so counting the product
+        // discount as well would subtract it twice.
+        App\Models\ProductDeliveryOptionDiscountPrice::factory()->create([
+            'product_delivery_option_id' => $giftOption->id,
+            'discount_promotion_id'      => DiscountPromotion::factory()->create()->id,
+            'discounted_price'           => 4000,
+        ]);
+
+        $promotion = DiscountPromotion::factory()->create([
+            'type'      => DiscountTypeEnum::CART_CHECKOUT,
+            'is_active' => true,
+        ]);
+        $promotion->rules()->create([
+            'type'          => 'action',
+            'handler'       => 'gift_product',
+            'configuration' => ['product_delivery_option_id' => $giftOption->id],
+        ]);
+        DiscountCoupon::factory()->create([
+            'discount_promotion_id' => $promotion->id,
+            'code'                  => 'GIFTFULL',
+        ]);
+
+        $order = app(CreateOrderAction::class)->handle(new OrderCreateData(
+            status: OrderStatusEnum::PENDING->value,
+            customer_id: $user->id,
+            items: [new OrderItemCreateData(
+                product_delivery_option_id: $option->id,
+                payment_type: OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+                qty_ordered: 1,
+            )],
+            applied_coupon_code: 'GIFTFULL',
+            admin_notes: null,
+        ));
+
+        $giftItem = $order->items->where('product_delivery_option_id', $giftOption->id)->first();
+
+        expect($giftItem)->not->toBeNull()
+            ->and($giftItem->product_discount_amount)->toBe(0)
+            ->and($order->subtotal - $order->total_discount - $order->prepayment_remainder)->toBe($order->grand_total);
+    });
 });
 
 function makeAdminBundleForEligibility(?int $capacity = null, bool $componentPublished = true): array
@@ -1349,4 +1486,91 @@ describe('CreateOrderAction bundle eligibility', function (): void {
             ->toThrow(ValidationException::class, __('messages.order.prepayment_not_available', ['product' => $bundle->name]));
         $this->assertDatabaseCount('orders', 0);
     });
+});
+
+describe('OrderFactory receipt totals', function (): void {
+    it('derives the same receipt totals in both calculated states for a qty-2 deposit line', function (): void {
+        $depositLine = [
+            'price'        => 50000,
+            'qty_ordered'  => 2,
+            'total'        => 20000, // 2 × 10,000 deposit
+            'payment_type' => OrderItemPaymentTypeEnum::PRE_PAYMENT->value,
+        ];
+        $fullLine = [
+            'price'           => 30000,
+            'qty_ordered'     => 2,
+            'discount_amount' => 5000,
+            'total'           => 50000, // 2 × (30,000 − 5,000)
+            'payment_type'    => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+        ];
+
+        $receiptColumns = static function (Order $order): array {
+            $order->load('items');
+
+            return $order->only([
+                'subtotal',
+                'discount_amount',
+                'tax_amount',
+                'grand_total',
+                'prepayment_remainder',
+                'total_item_count',
+                'total_qty_ordered',
+            ]);
+        };
+
+        $manual = Order::factory()
+            ->withCalculatedTotals([$depositLine, $fullLine])
+            ->create();
+        $automated = Order::factory()
+            ->has(OrderItem::factory()->count(2)->sequence($depositLine, $fullLine), 'items')
+            ->withCalculatedTotalsAutomated()
+            ->create();
+
+        // The deposit bills its total once (20,000); the full line bills
+        // (30,000 − 5,000) × 2 = 50,000. Catalogue is 160,000 and the deposit
+        // remainder is 2 × 50,000 − 20,000 = 80,000.
+        expect($receiptColumns($manual))->toBe($receiptColumns($automated))
+            ->and($manual->subtotal)->toBe(160000)
+            ->and($manual->prepayment_remainder)->toBe(80000)
+            ->and($manual->grand_total)->toBe(70000)
+            ->and(
+                $manual->subtotal
+                - $manual->total_discount
+                - $manual->prepayment_remainder
+                + $manual->tax_amount
+            )->toBe($manual->grand_total);
+    });
+});
+
+it('rejects a deposit line whose deposit is higher than the catalogue price', function (): void {
+    $user    = User::factory()->create();
+    $product = Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
+
+    $option = ProductDeliveryOption::factory()->create([
+        'product_id'              => $product->id,
+        'status'                  => PublicationStatusEnum::PUBLISHED,
+        'capacity'                => 10,
+        'price'                   => 50000,
+        'prepayment_amount'       => 60000,
+        'is_prepayment_available' => true,
+    ]);
+
+    $data = new OrderCreateData(
+        status: OrderStatusEnum::PENDING->value,
+        customer_id: $user->id,
+        items: [
+            new OrderItemCreateData(
+                product_delivery_option_id: $option->id,
+                payment_type: OrderItemPaymentTypeEnum::PRE_PAYMENT->value,
+                qty_ordered: 1,
+            ),
+        ],
+        applied_coupon_code: null,
+        admin_notes: null,
+    );
+
+    expect(fn () => app(CreateOrderAction::class)->handle($data))
+        ->toThrow(ValidationException::class);
+
+    $this->assertDatabaseMissing('orders', ['customer_id' => $user->id]);
 });

@@ -49,10 +49,9 @@ it('creates payment transaction record when initiating Mellat gateway payment', 
     $admin    = Staff::factory()->create();
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -95,10 +94,9 @@ it('increments attempt number for subsequent Mellat payment attempts', function 
     $admin    = Staff::factory()->create();
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -134,10 +132,9 @@ it('updates transaction to COMPLETED when Mellat verification succeeds', functio
     $customer = User::factory()->create();
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -195,10 +192,9 @@ it('updates transaction to FAILED when Mellat verification fails', function (): 
     $customer = User::factory()->create();
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -245,10 +241,9 @@ it('updates transaction to FAILED when Mellat settlement fails after successful 
     $customer = User::factory()->create();
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -306,10 +301,9 @@ it('generates unique transaction references for multiple Mellat payments', funct
     $admin    = Staff::factory()->create();
 
     $order = Order::factory()->create([
-        'customer_id'            => $customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 2000000,
-        'full_value_grand_total' => 2000000,
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 2000000,
     ]);
 
     $payment1 = Payment::factory()->create([

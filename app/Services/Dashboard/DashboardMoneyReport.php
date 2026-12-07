@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Dashboard;
 
 use App\Enums\Order\OrderItemPaymentTypeEnum;
+use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Payment\PaymentPurposeEnum;
 use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\Product\ProductableEnum;
@@ -227,23 +228,47 @@ final class DashboardMoneyReport
     /**
      * The money a Prepayment order still collects in person.
      *
-     * `order_items.price` is the unit price and `order_items.total` is the line total — for a
-     * Prepayment line that total is `prepayment_amount × qty_ordered` — so the remainder is
-     * `price × qty_ordered − total`. Only Prepayment lines of the paid, non-free cohort count.
+     * `orders.prepayment_remainder` is the single owner of that number: the create action writes it
+     * once per order and the backfill migration populated it for existing orders, so it is summed
+     * here as-is instead of being recomputed from line prices. Only the paid, non-free cohort
+     * counts, and an order that ended without settling never collects its remainder.
      */
     private function offlineBalance(DashboardPeriodWindow $window): int
     {
-        $balance = DB::table('order_items as items')
-            ->join('orders', 'orders.id', '=', 'items.order_id')
+        $balance = DB::table('orders')
             ->leftJoinSub($this->paidOrderIds(), 'paid_order', 'paid_order.order_id', '=', 'orders.id')
             ->whereBetween('orders.created_at', [$window->start, $window->end])
             ->where('orders.grand_total', '>', 0)
             ->whereNotNull('paid_order.order_id')
-            ->where('items.payment_type', OrderItemPaymentTypeEnum::PRE_PAYMENT->value)
-            ->selectRaw('COALESCE(SUM(items.price * items.qty_ordered - items.total), 0) AS offline_balance')
+            ->whereNotIn('orders.status', $this->uncollectableOrderStatuses())
+            ->selectRaw('COALESCE(SUM(orders.prepayment_remainder), 0) AS offline_balance')
             ->value('offline_balance');
 
         return (int) $balance;
+    }
+
+    /**
+     * Statuses whose prepayment order never collects its outside-shop remainder, so the report must
+     * not present it as collectable.
+     *
+     * `OrderStatusEnum::closesPaymentAttempts()` is the single owner of "closed". `completed` is
+     * deliberately left out of this subset: fulfilment grants access, not payment — the remainder
+     * is still settled in person, outside the e-shop — so a completed prepayment order remains
+     * collectable.
+     *
+     * @return list<string>
+     */
+    private function uncollectableOrderStatuses(): array
+    {
+        $statuses = [];
+
+        foreach (OrderStatusEnum::cases() as $status) {
+            if ($status->closesPaymentAttempts() && $status !== OrderStatusEnum::COMPLETED) {
+                $statuses[] = $status->value;
+            }
+        }
+
+        return $statuses;
     }
 
     /**

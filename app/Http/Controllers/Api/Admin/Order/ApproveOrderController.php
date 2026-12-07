@@ -29,7 +29,9 @@ final class ApproveOrderController extends Controller
      *
      * @responseFile resources/responses/admin/order/approve.json
      *
-     * @responseParam data.full_value_grand_total integer Total price of all items at their base (original) prices, excluding any discounts. Used as the reference for balance_due calculation.
+     * @responseParam data.subtotal integer Catalogue value of all commercial lines before any discount (standalone base prices and Bundle base value).
+     * @responseParam data.balance_due integer Amount the customer still owes the shop: grand_total minus completed payments, zero for a closed order.
+     * @responseParam data.prepayment_remainder integer Course value of a prepayment order that the shop does not collect (information, not debt).
      * @responseParam data.total_product_discount integer Sum of product-level discounts (featured prices, auto-promotions) across all items.
      * @responseParam data.total_cart_discount integer Total cart-level discount (coupon) applied to the order.
      * @responseParam data.total_discount integer Combined total of all discounts (product-level + cart-level).

@@ -1,0 +1,58 @@
+{
+  "message": "عملیات با موفقیت انجام شد.",
+  "data": {
+    "order_id": 1,
+    "base_value": 8168710,
+    "paid_value": 7568710,
+    "deduction_amount": 816871,
+    "refund_amount": 6751839,
+    "units": [
+      {
+        "type": "product",
+        "id": 1,
+        "name": "Colleen Luettgen IV",
+        "base_value": 5768710,
+        "paid_value": 5768710,
+        "deduction_amount": 576871,
+        "refund_amount": 5191839,
+        "lines": [
+          {
+            "order_item_id": 1,
+            "name": "Colleen Luettgen IV",
+            "base_value": 5768710,
+            "paid_value": 5768710,
+            "deduction_amount": 576871,
+            "refund_amount": 5191839
+          }
+        ]
+      },
+      {
+        "type": "bundle",
+        "id": 1,
+        "name": "بسته جامع مهارت‌های برنامه‌نویسی - استاندارد",
+        "base_value": 2400000,
+        "paid_value": 1800000,
+        "deduction_amount": 240000,
+        "refund_amount": 1560000,
+        "lines": [
+          {
+            "order_item_id": 2,
+            "name": "دوره جامع پایتون - دسترسی ویدیویی آنلاین",
+            "base_value": 1500000,
+            "paid_value": 1125000,
+            "deduction_amount": 150000,
+            "refund_amount": 975000
+          },
+          {
+            "order_item_id": 3,
+            "name": "وبینار عکاسی دیجیتال - دسترسی آنلاین (Skyroom)",
+            "base_value": 900000,
+            "paid_value": 675000,
+            "deduction_amount": 90000,
+            "refund_amount": 585000
+          }
+        ]
+      }
+    ]
+  }
+}

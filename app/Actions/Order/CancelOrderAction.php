@@ -7,12 +7,10 @@ namespace App\Actions\Order;
 use App\Actions\Admin\Discounts\ReleasePromotionUsageSlotsAction;
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\Order\OrderCancellationReasonEnum;
-use App\Enums\Order\OrderItemStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
 use App\Events\OrderStatusUpdatedEvent;
 use App\Models\Enrollment;
 use App\Models\Order;
-use App\Services\ProductReservationService;
 
 /**
  * Performs the cancellation transition and its effects on one order.
@@ -35,7 +33,7 @@ use App\Services\ProductReservationService;
 final readonly class CancelOrderAction
 {
     public function __construct(
-        private ProductReservationService $productReservationService,
+        private AbandonOrderLinesAction $abandonOrderLines,
         private ReleasePromotionUsageSlotsAction $releasePromotionUsageSlots,
     ) {}
 
@@ -50,16 +48,10 @@ final readonly class CancelOrderAction
         // A cancelled order no longer holds the coupon/promotion slot.
         $this->releasePromotionUsageSlots->handle($order);
 
-        $order->loadMissing('items');
-
-        foreach ($order->items as $item) {
-            // Only unpaid lines still hold a seat; a completed line consumed
-            // its reservation when payment landed, and releasing it again would
-            // hand the same seat to another order.
-            if ($item->status === OrderItemStatusEnum::PENDING) {
-                $this->productReservationService->release($item->product_delivery_option_id, $item->qty_ordered);
-            }
-        }
+        // Closing the pending lines is the shared "abandoned lines" rule: an
+        // order that never collected its bill closes them, while a settled one
+        // keeps a paid deposit line pending so refund actions can still reach it.
+        $this->abandonOrderLines->handle($order);
 
         // Cancelling revokes any entitlement the order still carries. An unpaid
         // order only ever has AWAITING_PAYMENT enrollments, so the wider filter

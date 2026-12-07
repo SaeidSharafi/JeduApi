@@ -241,6 +241,7 @@ return [
         'paid'               => 'Paid',
         'refunded'           => 'Refunded',
         'partially_refunded' => 'Partially Refunded',
+        'cancelled'          => 'Cancelled',
     ],
     'OrderProvisioningTriggerEnum' => [
         'any_payment'     => 'Any Payment',

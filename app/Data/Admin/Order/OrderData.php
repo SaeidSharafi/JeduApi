@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data\Admin\Order;
 
 use App\Contracts\WalletTransactionSourceableDataContract;
+use App\Data\Admin\Refund\OrderRefundData;
 use App\Data\Admin\User\ShowUserData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Order\OrderPaymentStatusEnum;
@@ -12,7 +13,10 @@ use App\Enums\Order\OrderStatusEnum;
 use App\Models\BundlePurchase;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Refund;
 use Hekmatinasser\Verta\Verta;
+use Illuminate\Support\Collection;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\EnumCast;
@@ -37,9 +41,25 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
         public int $tax_amount,
         public int $grand_total,
         public int $total_paid,
+        /**
+         * Money actually returned to the customer.
+         */
         public int $total_refunded,
+        /**
+         * Fees the shop retained across the order's completed refunds.
+         */
+        public int $total_deduction,
+        /**
+         * The part of the payment that is genuinely still outstanding:
+         * `max(0, total_paid − total_refunded − total_deduction)`.
+         */
+        public int $unrefunded_amount,
         public int $balance_due,
-        public int $full_value_grand_total,
+        /**
+         * The course value a prepayment order leaves outside the e-shop. It is
+         * information, not debt: `balance_due` is zero once the deposit lands.
+         */
+        public int $prepayment_remainder,
         public int $total_product_discount,
         public int $total_cart_discount,
         public int $total_discount,
@@ -60,6 +80,13 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
          * @var list<array<string, mixed>>
          */
         public array $items,
+        /**
+         * Every refund recorded against a line of this order, newest first.
+         *
+         * @var Collection<int, OrderRefundData>
+         */
+        #[DataCollectionOf(OrderRefundData::class)]
+        public Collection $refunds,
     ) {}
 
     public static function fromModel(Order $order): self
@@ -68,6 +95,7 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
             'items.vendor',
             'bundlePurchases.components.vendor',
             'bundlePurchases.components.enrollment',
+            'refunds',
         ]);
 
         return new self(
@@ -87,8 +115,10 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
             grand_total: $order->grand_total,
             total_paid: $order->total_paid,
             total_refunded: (int) $order->total_refunded,
+            total_deduction: $order->total_deduction,
+            unrefunded_amount: $order->unrefunded_amount,
             balance_due: $order->balance_due,
-            full_value_grand_total: $order->full_value_grand_total,
+            prepayment_remainder: $order->prepayment_remainder,
             total_product_discount: $order->total_product_discount,
             total_cart_discount: $order->total_cart_discount,
             total_discount: $order->total_discount,
@@ -101,6 +131,10 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
             updated_at: $order->updated_at ? Verta::instance($order->updated_at->toDateTime()) : null,
             customer_snapshot: $order->customer_snapshot_json ?? [],
             items: self::lineItems($order),
+            refunds: $order->refunds
+                ->sortByDesc('id')
+                ->map(fn (Refund $refund): OrderRefundData => OrderRefundData::fromModel($refund))
+                ->values(),
         );
     }
 

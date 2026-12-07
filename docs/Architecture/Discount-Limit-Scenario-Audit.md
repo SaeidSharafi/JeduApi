@@ -342,8 +342,9 @@ capacity against promotion and coupon caps (blocked by #156). Frontier: #152, #1
   mark a deposit down.
 - **Measurement basis (Q3, #149)** — add one consistent-basis number (effective prices, all lines) for
   condition measurement and point `cart_value_over` at it, so the flag only selects the *set*;
-  `subtotal_all_items` stays base-priced because `orders.full_value_grand_total`/`balance_due`
-  depend on it.
+  `subtotal_all_items` stays base-priced as the full-value audit trail. It no longer feeds a
+  payable amount: `orders.subtotal` is rebuilt from the order lines, and `balance_due` is
+  `grand_total − total_paid`.
 - **Wallet credit destination (#151)** — agreed as intended: a promotion's "add wallet credit" is a
   non-withdrawable gift credit. Follow-up only: rename the action label/description so admins are
   not misled; not a money bug.

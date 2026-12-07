@@ -13,13 +13,13 @@
         "subtotal": 5768710,
         "discount_amount": 0,
         "tax_amount": 0,
-        "grand_total": 5768710,
+        "grand_total": 9675,
         "total_paid": 0,
-        "balance_due": 5768710,
+        "balance_due": 9675,
         "admin_notes": null,
         "status": {
-          "value": "completed",
-          "label": "enums.OrderStatusEnum.completed"
+          "value": "pending",
+          "label": "enums.OrderStatusEnum.pending"
         },
         "payment_status": {
           "value": "pending",
@@ -32,7 +32,7 @@
             "id": 1,
             "order_id": 1,
             "customer_id": 17,
-            "staff_id": null,
+            "created_by": null,
             "amount": 2000,
             "method": {
               "value": "bank_transfer",
@@ -55,7 +55,7 @@
             "name": "Colleen Luettgen IV",
             "sku": "online_service2577",
             "price": 5768710,
-            "total": 5768710,
+            "total": 9675,
             "payment_type": {
               "value": "pre_payment",
               "label": "enums.OrderItemPaymentTypeEnum.pre_payment"
@@ -65,7 +65,10 @@
             "total_refunded": 0,
             "bundle_purchase_id": null
           }
-        ]
+        ],
+        "total_product_discount": 0,
+        "total_discount": 0,
+        "prepayment_remainder": 5759035
       }
     ],
     "first_page_url": "http://jedu.test/api/v1/admin/order?page=1",

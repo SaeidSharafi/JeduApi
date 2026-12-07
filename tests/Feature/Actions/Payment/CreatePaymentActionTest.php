@@ -68,9 +68,9 @@ describe('CreatePaymentAction', function (): void {
             [
                 'product_delivery_option_id' => $this->prodcutDeliveryOption->id,
                 'qty_ordered'                => 1,
-                'payment_type'               => OrderItemPaymentTypeEnum::PRE_PAYMENT->value,
+                'payment_type'               => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
                 'price'                      => 100000,
-                'total'                      => 20000,
+                'total'                      => 100000,
                 'name'                       => 'Workshop',
             ],
         ];

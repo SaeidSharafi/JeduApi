@@ -17,7 +17,6 @@
     "discount_amount": 0,
     "tax_amount": 0,
     "grand_total": 3750000,
-    "full_value_grand_total": 4350000,
     "total_product_discount": 600000,
     "total_cart_discount": 0,
     "total_discount": 600000,
@@ -157,7 +156,7 @@
       {
         "uuid": "a1000001-0000-4000-a000-000000000001",
         "id": 1,
-        "amount": 1950000,
+        "amount": 3750000,
         "method": {
           "value": "mellat_gateway",
           "label": "درگاه ملت"
@@ -170,7 +169,9 @@
         "attempt_count": 1,
         "transactions": null
       }
-    ]
+    ],
+    "total_refunded": 0,
+    "prepayment_remainder": 0
   },
   "metadata": []
 }

@@ -4,9 +4,9 @@
     "amount_due": 151000,
     "payment_type": {
       "value": "initial_payment",
-      "label": "enums.NextPaymentTypeEnum.initial_payment"
+      "label": "پرداخت اولیه"
     },
-    "summary_description": "این پرداخت فقط شامل پیش‌پرداخت‌ها می‌باشد. برای تسویه کامل، می‌توانید بعدا پرداخت دیگری اضافه کنید.",
+    "summary_description": "این پرداخت تنها پیش‌پرداخت را پوشش می‌دهد. مابقی ارزش دوره خارج از فروشگاه تسویه می‌شود و فروشگاه دیگر هیچ مبلغی برای پرداخت این سفارش نشان نمی‌دهد.",
     "line_item_details": [
       {
         "type": {

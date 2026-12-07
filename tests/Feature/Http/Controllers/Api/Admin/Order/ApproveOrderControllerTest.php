@@ -13,6 +13,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\Payment\Digipay\Data\DeliverResponse;
 use App\Services\Payment\Digipay\DigipayAdminService;
+use Illuminate\Support\Facades\Queue;
 use Mockery\MockInterface;
 
 use function Pest\Laravel\postJson;
@@ -21,16 +22,22 @@ uses(Tests\Support\Traits\AuthTestTrait::class);
 
 beforeEach(function (): void {
     $this->customer = User::factory()->create();
+
+    // Approval completes items and announces the order, which plans provider
+    // provisioning. phpunit.xml runs the sync queue, so an un-faked job would
+    // call the real Moodle/BBB/Skyroom endpoint for whichever random product the
+    // item factory picked (intermittent 503). This test asserts the transition,
+    // not provisioning.
+    Queue::fake();
 });
 
 it('approves an order with full payment successfully', function (): void {
     $this->authorized_user([PermissionEnum::ORDER_APPROVE]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     OrderItem::factory()->create([
@@ -58,10 +65,9 @@ it('fails to approve order with insufficient payment', function (): void {
     $this->authorized_user([PermissionEnum::ORDER_APPROVE]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     OrderItem::factory()->create([
@@ -88,10 +94,9 @@ it('approves an order with pre_payment items when prepayment amount is paid', fu
     $this->authorized_user([PermissionEnum::ORDER_APPROVE]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     OrderItem::factory()->create([
@@ -171,10 +176,9 @@ it('approves a Digipay CREDIT order with delivery confirmation success', functio
     $this->authorized_user([PermissionEnum::ORDER_APPROVE]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     OrderItem::factory()->create([
@@ -221,10 +225,9 @@ it('returns validation error when Digipay delivery confirmation fails', function
     $this->authorized_user([PermissionEnum::ORDER_APPROVE]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     OrderItem::factory()->create([
@@ -271,10 +274,9 @@ it('keeps order pending when Digipay delivery fails before DB completion transac
     $this->authorized_user([PermissionEnum::ORDER_APPROVE]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $this->customer->id,
-        'status'                 => OrderStatusEnum::PENDING,
-        'grand_total'            => 1000000,
-        'full_value_grand_total' => 1000000,
+        'customer_id' => $this->customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 1000000,
     ]);
 
     OrderItem::factory()->create([

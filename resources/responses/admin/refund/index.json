@@ -33,6 +33,9 @@
           "grand_total": 3300000,
           "total_paid": 3300000,
           "balance_due": 0,
+          "total_product_discount": 0,
+          "total_discount": 0,
+          "prepayment_remainder": 0,
           "admin_notes": null,
           "status": {
             "value": "completed",

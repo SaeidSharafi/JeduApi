@@ -8,6 +8,7 @@ use App\Actions\Admin\Discounts\RecordPromotionUsageAction;
 use App\Actions\Admin\Discounts\SettleCompletedOrderAction;
 use App\Actions\Admin\Discounts\ValidatePromotionPerCustomerLimitAction;
 use App\Actions\Admin\ProductDeliveryOption\ValidateBundleCompositionAction;
+use App\Actions\Order\AbandonOrderLinesAction;
 use App\Data\Admin\Order\OrderCreateData;
 use App\Data\Admin\Order\OrderItemCreateData;
 use App\Data\Admin\ProductDeliveryOption\ProductDeliveryOptionShowData;
@@ -26,6 +27,7 @@ use App\Models\ProductDeliveryOption;
 use App\Models\User;
 use App\Services\BundleAvailabilityService;
 use App\Services\Discounts\OrderCalculationService;
+use App\Services\OrderReceiptTotals;
 use App\Services\OrderStatusService;
 use App\Services\ProductPriceService;
 use App\Services\ProductReservationService;
@@ -47,6 +49,8 @@ final readonly class CreateOrderAction
         private CreateBundlePurchaseAction $createBundlePurchase,
         private ValidateBundleCompositionAction $validateBundleComposition,
         private OrderStatusService $orderStatusService,
+        private OrderReceiptTotals $orderReceiptTotals,
+        private AbandonOrderLinesAction $abandonOrderLines,
     ) {}
 
     /**
@@ -129,13 +133,21 @@ final readonly class CreateOrderAction
                 // STEP 3: BUILD THE ORDER ITEM DATA FROM THE CONTEXT
                 // All manual calculation is removed. We just map the results.
                 // =================================================================
-                // PRE_PAYMENT items do NOT receive product-level discounts in pricing_metadata
+                // PRE_PAYMENT items do NOT receive product-level discounts in pricing_metadata.
+                // A gift line is fully discounted through its cart-level discount_amount, so
+                // counting the product's own discount as well would double the receipt discount.
                 $isPrePayment = $calculatedItem->payment_type === OrderItemPaymentTypeEnum::PRE_PAYMENT;
+                $isGift       = $calculatedItem->is_gift;
 
                 $basePriceAmount       = $calculatedItem->product_delivery_option->price * $calculatedItem->qty;
                 $paidAmount            = max(0, $calculatedItem->total);
-                $productDiscountAmount = $isPrePayment ? 0 : $priceData->discount_amount * $calculatedItem->qty;
+                $productDiscountAmount = ($isPrePayment || $isGift) ? 0 : $priceData->discount_amount * $calculatedItem->qty;
                 $totalDiscountAmount   = $isPrePayment ? 0 : max(0, $basePriceAmount - $paidAmount);
+                // `discount_amount` is the key the receipt totals read
+                // (`OrderItem::productDiscountAmount()`), so a gift must zero
+                // this one too — otherwise its featured-price discount is
+                // subtracted on top of the 100% cart discount.
+                $metadataDiscountAmount = $isGift ? 0 : $priceData->discount_amount;
 
                 $orderItemsData->push([
                     'product_delivery_option_id' => $calculatedItem->product_delivery_option->id,
@@ -171,15 +183,32 @@ final readonly class CreateOrderAction
                         'product_discount_amount' => $productDiscountAmount,
                         'cart_discount_amount'    => $calculatedItem->discount_amount,
                         'total_discount_amount'   => $totalDiscountAmount,
-                        'discount_type'           => $priceData->discount_type,
-                        'discount_amount'         => $priceData->discount_amount,
-                        'discount_percentage'     => $priceData->discount_percentage,
+                        'discount_type'           => $isGift ? null : $priceData->discount_type,
+                        'discount_amount'         => $metadataDiscountAmount,
+                        'discount_percentage'     => $isGift ? null : $priceData->discount_percentage,
                     ],
                     'prepayment_amount' => $deliveryOption->prepayment_amount,
                     'tax_amount'        => 0, // Placeholder
                 ]);
             }
             $grandTotal = $context->calculateGrandTotal();
+
+            // The receipt's goods total is the catalogue value before any
+            // discount: standalone lines at their base price and Bundle lines
+            // at their component base value. `calculateSubtotal()` is the
+            // as-if-full-payment value (after product discounts), so it cannot
+            // serve as the receipt row that `total_discount` is subtracted from.
+            $baseSubtotal = $this->orderReceiptTotals->subtotal(
+                $orderItemsData->all(),
+                $bundles->map(
+                    fn (ProductDeliveryOption $bundle): int => (int) $bundle->bundleComponents->sum('price')
+                )->all(),
+            );
+
+            // Persist the outside-shop part of a deposit line once, from the
+            // same line data the order items are built from. It never changes
+            // afterwards, so no payload has to load items to render it.
+            $prepaymentRemainder = $this->orderReceiptTotals->prepaymentRemainder($orderItemsData->all());
 
             $order = Order::create([
                 'increment_id'     => Order::generateIncrementId(),
@@ -198,11 +227,11 @@ final readonly class CreateOrderAction
                 'total_qty_ordered'      => $context->items->sum('qty'),
 
                 // --- TOTALS CALCULATED FROM CONTEXT (SINGLE SOURCE OF TRUTH) ---
-                'grand_total'            => $grandTotal,
-                'full_value_grand_total' => $context->subtotal_all_items,
-                'subtotal'               => $context->calculateSubtotal(),
-                'discount_amount'        => $context->calculateTotalDiscount(),
-                'tax_amount'             => 0,
+                'grand_total'          => $grandTotal,
+                'subtotal'             => $baseSubtotal,
+                'prepayment_remainder' => $prepaymentRemainder,
+                'discount_amount'      => $context->calculateTotalDiscount(),
+                'tax_amount'           => 0,
 
                 // --- AUDIT TRAIL FOR CART DISCOUNTS ---
                 'applied_cart_discounts_json' => ! empty($context->applied_cart_discounts)
@@ -223,6 +252,13 @@ final readonly class CreateOrderAction
                 $this->createBundlePurchase->handle($order, $bundle);
             }
             $order->refresh();
+
+            // An order created directly as cancelled or failed never collects
+            // its bill, so the lines it just reserved are abandoned exactly as
+            // a cancellation abandons them.
+            if (in_array($order->status, [OrderStatusEnum::CANCELLED, OrderStatusEnum::FAILED], true)) {
+                $this->abandonOrderLines->handle($order);
+            }
 
             // Record one usage slot per applied Promotion — the pending slot
             // holds the per-customer allowance until completion/cancellation.
@@ -350,6 +386,20 @@ final readonly class CreateOrderAction
         ) {
             throw ValidationException::withMessages([
                 "items.{$key}" => __('messages.order.prepayment_not_available', [
+                    'product' => $deliveryOption->name,
+                ]),
+            ]);
+        }
+
+        // The deposit may not exceed the catalogue price: it would bill more than
+        // the course is worth and break the receipt invariant (the remainder is
+        // clamped at 0). Checked after the payment-intent rules so an order that
+        // cannot be a deposit at all still reports that reason first.
+        if ($itemData->payment_type === OrderItemPaymentTypeEnum::PRE_PAYMENT->value
+            && (int) $deliveryOption->prepayment_amount > (int) $deliveryOption->price
+        ) {
+            throw ValidationException::withMessages([
+                "items.{$key}" => __('messages.order.deposit_exceeds_price', [
                     'product' => $deliveryOption->name,
                 ]),
             ]);

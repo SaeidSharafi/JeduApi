@@ -8,6 +8,7 @@ use App\Contracts\WalletTransactionSourceableContract;
 use App\Enums\Order\OrderCancellationReasonEnum;
 use App\Enums\Order\OrderPaymentStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
+use App\Enums\Order\RefundStatusEnum;
 use App\Services\OrderIncrementIdService;
 use App\Traits\HasAuditor;
 use Database\Factories\OrderFactory;
@@ -43,8 +44,8 @@ final class Order extends Model implements WalletTransactionSourceableContract
             'discount_amount',
             'tax_amount',
             'grand_total',
-            'full_value_grand_total',
             'total_refunded',
+            'prepayment_remainder',
             'currency_code',
             'applied_coupon_code',
             'applied_cart_discounts_json',
@@ -164,47 +165,56 @@ final class Order extends Model implements WalletTransactionSourceableContract
     /**
      * Accessor to get the live payment status of the order.
      *
+     * Refund status is driven by refund completeness, not by how much money
+     * came back: an order whose every commercial line is refunded reports
+     * `refunded` even when a deduction (`total_deduction`) makes the returned
+     * money smaller than the paid money. Some refunded lines report
+     * `partially_refunded`. The money facts live next to the badge —
+     * `total_refunded` (returned), `total_deduction` (retained fee) and
+     * `unrefunded_amount` (genuinely outstanding).
+     *
+     * A closed order (`OrderStatusEnum::closesPaymentAttempts()`) never reports
+     * `pending`: nothing more can be collected. `cancelled` and `failed` both
+     * close without money and therefore map to `cancelled` — the `failed`
+     * status is about the order lifecycle, not about a customer who still owes
+     * money. A `completed` order without money is a settled comp order and maps
+     * to `paid`. A closed order that did receive money still uses the
+     * paid/partially-paid ladder below.
+     *
      * @return Attribute<string, never>
      */
     public function paymentStatus(): Attribute
     {
         return Attribute::make(
-            get: function () {
-                $totalPaid = $this->total_paid;
+            get: function (): string {
+                $totalPaid     = $this->total_paid;
+                $totalRefunded = (int) ($this->total_refunded ?? 0);
 
-                if ($this->grand_total <= 0 && $totalPaid >= 0) {
+                // Refund completeness, not refunded money: a deduction makes
+                // the returned money smaller than the paid money without
+                // leaving anything to refund, so it must not downgrade a
+                // finished refund to `partially_refunded`.
+                if ($this->status === OrderStatusEnum::REFUNDED) {
+                    return OrderPaymentStatusEnum::REFUNDED->value;
+                }
+
+                if ($totalRefunded > 0 || $this->status === OrderStatusEnum::PARTIALLY_REFUNDED) {
+                    return OrderPaymentStatusEnum::PARTIALLY_REFUNDED->value;
+                }
+
+                // The two refund statuses returned above, so this branch only ever
+                // sees completed, cancelled or failed.
+                if ($this->status->closesPaymentAttempts() && $totalPaid <= 0) {
+                    return $this->status === OrderStatusEnum::COMPLETED
+                        ? OrderPaymentStatusEnum::PAID->value
+                        : OrderPaymentStatusEnum::CANCELLED->value;
+                }
+
+                if ($this->grand_total <= 0) {
                     return OrderPaymentStatusEnum::PAID->value;
                 }
 
                 if ($totalPaid >= $this->grand_total) {
-                    return OrderPaymentStatusEnum::PAID->value;
-                }
-
-                if ($totalPaid > 0) {
-                    return OrderPaymentStatusEnum::PARTIALLY_PAID->value;
-                }
-
-                // Rule 3: If no payment has been made, it's PENDING.
-                return OrderPaymentStatusEnum::PENDING->value;
-            }
-        );
-    }
-
-    /**
-     * @return Attribute<string, never>
-     */
-    public function overallPaymentStatus(): Attribute
-    {
-        return Attribute::make(
-            get: function () {
-                $totalPaid = $this->total_paid;
-                $fullValue = $this->full_value_grand_total;
-
-                if ($fullValue <= 0) {
-                    return OrderPaymentStatusEnum::PAID->value;
-                }
-
-                if ($totalPaid >= $fullValue) {
                     return OrderPaymentStatusEnum::PAID->value;
                 }
 
@@ -227,16 +237,15 @@ final class Order extends Model implements WalletTransactionSourceableContract
             'discount_amount'               => 'integer',
             'tax_amount'                    => 'integer',
             'grand_total'                   => 'integer',
-            'full_value_grand_total'        => 'integer',
             'status'                        => OrderStatusEnum::class,
             'cancelled_at'                  => 'datetime',
             'cancelled_reason'              => OrderCancellationReasonEnum::class,
-            'payment_status'                => OrderPaymentStatusEnum::class,
             'created_at'                    => 'datetime',
             'updated_at'                    => 'datetime',
             'discount_usage_incremented_at' => 'datetime',
             'total_paid'                    => 'integer',
             'total_refunded'                => 'integer',
+            'prepayment_remainder'          => 'integer',
         ];
     }
 
@@ -262,21 +271,30 @@ final class Order extends Model implements WalletTransactionSourceableContract
     }
 
     /**
-     * Accessor to get the current outstanding balance.
+     * Accessor to get the amount the customer still owes the shop.
      *
-     * NOTE: As of the current implementation, pre-payment courses settle their
-     * remainder offline (in-person at our station), so PENDING orders always
-     * have balance_due === full_value_grand_total. Partial online payments are
-     * not yet enabled. This accessor exists for future installment / online
-     * rest-payment features. When installments ship, revisit retry-payment
-     * flows and the provisioning trigger config.
+     * This is the billable total minus completed payments, never the
+     * pre-discount catalogue value: a discount is real money the customer no
+     * longer owes. A prepayment order is billed only its deposit, so once that
+     * deposit lands its balance_due is zero; the rest of the course value is
+     * tracked separately by the `prepayment_remainder` column and settled
+     * outside the e-shop.
+     *
+     * Closed orders owe nothing, regardless of what was billed — a completed
+     * order is settled even when it was never charged.
      *
      * @return Attribute<int, never>
      */
     protected function balanceDue(): Attribute
     {
         return Attribute::make(
-            get: fn (): int => $this->full_value_grand_total - $this->total_paid,
+            get: function (): int {
+                if ($this->status->closesPaymentAttempts()) {
+                    return 0;
+                }
+
+                return max(0, $this->grand_total - $this->total_paid);
+            }
         );
     }
 
@@ -287,6 +305,49 @@ final class Order extends Model implements WalletTransactionSourceableContract
     {
         return Attribute::make(
             get: fn (): int => $this->total_paid - (int) ($this->total_refunded ?? 0),
+        );
+    }
+
+    /**
+     * Fees the institute retained across this order's completed refunds.
+     *
+     * A deduction lowers the refunded money without changing the fact that the
+     * order is fully refunded, so the retained amount is reported next to
+     * `total_refunded` instead of being inferred from the gap between paid and
+     * refunded money.
+     *
+     * @return Attribute<int, never>
+     */
+    protected function totalDeduction(): Attribute
+    {
+        return Attribute::make(
+            get: function (): int {
+                $refunds = $this->relationLoaded('refunds')
+                    ? $this->refunds->where('status', RefundStatusEnum::COMPLETED)
+                    : $this->refunds()->where('status', RefundStatusEnum::COMPLETED->value)->get();
+
+                return (int) $refunds->sum('deduction_amount');
+            },
+        );
+    }
+
+    /**
+     * The part of the payment that is genuinely still outstanding.
+     *
+     * `total_refunded` is the money actually returned and `total_deduction` the
+     * fee the shop kept, so what remains unrefunded is the payment minus both.
+     * A fully refunded order with a deduction reports zero here even though the
+     * returned money is below the paid money.
+     *
+     * @return Attribute<int, never>
+     */
+    protected function unrefundedAmount(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): int => max(
+                0,
+                $this->total_paid - (int) ($this->total_refunded ?? 0) - $this->total_deduction,
+            ),
         );
     }
 

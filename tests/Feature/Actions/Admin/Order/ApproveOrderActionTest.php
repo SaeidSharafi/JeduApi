@@ -34,7 +34,6 @@ it('dispatches OrderStatusUpdatedEvent exactly once and completes the order on a
         'customer_id'                 => $customer->id,
         'status'                      => $status,
         'grand_total'                 => 1000000,
-        'full_value_grand_total'      => 1000000,
         'applied_coupon_code'         => 'SAVE10',
         'applied_cart_discounts_json' => [
             [
@@ -155,6 +154,83 @@ it('refuses to approve a deposit order that underpaid the deposit', function ():
         'customer_id' => $customer->id,
         'method'      => PaymentMethodEnum::WALLET,
         'amount'      => 20000,
+        'status'      => PaymentStatusEnum::COMPLETED,
+    ]);
+
+    expect(fn () => app(ApproveOrderAction::class)->handle($order))
+        ->toThrow(Illuminate\Validation\ValidationException::class);
+
+    expect($order->fresh()->status)->toBe(OrderStatusEnum::PENDING);
+});
+
+it('approves a two-seat deposit line whose legacy total still holds the full price', function (): void {
+    Event::fake([OrderStatusUpdatedEvent::class]);
+
+    $customer = User::factory()->create();
+    $option   = ProductDeliveryOption::factory()->create(['price' => 100000, 'prepayment_amount' => 25000]);
+
+    $order = Order::factory()->create([
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 50000,
+    ]);
+
+    OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => $option->id,
+        'qty_ordered'                => 2,
+        'payment_type'               => OrderItemPaymentTypeEnum::PRE_PAYMENT,
+        'price'                      => 100000,
+        'prepayment_amount'          => 25000,
+        // Legacy row: the total is the full price, not the deposit, so the
+        // coverage check must read prepayment_amount × qty_ordered.
+        'discount_amount' => 0,
+        'total'           => 200000,
+        'status'          => OrderItemStatusEnum::PENDING,
+    ]);
+
+    Payment::factory()->create([
+        'order_id'    => $order->id,
+        'customer_id' => $customer->id,
+        'method'      => PaymentMethodEnum::WALLET,
+        'amount'      => 50000,
+        'status'      => PaymentStatusEnum::COMPLETED,
+    ]);
+
+    app(ApproveOrderAction::class)->handle($order);
+
+    expect($order->fresh()->status)->toBe(OrderStatusEnum::COMPLETED);
+});
+
+it('refuses a two-seat deposit line one rial short of the deposit', function (): void {
+    Event::fake([OrderStatusUpdatedEvent::class]);
+
+    $customer = User::factory()->create();
+    $option   = ProductDeliveryOption::factory()->create(['price' => 100000, 'prepayment_amount' => 25000]);
+
+    $order = Order::factory()->create([
+        'customer_id' => $customer->id,
+        'status'      => OrderStatusEnum::PENDING,
+        'grand_total' => 50000,
+    ]);
+
+    OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => $option->id,
+        'qty_ordered'                => 2,
+        'payment_type'               => OrderItemPaymentTypeEnum::PRE_PAYMENT,
+        'price'                      => 100000,
+        'prepayment_amount'          => 25000,
+        'discount_amount'            => 0,
+        'total'                      => 200000,
+        'status'                     => OrderItemStatusEnum::PENDING,
+    ]);
+
+    Payment::factory()->create([
+        'order_id'    => $order->id,
+        'customer_id' => $customer->id,
+        'method'      => PaymentMethodEnum::WALLET,
+        'amount'      => 49999,
         'status'      => PaymentStatusEnum::COMPLETED,
     ]);
 

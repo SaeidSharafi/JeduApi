@@ -23,9 +23,8 @@ it('creates a payment transaction record when processing wallet payment', functi
     $wallet->update(['balance' => 1000000]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $user->id,
-        'grand_total'            => 500000,
-        'full_value_grand_total' => 500000,
+        'customer_id' => $user->id,
+        'grand_total' => 500000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -58,9 +57,8 @@ it('increments attempt number for subsequent transaction attempts', function ():
     $wallet->update(['balance' => 2000000]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $user->id,
-        'grand_total'            => 500000,
-        'full_value_grand_total' => 500000,
+        'customer_id' => $user->id,
+        'grand_total' => 500000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -99,9 +97,8 @@ it('stores gateway metadata in transaction record', function (): void {
     $wallet->update(['balance' => 1000000]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $user->id,
-        'grand_total'            => 500000,
-        'full_value_grand_total' => 500000,
+        'customer_id' => $user->id,
+        'grand_total' => 500000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -130,9 +127,8 @@ it('updates payment with last_gateway_reference after transaction', function ():
     $wallet->update(['balance' => 1000000]);
 
     $order = Order::factory()->create([
-        'customer_id'            => $user->id,
-        'grand_total'            => 500000,
-        'full_value_grand_total' => 500000,
+        'customer_id' => $user->id,
+        'grand_total' => 500000,
     ]);
 
     $payment = Payment::factory()->create([
@@ -157,9 +153,9 @@ it('generates unique transaction references for concurrent payments', function (
     $wallet = $user->wallet;
     $wallet->update(['balance' => 5000000]);
 
-    $order1 = Order::factory()->create(['customer_id' => $user->id, 'grand_total' => 100000, 'full_value_grand_total' => 100000]);
-    $order2 = Order::factory()->create(['customer_id' => $user->id, 'grand_total' => 100000, 'full_value_grand_total' => 100000]);
-    $order3 = Order::factory()->create(['customer_id' => $user->id, 'grand_total' => 100000, 'full_value_grand_total' => 100000]);
+    $order1 = Order::factory()->create(['customer_id' => $user->id, 'grand_total' => 100000]);
+    $order2 = Order::factory()->create(['customer_id' => $user->id, 'grand_total' => 100000]);
+    $order3 = Order::factory()->create(['customer_id' => $user->id, 'grand_total' => 100000]);
 
     $payment1 = Payment::factory()->create([
         'order_id'    => $order1->id,

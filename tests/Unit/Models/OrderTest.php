@@ -30,7 +30,6 @@ test('to array', function (): void {
             'discount_amount'               => $order->discount_amount,
             'tax_amount'                    => $order->tax_amount,
             'grand_total'                   => $order->grand_total,
-            'full_value_grand_total'        => $order->full_value_grand_total,
             'currency_code'                 => $order->currency_code,
             'applied_cart_discounts_json'   => $order->applied_cart_discounts_json,
             'reward_intents_json'           => $order->reward_intents_json,
@@ -42,6 +41,7 @@ test('to array', function (): void {
             'discount_usage_incremented_at' => $order->discount_usage_incremented_at?->utc()->toJSON(),
             'payments'                      => $order->payments->toArray(),
             'total_refunded'                => $order->total_refunded,
+            'prepayment_remainder'          => $order->prepayment_remainder,
 
         ]);
 });
@@ -135,9 +135,7 @@ test('payment status', function (): void {
     ]);
     $order->refresh();
     expect($order->payment_status)
-        ->toEqual(OrderPaymentStatusEnum::PAID->value)
-        ->and($order->overall_payment_status)
-        ->toEqual(OrderPaymentStatusEnum::PARTIALLY_PAID->value);
+        ->toEqual(OrderPaymentStatusEnum::PAID->value);
 
 });
 

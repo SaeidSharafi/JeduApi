@@ -19,10 +19,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000, // Must match grand_total for balance_due calculation
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 500000,
         ]);
 
         Payment::factory()->create([
@@ -53,10 +52,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 500000,
         ]);
         $expectedWsdlUrl = config('payments.mellat.test_server_url');
         $fakeRefId       = 'ABCDEF1234567890';
@@ -85,26 +83,25 @@ describe('Retry Order Payment', function (): void {
             ->and($response->json('data.payment.status'))->toBe(PaymentStatusEnum::PENDING->value);
     });
 
-    it('allows partial payment retry if amount specified', function (): void {
-        // Arrange: Order with 500k balance
+    it('pays the whole outstanding balance when the retry sends no amount', function (): void {
+        // Arrange: Order with a 300k balance
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 300000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 300000,
         ]);
 
         $user->wallet->update(['balance' => 500000]);
 
-        // Act: Pay only 300k
+        // Act: the retry endpoint takes no amount, so it bills the balance.
         $response = $this->customer($user)
             ->postJson(route('api.v1.shop.student.orders.retry-payment', $order->increment_id), [
                 'payment_method' => PaymentMethodEnum::WALLET->value,
             ]);
 
-        // Assert: Partial payment accepted
+        // Assert: the whole balance is paid in one payment.
         $response->assertOk();
         $newPayment = $order->fresh()->payments()->latest()->first();
         expect($newPayment->amount)->toBe(300000);
@@ -115,10 +112,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::COMPLETED,
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::COMPLETED,
+            'grand_total' => 500000,
         ]);
 
         // Act
@@ -137,10 +133,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::CANCELLED,
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::CANCELLED,
+            'grand_total' => 500000,
         ]);
 
         // Act
@@ -159,10 +154,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING, // Still pending but fully paid
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING, // Still pending but fully paid
+            'grand_total' => 500000,
         ]);
 
         // Create completed payment for full amount
@@ -189,10 +183,9 @@ describe('Retry Order Payment', function (): void {
         // Arrange: Order belonging to different user
         $otherUser = User::factory()->create();
         $order     = Order::factory()->create([
-            'customer_id'            => $otherUser->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $otherUser->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 500000,
         ]);
 
         // Act: Current user tries to retry other user's order
@@ -211,10 +204,9 @@ describe('Retry Order Payment', function (): void {
         $user = User::factory()->create();
 
         $order = Order::factory()->create([
-            'customer_id'            => $user->id,
-            'status'                 => OrderStatusEnum::PENDING,
-            'grand_total'            => 500000,
-            'full_value_grand_total' => 500000,
+            'customer_id' => $user->id,
+            'status'      => OrderStatusEnum::PENDING,
+            'grand_total' => 500000,
         ]);
 
         // Act: No payment method
