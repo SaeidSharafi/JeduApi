@@ -80,6 +80,31 @@ final readonly class GatewayService
     }
 
     /**
+     * The customer-facing name of a payment method.
+     *
+     * The checkout gateway list renders the `label` staff configured for the
+     * gateway (`payments.<key>.label`), so payment history has to resolve the
+     * same value: renaming a gateway in admin settings must rename it
+     * everywhere the customer sees it. Methods without a gateway setting
+     * (`no_payment`, `simulator`) fall back to the enum translation.
+     */
+    public function labelFor(PaymentMethodEnum $method): string
+    {
+        $settingKey = $method->settingKey();
+
+        if ($settingKey !== null) {
+            $gateway = $this->settings->get($settingKey, $method->defaultConfig());
+            $label   = is_array($gateway) ? ($gateway['label'] ?? null) : null;
+
+            if (is_string($label) && $label !== '') {
+                return $label;
+            }
+        }
+
+        return $method->translate();
+    }
+
+    /**
      * Whether a gateway may be offered for the given purpose.
      *
      * `enabled` is the master switch for every purpose. Each purpose additionally

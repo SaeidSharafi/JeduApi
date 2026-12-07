@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 use App\Enums\Content\PublicationStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
+use App\Enums\Payment\PaymentMethodEnum;
+use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\System\MorphTypeEnum;
+use App\Enums\System\SettingKeyEnum;
 use App\Models\Course;
 use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Models\Term;
 use App\Models\User;
 use App\Models\Vendor;
+use App\Services\SettingsService;
 use Illuminate\Support\Str;
 
 use function Pest\Laravel\getJson;
@@ -234,5 +239,65 @@ describe('Order History - Show Endpoint', function (): void {
         $response = getJson(route('api.v1.shop.student.orders.show', ['order' => '999999999']));
 
         $response->assertNotFound();
+    });
+});
+
+describe('Order History - Payment method labels', function (): void {
+    test('names a payment with the configured gateway label', function (): void {
+        $order = Order::factory()->create([
+            'customer_id'    => $this->userA->id,
+            'increment_id'   => '100000010',
+            'status'         => OrderStatusEnum::COMPLETED->value,
+            'customer_email' => $this->userA->email,
+            'customer_phone' => '09123456789',
+            'grand_total'    => 500000,
+        ]);
+
+        Payment::factory()->create([
+            'order_id'    => $order->id,
+            'customer_id' => $this->userA->id,
+            'amount'      => 500000,
+            'method'      => PaymentMethodEnum::ACECR_LEGACY_GATEWAY,
+            'status'      => PaymentStatusEnum::COMPLETED,
+        ]);
+
+        // Staff renamed the gateway in admin settings: the checkout list already
+        // shows this label, so the order detail must show it too.
+        app(SettingsService::class)->set(
+            SettingKeyEnum::ACECR_LEGACY,
+            [...config('payments.acecr_legacy'), 'label' => 'ملت'],
+        );
+
+        $this->customer($this->userA);
+
+        getJson(route('api.v1.shop.student.orders.show', ['order' => $order->increment_id]))
+            ->assertOk()
+            ->assertJsonPath('data.payments.0.method.value', 'acecr_legacy_gateway')
+            ->assertJsonPath('data.payments.0.method.label', 'ملت');
+    });
+
+    test('falls back to the configured gateway name when staff never renamed it', function (): void {
+        $order = Order::factory()->create([
+            'customer_id'    => $this->userA->id,
+            'increment_id'   => '100000011',
+            'status'         => OrderStatusEnum::COMPLETED->value,
+            'customer_email' => $this->userA->email,
+            'customer_phone' => '09123456789',
+            'grand_total'    => 500000,
+        ]);
+
+        Payment::factory()->create([
+            'order_id'    => $order->id,
+            'customer_id' => $this->userA->id,
+            'amount'      => 500000,
+            'method'      => PaymentMethodEnum::MELLAT_GATEWAY,
+            'status'      => PaymentStatusEnum::COMPLETED,
+        ]);
+
+        $this->customer($this->userA);
+
+        getJson(route('api.v1.shop.student.orders.show', ['order' => $order->increment_id]))
+            ->assertOk()
+            ->assertJsonPath('data.payments.0.method.label', config('payments.mellat.label'));
     });
 });

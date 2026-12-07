@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data\Shop\Payment;
 
+use App\Data\Transformer\PaymentMethodLabelTransformer;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentPurposeEnum;
@@ -21,7 +22,7 @@ final class PaymentData extends Data
         public string $uuid,
         public int $id,
         public int $amount,
-        #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
+        #[WithCast(EnumCast::class), WithTransformer(PaymentMethodLabelTransformer::class)]
         public PaymentMethodEnum $method,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public PaymentStatusEnum $status,
