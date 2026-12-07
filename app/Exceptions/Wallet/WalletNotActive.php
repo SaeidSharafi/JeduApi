@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Exceptions\Wallet;
 
 use App\Contracts\ApiResponseInterface;
+use App\Http\Responses\ShopPaymentOutcomeResponse;
 use Illuminate\Http\Request;
 
 final class WalletNotActive extends WalletException
@@ -21,6 +22,11 @@ final class WalletNotActive extends WalletException
 
     public function render(Request $request): ApiResponseInterface
     {
+        $response = app(ShopPaymentOutcomeResponse::class)->walletFailure($request, $this);
+
+        if ($response !== null) {
+            return $response;
+        }
 
         return apiResponse()->validationErrors(
             [$this->getMessage()],

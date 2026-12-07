@@ -24,7 +24,7 @@ final readonly class GatewayService
     public function getShopActiveGatewaysDetails(PaymentPurposeEnum $purpose = PaymentPurposeEnum::ORDER): array
     {
         $gateways = [];
-        if ($this->simulatorIsAvailable()) {
+        if ($purpose === PaymentPurposeEnum::ORDER && $this->simulatorIsAvailable()) {
             $gateways[] = $this->simulatorGateway()->toArray();
         }
 
@@ -38,7 +38,7 @@ final readonly class GatewayService
                 continue;
             }
 
-            if (! $this->isEligible($gatewayData, $purpose)) {
+            if (! $this->isEligible($gatewayData, $purpose, $method)) {
                 continue;
             }
 
@@ -57,7 +57,7 @@ final readonly class GatewayService
     public function getShopActiveGateways(PaymentPurposeEnum $purpose = PaymentPurposeEnum::ORDER): array
     {
         $gateways = [];
-        if ($this->simulatorIsAvailable()) {
+        if ($purpose === PaymentPurposeEnum::ORDER && $this->simulatorIsAvailable()) {
             $gateways[] = PaymentMethodEnum::SIMULATOR->value;
         }
 
@@ -71,7 +71,7 @@ final readonly class GatewayService
                 continue;
             }
 
-            if ($this->isEligible($gatewayData, $purpose)) {
+            if ($this->isEligible($gatewayData, $purpose, $method)) {
                 $gateways[] = $method->value;
             }
         }
@@ -85,11 +85,14 @@ final readonly class GatewayService
      * `enabled` is the master switch for every purpose. Each purpose additionally
      * requires its own flag: `shop_enabled` for checkout, `wallet_topup_enabled`
      * for wallet top-up. The two context flags are deliberately independent, so a
-     * gateway can be available for top-up without being offered at checkout.
+     * supported gateway can be available for top-up without being offered at checkout.
+     * Wallet and bank transfer are intrinsically ineligible for top-up, regardless
+     * of their setting flag. The E2E simulator only supports order checkout, so it
+     * is never offered for top-up either.
      *
      * @param  array<string, mixed>  $gatewayData
      */
-    private function isEligible(array $gatewayData, PaymentPurposeEnum $purpose): bool
+    private function isEligible(array $gatewayData, PaymentPurposeEnum $purpose, PaymentMethodEnum $method): bool
     {
         if (! (bool) ($gatewayData['enabled'] ?? false)) {
             return false;
@@ -97,7 +100,8 @@ final readonly class GatewayService
 
         return match ($purpose) {
             PaymentPurposeEnum::ORDER        => (bool) ($gatewayData['shop_enabled'] ?? false),
-            PaymentPurposeEnum::WALLET_TOPUP => (bool) ($gatewayData['wallet_topup_enabled'] ?? false),
+            PaymentPurposeEnum::WALLET_TOPUP => ! in_array($method, [PaymentMethodEnum::WALLET, PaymentMethodEnum::BANK_TRANSFER], true)
+                && (bool) ($gatewayData['wallet_topup_enabled'] ?? false),
         };
     }
 
@@ -113,7 +117,7 @@ final readonly class GatewayService
             'key'                  => PaymentMethodEnum::SIMULATOR->value,
             'enabled'              => true,
             'shop_enabled'         => true,
-            'wallet_topup_enabled' => true,
+            'wallet_topup_enabled' => false,
             'label'                => config('payments.simulator.label'),
             'description'          => config('payments.simulator.description'),
             'icon_url'             => config('payments.simulator.icon'),

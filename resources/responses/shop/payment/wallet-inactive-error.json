@@ -1,0 +1,14 @@
+{
+    "message": "User wallet is not active.",
+    "errors": {
+        "wallet": "User wallet is not active."
+    },
+    "metadata": [],
+    "data": {
+        "status": "failed",
+        "order_id": null,
+        "payment_id": null,
+        "error_code": "WALLET_NOT_ACTIVE",
+        "can_retry": false
+    }
+}

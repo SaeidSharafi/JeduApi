@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Payment\PaymentStatusEnum;
+use App\Exceptions\Gateway\DigipayException;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Payment\SoapClientFactory;
@@ -67,6 +68,22 @@ it('uses the same outcome fields for gateway initiation on retry and topup', fun
     'topup timeout'  => ['topup', 'timeout', 'unknown', 504],
 ]);
 
+it('does not classify unconfirmed Digipay verification states as declines', function (int $providerCode, string $expectedStatus): void {
+    $action    = app(App\Actions\Shop\Payment\BuildPaymentResponseAction::class);
+    $exception = new DigipayException('untrusted provider text', $providerCode, ['raw' => 'untrusted context']);
+
+    $outcome = $action->handle(exception: $exception);
+
+    expect($outcome->status)->toBe($expectedStatus)
+        ->and($outcome->error_code)->toBe('DIGIPAY_ERROR_'.$providerCode)
+        ->and($outcome->can_retry)->toBeFalse();
+    expect($action->message($outcome, $exception))->not->toContain('untrusted provider text');
+})->with([
+    'in progress'                => [9004, 'pending'],
+    'verification timeout'       => [9009, 'unknown'],
+    'indeterminate verification' => [9011, 'unknown'],
+]);
+
 it('returns failed outcome data for validation before a payment exists', function (string $flow): void {
     $this->customer();
     $order = $flow === 'retry' ? Order::factory()->create([
@@ -116,7 +133,7 @@ it('returns successful outcome after wallet payment without a gateway redirect',
     expect($this->user->wallet->fresh()->balance)->toBe(0);
 });
 
-it('redirects real declined callbacks to details with failed status', function (bool $topup): void {
+it('maps only allowlisted Mellat callback codes and falls back for other saved codes', function (bool $topup, string $resCode, string $expectedErrorCode): void {
     $payment = $topup
         ? Payment::factory()->topup()->create(['method' => 'mellat_gateway', 'status' => PaymentStatusEnum::PENDING])
         : Payment::factory()->create([
@@ -127,15 +144,21 @@ it('redirects real declined callbacks to details with failed status', function (
     $transaction = App\Models\PaymentTransaction::factory()->initiated()->create(['payment_id' => $payment->id]);
 
     $response = $this->postJson(route('api.v1.shop.payment.gateway.callback', $payment->uuid), [
-        'ResCode' => '12', 'RefId' => 'declined-ref', 'SaleOrderId' => $transaction->transaction_reference,
+        'ResCode' => $resCode, 'RefId' => 'declined-ref', 'SaleOrderId' => $transaction->transaction_reference,
     ]);
 
     $response->assertRedirect();
     parse_str(parse_url($response->headers->get('Location'), PHP_URL_QUERY), $query);
-    expect($query)->toMatchArray(['status' => 'failed', 'payment_id' => $payment->uuid, 'error_code' => 'PAYMENT_FAILED']);
+    expect($query)->toMatchArray(['status' => 'failed', 'payment_id' => $payment->uuid, 'error_code' => $expectedErrorCode]);
     expect(parse_url($response->headers->get('Location'), PHP_URL_PATH))->toEndWith('/'.($topup ? $payment->uuid : $payment->order->increment_id));
     expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED);
-})->with([false, true]);
+})->with([
+    'order insufficient funds'     => [false, '12', 'MELLAT_ERROR_12'],
+    'top-up insufficient funds'    => [true, '12', 'MELLAT_ERROR_12'],
+    'order customer cancellation'  => [false, '17', 'MELLAT_ERROR_17'],
+    'top-up customer cancellation' => [true, '17', 'MELLAT_ERROR_17'],
+    'unknown saved Mellat code'    => [false, '999', 'PAYMENT_FAILED'],
+]);
 
 it('redirects repeated completed callbacks with successful status', function (): void {
     $payment = Payment::factory()->create(['method' => 'mellat_gateway', 'status' => PaymentStatusEnum::COMPLETED]);
@@ -173,6 +196,7 @@ it('distinguishes Digipay declines from unconfirmed upstream failures', function
     $response = $this->postJson(route('api.v1.shop.wallet.topup'), ['amount' => 500000, 'payment_method' => 'digipay']);
 
     $response->assertStatus($httpStatus)
+        ->assertDontSee('Declined')
         ->assertJsonPath('data.status', $outcome)
         ->assertJsonPath('data.error_code', $errorCode)
         ->assertJsonPath('data.can_retry', false)

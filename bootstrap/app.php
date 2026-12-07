@@ -13,6 +13,7 @@ use App\Http\Middleware\E2eResetGuard;
 use App\Http\Middleware\EnsureAdminNumericIdsMiddleware;
 use App\Http\Middleware\ProfileCheckMiddleware;
 use App\Http\Middleware\ThrottlePasswordLogin;
+use App\Http\Responses\ShopPaymentOutcomeResponse;
 use App\Services\ImportExport\SpreadsheetAuditContext;
 use App\Services\ImportExport\SpreadsheetAuditLogger;
 use Illuminate\Auth\AuthenticationException;
@@ -179,6 +180,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->dontReport([
             MellatException::class,
+            App\Exceptions\Gateway\PaymentGatewayRejectedException::class,
         ]);
         $isApiRequest = function (Request $request): bool {
             return $request->expectsJson()
@@ -188,15 +190,12 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // 1. ValidationException (422 Unprocessable Entity)
         $exceptions->renderable(function (ValidationException $e, Request $request) use ($isApiRequest): ?ApiResponseInterface {
-            if ($isApiRequest($request)) {
-                // Use your specific macro for validation errors
-                return apiResponse()->validationErrors(
-                    $e->errors(),
-                    data: app(App\Actions\Shop\Payment\BuildPaymentResponseAction::class)->validationFailure($request, $e),
-                );
+            if (! $isApiRequest($request)) {
+                return null;
             }
 
-            return null;
+            return app(ShopPaymentOutcomeResponse::class)->validationFailure($request, $e)
+                ?? apiResponse()->validationErrors($e->errors());
         });
 
         // 2. AuthenticationException (401 Unauthorized)

@@ -14,6 +14,7 @@ use App\Data\Admin\Payment\PaymentUpdateData;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Payment;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -51,14 +52,14 @@ final class PaymentController extends Controller
      * @responseFile 201 resources/responses/admin/payment/process-result.json
      * @responseFile 403 resources/responses/403.json
      */
-    public function store(PaymentCreateData $data, Order $order, CreatePaymentAction $action): ApiResponseInterface
+    public function store(Request $request, PaymentCreateData $data, Order $order, CreatePaymentAction $action): ApiResponseInterface
     {
         Gate::authorize('create', Order::class);
 
         /** @var \App\Models\Staff $admin */
         $admin = auth('staff')->user();
 
-        $result = $action->handle($order, $data, $admin);
+        $result = $action->handle($order, $data, $admin, $request->ip(), $request->userAgent());
 
         // Return different response based on whether redirect is required
         return apiResponse()->created([

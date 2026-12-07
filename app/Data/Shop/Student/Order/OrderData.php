@@ -9,9 +9,11 @@ use App\Data\Shop\Payment\PaymentData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Order\OrderPaymentStatusEnum;
 use App\Enums\Order\OrderStatusEnum;
+use App\Enums\Payment\PaymentStatusEnum;
 use App\Models\BundlePurchase;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Payment;
 use Hekmatinasser\Verta\Verta;
 use Illuminate\Support\Collection;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -65,6 +67,14 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
         public array $items,
         #[DataCollectionOf(PaymentData::class)]
         public ?Collection $payments = null,
+        /**
+         * True when an attempt was persisted as ambiguous (transport/malformed
+         * provider result) and may still settle. The customer must check payment
+         * history before another charge is allowed.
+         */
+        public bool $payment_attempt_unresolved = false,
+        /** UUID of the saved attempt that is awaiting confirmation, when known. */
+        public ?string $unresolved_payment_id = null,
     ) {}
 
     public static function fromModel(Order $order): self
@@ -75,6 +85,11 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
             'bundlePurchases.components.enrollment',
             'payments',
         ]);
+
+        $unresolvedPayment = $order->payments->first(
+            fn (Payment $payment): bool => $payment->status === PaymentStatusEnum::PENDING
+                && in_array(data_get($payment->data, 'initiation_outcome'), ['unknown', 'pending'], true)
+        );
 
         return new self(
             id: (int) $order->id,
@@ -104,6 +119,8 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
             updated_at: $order->updated_at ? Verta::instance($order->updated_at->toDateTime()) : null,
             items: self::lineItems($order),
             payments: PaymentData::collect($order->payments),
+            payment_attempt_unresolved: $unresolvedPayment !== null,
+            unresolved_payment_id: $unresolvedPayment?->uuid,
         );
     }
 

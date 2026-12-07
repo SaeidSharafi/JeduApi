@@ -297,8 +297,10 @@ return [
         'failed'    => 'ناموفق',
     ],
     'PaymentTransactionErrorCodeEnum' => [
-        'ORDER_CLOSED'  => 'سفارش پیش از تعیین وضعیت پرداخت لغو شد',
-        'STUCK_TIMEOUT' => 'مهلت تلاش پرداخت پایان یافت',
+        'ORDER_CLOSED'                => 'سفارش پیش از تعیین وضعیت پرداخت لغو شد',
+        'INSUFFICIENT_WALLET_BALANCE' => 'موجودی کیف پول برای پرداخت کافی نبود',
+        'WALLET_NOT_ACTIVE'           => 'کیف پول برای پرداخت فعال نبود',
+        'STUCK_TIMEOUT'               => 'مهلت تلاش پرداخت پایان یافت',
     ],
     'ProductableEnum' => [
         'course'        => 'دوره',

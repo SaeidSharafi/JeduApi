@@ -6,13 +6,15 @@ namespace App\Actions\Shop;
 
 use App\Actions\Payment\PreparePendingPaymentAction;
 use App\Actions\Shop\Payment\ProcessShopPaymentAction;
+use App\Actions\Wallet\AssertSufficientWalletBalanceAction;
 use App\Data\Admin\Payment\PaymentProcessResultData;
 use App\Enums\Order\OrderStatusEnum;
 use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentPurposeEnum;
+use App\Exceptions\Wallet\WalletInsufficientBalanceException;
 use App\Models\Order;
 use App\Models\Payment;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -20,6 +22,7 @@ final readonly class RetryOrderPaymentAction
 {
     public function __construct(
         private ProcessShopPaymentAction $processShopPayment,
+        private AssertSufficientWalletBalanceAction $assertWalletBalance,
     ) {}
 
     /**
@@ -40,14 +43,19 @@ final readonly class RetryOrderPaymentAction
      * @param  Order  $order  The order to retry payment for
      * @param  PaymentMethodEnum  $paymentMethod  The payment method to use for retry
      * @param  int|null  $amountToPay  Optional: Amount to pay (defaults to balance_due)
+     * @param  Authenticatable|null  $actor  Customer initiating the retry (defaults to the order customer)
      * @return PaymentProcessResultData Result of payment processing (may include redirect)
      *
      * @throws ValidationException If order cannot be retried
+     * @throws WalletInsufficientBalanceException If a wallet retry cannot fund the amount
      */
     public function handle(
         Order $order,
         PaymentMethodEnum $paymentMethod,
-        ?int $amountToPay = null
+        ?int $amountToPay = null,
+        ?Authenticatable $actor = null,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
     ): PaymentProcessResultData {
         if ($paymentMethod === PaymentMethodEnum::SIMULATOR
             && (! app()->environment('e2e') || ! config('payments.simulator.enabled'))) {
@@ -56,7 +64,7 @@ final readonly class RetryOrderPaymentAction
             ]);
         }
 
-        $payment = DB::transaction(function () use ($order, $paymentMethod, $amountToPay): Payment {
+        $payment = DB::transaction(function () use ($order, $paymentMethod, $amountToPay, $actor, $ipAddress, $userAgent): Payment {
             // Lock the order so the abandonment sweeper cannot cancel it between
             // the eligibility check and payment creation. Whichever transaction
             // wins, the loser re-reads the committed state: a cancelled order
@@ -79,13 +87,22 @@ final readonly class RetryOrderPaymentAction
                 ]);
             }
 
+            // Reject an unfunded wallet retry before it creates another
+            // PENDING payment attempt. The processor's locked debit remains
+            // authoritative for a balance change racing this pre-flight.
+            if ($paymentMethod === PaymentMethodEnum::WALLET) {
+                $this->assertWalletBalance->execute($order->customer, $amountToPay);
+            }
+
             return app(PreparePendingPaymentAction::class)->handle(
-                actor: Auth::guard('user')->user(),
+                actor: $actor ?? $order->customer,
                 customerId: $order->customer_id,
                 method: $paymentMethod,
                 purpose: PaymentPurposeEnum::ORDER,
                 amount: $amountToPay,
                 order: $order,
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
             );
         });
 

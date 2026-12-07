@@ -33,9 +33,14 @@ final readonly class CreatePaymentAction
      * - For single-step payments: completed payment with no redirect
      * - For multi-step payments: pending payment with redirect URL
      */
-    public function handle(Order $order, PaymentCreateData $data, Staff $admin): PaymentProcessResultData
-    {
-        return DB::transaction(function () use ($order, $data, $admin): PaymentProcessResultData {
+    public function handle(
+        Order $order,
+        PaymentCreateData $data,
+        Staff $admin,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
+    ): PaymentProcessResultData {
+        return DB::transaction(function () use ($order, $data, $admin, $ipAddress, $userAgent): PaymentProcessResultData {
             $order = Order::lockForUpdate()->findOrFail($order->id);
 
             // Check if order is free
@@ -66,6 +71,8 @@ final readonly class CreatePaymentAction
                 amount: $amount,
                 order: $order,
                 adminNotes: $data->admin_notes,
+                ipAddress: $ipAddress,
+                userAgent: $userAgent,
             );
 
             // Set payment data (e.g., bank transfer details) for validation

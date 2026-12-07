@@ -8,10 +8,13 @@ use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentPurposeEnum;
 use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\System\SettingKeyEnum;
+use App\Enums\Wallet\WalletStatusEnum;
+use App\Exceptions\Gateway\DigipayException;
 use App\Http\Controllers\Api\Shop\Wallet\WalletTopupController;
 use App\Models\Payment;
 use App\Models\Setting;
 use App\Services\Payment\PaymentProcessorFactory;
+use App\Services\SettingsService;
 use Mockery as m;
 
 use function Pest\Laravel\postJson;
@@ -122,24 +125,72 @@ describe('authenticated wallet topup', function (): void {
             ->toBe('Cannot top up a wallet with the wallet payment method.');
     })->group('wallet', 'payment');
 
-    it('rejects bank transfer as payment method with 422', function (): void {
-        $response = postJson(route('api.v1.shop.wallet.topup'), [
-            'amount'         => 500000,
-            'payment_method' => 'bank_transfer',
-        ]);
+    it('rejects wallet and bank transfer top-ups even when settings enable their flags', function (): void {
+        $settings = app(SettingsService::class);
+        $settings->set(SettingKeyEnum::BANK_TRANSFER, array_merge(config('payments.bank_transfer'), ['wallet_topup_enabled' => true]));
+        $settings->set(SettingKeyEnum::WALLET, array_merge(config('payments.wallet'), ['wallet_topup_enabled' => true]));
 
-        $response->assertStatus(422);
-        $response->assertJsonValidationErrors(['payment_method']);
+        foreach (['bank_transfer', 'wallet'] as $method) {
+            postJson(route('api.v1.shop.wallet.topup'), [
+                'amount'         => 100000,
+                'payment_method' => $method,
+            ])->assertUnprocessable()
+                ->assertJsonValidationErrors(['payment_method']);
+        }
+
+        expect(Payment::query()->count())->toBe(0);
     })->group('wallet', 'payment');
 
     it('returns 422 for invalid amount (below minimum)', function (): void {
         $response = postJson(route('api.v1.shop.wallet.topup'), [
-            'amount'         => 5000,
+            'amount'         => 99999,
             'payment_method' => 'mellat_gateway',
         ]);
 
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['amount']);
+    })->group('wallet', 'payment');
+
+    it('sanitizes Digipay exception text and provider metadata in payment errors', function (): void {
+        $processor = m::mock(PaymentProcessorContract::class);
+        $processor->shouldReceive('process')->once()->andThrow(new DigipayException(
+            message: 'raw provider detail must not leave the API',
+            digipayCode: 9007,
+            context: ['provider_secret' => 'sensitive-context'],
+        ));
+        $factory = m::mock(PaymentProcessorFactory::class);
+        $factory->shouldReceive('make')->with(PaymentMethodEnum::DIGIPAY)->once()->andReturn($processor);
+        app()->instance(PaymentProcessorFactory::class, $factory);
+
+        $response = postJson(route('api.v1.shop.wallet.topup'), [
+            'amount'         => 100000,
+            'payment_method' => 'digipay',
+        ]);
+
+        $response->assertStatus(502)
+            ->assertJsonPath('data.error_code', 'DIGIPAY_ERROR_9007')
+            ->assertDontSee('raw provider detail')
+            ->assertDontSee('sensitive-context')
+            ->assertJsonPath('metadata', []);
+    })->group('wallet', 'payment');
+
+    it('rejects wallet top-up when the existing wallet is inactive', function (): void {
+        $this->user->wallet->update(['status' => WalletStatusEnum::SUSPENDED]);
+
+        $this->mock(PaymentProcessorFactory::class)->shouldNotReceive('make');
+
+        $response = postJson(route('api.v1.shop.wallet.topup'), [
+            'amount'         => 100000,
+            'payment_method' => 'mellat_gateway',
+        ]);
+
+        $response->assertUnprocessable()
+            ->assertJsonPath('data.error_code', 'WALLET_NOT_ACTIVE')
+            ->assertJsonPath('data.status', 'failed')
+            ->assertJsonPath('data.payment_id', null)
+            ->assertJsonPath('data.order_id', null)
+            ->assertJsonPath('data.can_retry', false);
+        expect(Payment::query()->count())->toBe(0);
     })->group('wallet', 'payment');
 
     it('returns 422 for invalid payment method', function (): void {

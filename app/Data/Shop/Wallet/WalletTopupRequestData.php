@@ -21,7 +21,7 @@ final class WalletTopupRequestData extends Data
     public static function rules(?ValidationContext $context = null): array
     {
         return [
-            'amount'         => ['required', 'integer', 'min:10000'],
+            'amount'         => ['required', 'integer', 'min:100000'],
             'payment_method' => ['required', 'string', Rule::in(self::eligiblePaymentMethods())],
             'payment_data'   => ['nullable', 'array'],
         ];
@@ -30,11 +30,9 @@ final class WalletTopupRequestData extends Data
     /**
      * Payment methods a wallet may be topped up with.
      *
-     * Sourced from the gateway settings rather than a hard-coded list, so the
-     * admin's `wallet_topup_enabled` toggle is the single gate: a disabled
-     * gateway (or one that is top-up ineligible, such as the wallet itself and
-     * bank transfer) never validates here. A gateway added to the top-up list
-     * through settings needs no code change.
+     * Sourced from the shared gateway policy: a method must be enabled, marked
+     * `wallet_topup_enabled`, and support wallet top-ups. Wallet and bank transfer
+     * are intrinsically ineligible even if an administrator enables their flag.
      *
      * @return array<int, string>
      */
@@ -64,11 +62,11 @@ final class WalletTopupRequestData extends Data
     {
         return [
             'amount' => [
-                'description' => 'The top-up amount in Iranian Rial (minimum 10,000).',
+                'description' => 'The top-up amount in Iranian Rial (minimum 100,000; 10,000 Toman).',
                 'example'     => 500000,
             ],
             'payment_method' => [
-                'description' => 'The payment gateway to use for the transaction. Must be an active gateway with `wallet_topup_enabled`; gateways marked top-up ineligible (the wallet itself, bank transfer) are rejected.',
+                'description' => 'The payment gateway to use for the transaction. Must be enabled, marked `wallet_topup_enabled`, and support wallet top-ups; the wallet itself and bank transfer are never eligible.',
                 'example'     => 'mellat_gateway',
             ],
             'payment_data' => [

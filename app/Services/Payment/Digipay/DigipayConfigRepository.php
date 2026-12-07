@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Payment\Digipay;
 
 use App\Enums\System\SettingKeyEnum;
-use App\Exceptions\Gateway\DigipayException;
+use App\Exceptions\Gateway\PaymentGatewayConfigurationException;
 use App\Services\SettingsService;
 
 final class DigipayConfigRepository
@@ -78,7 +78,7 @@ final class DigipayConfigRepository
         $value = $this->value($key);
 
         if (empty($value)) {
-            throw new DigipayException(__('payment_gateways.digipay.errors.config_missing', ['key' => $key]));
+            throw new PaymentGatewayConfigurationException(__('payment_gateways.digipay.errors.config_missing', ['key' => $key]));
         }
 
         return (string) $value;

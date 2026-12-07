@@ -82,13 +82,14 @@ describe('GatewayService', function (): void {
         $service = new GatewayService(app(SettingsService::class), true);
 
         expect($service->getShopActiveGateways())->toContain(PaymentMethodEnum::SIMULATOR->value);
-        expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))->toContain(PaymentMethodEnum::SIMULATOR->value);
+        // The simulator only supports order checkout; a top-up must never offer it.
+        expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))->not->toContain(PaymentMethodEnum::SIMULATOR->value);
         expect(collect($service->getShopActiveGatewaysDetails())->firstWhere('key', 'simulator'))
             ->toMatchArray([
                 'key'                  => 'simulator',
                 'enabled'              => true,
                 'shop_enabled'         => true,
-                'wallet_topup_enabled' => true,
+                'wallet_topup_enabled' => false,
                 'label'                => config('payments.simulator.label'),
                 'description'          => config('payments.simulator.description'),
                 'icon_url'             => config('payments.simulator.icon'),
@@ -138,7 +139,7 @@ describe('GatewayService', function (): void {
         // The master switch outranks any context flag: config marks Mellat top-up
         // eligible, yet the disabled setting removes it from the top-up list too.
         expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay'])
+            ->toBe(['acecr_gateway', 'acecr_legacy_gateway', 'digipay'])
             ->not->toContain('mellat_gateway');
     });
 
@@ -175,11 +176,11 @@ describe('GatewayService', function (): void {
         $service = app(GatewayService::class);
 
         expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay'])
+            ->toBe(['mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay'])
             ->not->toContain('wallet');
 
         expect(collect($service->getShopActiveGatewaysDetails(PaymentPurposeEnum::WALLET_TOPUP))->pluck('key')->all())
-            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay']);
+            ->toBe(['mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay']);
 
         // The checkout list still offers the wallet — eligibility is per purpose.
         expect($service->getShopActiveGateways(PaymentPurposeEnum::ORDER))->toContain('wallet');
@@ -202,7 +203,9 @@ describe('GatewayService', function (): void {
         expect($service->getShopActiveGateways(PaymentPurposeEnum::ORDER))
             ->toBe(['bank_transfer', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay'])
             ->and($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet', 'digipay']);
+            ->toBe(['mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay'])
+            ->and(collect($service->getShopActiveGatewaysDetails(PaymentPurposeEnum::WALLET_TOPUP))->pluck('key')->all())
+            ->toBe(['mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'digipay']);
     });
 
     it('excludes a disabled gateway from the wallet top-up list', function (): void {
@@ -210,7 +213,7 @@ describe('GatewayService', function (): void {
         $service = app(GatewayService::class);
 
         expect($service->getShopActiveGateways(PaymentPurposeEnum::WALLET_TOPUP))
-            ->toBe(['bank_transfer', 'mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway', 'wallet'])
+            ->toBe(['mellat_gateway', 'acecr_gateway', 'acecr_legacy_gateway'])
             ->not->toContain('digipay');
     });
 

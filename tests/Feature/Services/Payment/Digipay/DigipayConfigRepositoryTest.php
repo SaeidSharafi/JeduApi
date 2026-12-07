@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\System\SettingKeyEnum;
-use App\Exceptions\Gateway\DigipayException;
+use App\Exceptions\Gateway\PaymentGatewayConfigurationException;
 use App\Services\Payment\Digipay\DigipayConfigRepository;
 use App\Services\SettingsService;
 
@@ -126,7 +126,7 @@ it('throws when required config key is missing', function (): void {
     $repo = new DigipayConfigRepository($this->settingsService);
 
     expect(fn (): string => $repo->getUsername())
-        ->toThrow(DigipayException::class, 'Digipay configuration missing: username');
+        ->toThrow(PaymentGatewayConfigurationException::class, 'Digipay configuration missing: username');
 });
 
 it('throws when required config key does not exist', function (): void {
@@ -142,7 +142,7 @@ it('throws when required config key does not exist', function (): void {
     $repo = new DigipayConfigRepository($this->settingsService);
 
     expect(fn (): string => $repo->getUsername())
-        ->toThrow(DigipayException::class, 'Digipay configuration missing: username');
+        ->toThrow(PaymentGatewayConfigurationException::class, 'Digipay configuration missing: username');
 });
 
 it('returns sandbox base_url when sandbox is enabled', function (): void {

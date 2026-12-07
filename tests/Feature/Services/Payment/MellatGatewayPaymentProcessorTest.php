@@ -196,8 +196,10 @@ describe('MellatGatewayPaymentProcessor', function (): void {
         expect(fn (): PaymentProcessResultData => $processor->process($payment))
             ->toThrow(CustomValidationException::class);
         $payment->refresh();
+        // A transport failure is not a confirmed decline; the attempt stays
+        // PENDING so a refreshed order cannot offer a blind retry.
         expect($order->payments()->count())->toBe(1)
-            ->and($payment->status)->toBe(PaymentStatusEnum::FAILED);
+            ->and($payment->status)->toBe(PaymentStatusEnum::PENDING);
     });
     it('throws validation exception when Mellat gateway return invalid response', function (): void {
         $user  = User::factory()->create();
@@ -233,8 +235,9 @@ describe('MellatGatewayPaymentProcessor', function (): void {
             ->toThrow(MellatException::class);
 
         $payment->refresh();
+        // A malformed response cannot confirm the outcome, so it stays PENDING.
         expect($order->payments()->count())->toBe(1)
-            ->and($payment->status)->toBe(PaymentStatusEnum::FAILED);
+            ->and($payment->status)->toBe(PaymentStatusEnum::PENDING);
     });
 
     it('throws Mellat exception when gateway response is invalid', function (): void {

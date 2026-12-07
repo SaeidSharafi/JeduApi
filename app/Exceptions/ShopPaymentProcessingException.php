@@ -9,13 +9,14 @@ use App\Contracts\ApiResponseInterface;
 use App\Contracts\Payment\PaymentExceptionContract;
 use App\Exceptions\Gateway\BankException;
 use App\Exceptions\Gateway\DigipayException;
+use App\Exceptions\Gateway\MellatException;
 use App\Exceptions\Wallet\WalletInsufficientBalanceException;
+use App\Exceptions\Wallet\WalletNotActive;
 use App\Models\Order;
 use App\Models\Payment;
 use Exception;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use SoapFault;
 use Throwable;
@@ -43,11 +44,13 @@ final class ShopPaymentProcessingException extends Exception
             $this->cause instanceof DigipayException && in_array($this->cause->getDigipayCode(), [408, 504], true) => 504,
             $this->cause instanceof BankException                                                                  => 502,
             $this->cause instanceof PaymentExceptionContract,
+            $this->cause instanceof WalletNotActive,
             $this->cause instanceof ValidationException => 409,
             default                                     => 500,
         };
         $errors = match (true) {
             $this->cause instanceof WalletInsufficientBalanceException => ['wallet_balance' => $this->cause->getMessage()],
+            $this->cause instanceof WalletNotActive                    => ['wallet' => $this->cause->getMessage()],
             $this->cause instanceof ValidationException                => $this->cause->errors(),
             default                                                    => null,
         };
@@ -57,7 +60,30 @@ final class ShopPaymentProcessingException extends Exception
             status: $status,
             errors: $errors,
             data: $data,
-            metadata: $this->cause instanceof PaymentExceptionContract ? Arr::except($this->cause->metadata(), ['error_code', 'order_id', 'payment_id']) : [],
+            metadata: $this->safeMetadata(),
         );
+    }
+
+    /**
+     * @return array<string, int|string>
+     */
+    private function safeMetadata(): array
+    {
+        if ($this->cause instanceof WalletInsufficientBalanceException) {
+            return [
+                'available_balance' => $this->cause->availableBalance,
+                'required_balance'  => $this->cause->requiredBalance,
+                'shortfall'         => $this->cause->shortfall,
+            ];
+        }
+
+        if ($this->cause instanceof MellatException) {
+            return [
+                'gateway'          => 'mellat',
+                'gateway_error_id' => $this->cause->errorId,
+            ];
+        }
+
+        return [];
     }
 }

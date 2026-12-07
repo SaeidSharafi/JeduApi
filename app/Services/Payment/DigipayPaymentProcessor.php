@@ -11,6 +11,7 @@ use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\Payment\PaymentTransactionStatusEnum;
 use App\Events\PaymentCompletedEvent;
 use App\Exceptions\Gateway\DigipayException;
+use App\Exceptions\Gateway\PaymentGatewayConfigurationException;
 use App\Exceptions\Payment\DuplicatePaymentException;
 use App\Exceptions\Payment\PaymentTransactionNotFoundException;
 use App\Models\Payment;
@@ -24,6 +25,7 @@ final class DigipayPaymentProcessor implements PaymentProcessorContract
     public function __construct(
         private DigipayClient $client,
         private PaymentTransactionReferenceService $referenceService,
+        private readonly ?PaymentOutcomeClassifier $outcomeClassifier = null,
     ) {}
 
     public function canHandle(PaymentMethodEnum $paymentMethod): bool
@@ -56,13 +58,21 @@ final class DigipayPaymentProcessor implements PaymentProcessorContract
                 callbackUrl: $callbackUrl,
                 description: $description,
             );
-        } catch (DigipayException $e) {
+        } catch (DigipayException|PaymentGatewayConfigurationException $e) {
             $transaction->update([
                 'status'        => PaymentTransactionStatusEnum::FAILED,
+                'error_code'    => $e instanceof DigipayException ? (string) $e->getDigipayCode() : $e->errorCode(),
                 'error_message' => $e->getMessage(),
                 'completed_at'  => now(),
             ]);
-            $payment->update(['status' => PaymentStatusEnum::FAILED->value]);
+
+            // A timeout/in-progress response is not a confirmed decline. Leave
+            // the Payment PENDING so the saved attempt stays non-retryable.
+            $classifier = $this->outcomeClassifier ?? app(PaymentOutcomeClassifier::class);
+            if ($classifier->isDefinitiveFailure($payment->status, $e)) {
+                $payment->update(['status' => PaymentStatusEnum::FAILED->value]);
+            }
+
             throw $e;
         }
 

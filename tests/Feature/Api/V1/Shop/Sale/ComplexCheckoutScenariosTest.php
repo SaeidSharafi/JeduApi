@@ -227,7 +227,7 @@ describe('Complex Multi-Step Checkout Scenarios', function (): void {
         expect($order->grand_total)->toBe($order->subtotal);
     });
 
-    test('wallet insufficient balance then top-up and retry succeeds', function (): void {
+    test('wallet insufficient balance keeps the cart and a post-top-up checkout succeeds', function (): void {
         $vendor  = Vendor::factory()->create();
         $term    = Term::factory()->create();
         $course  = Course::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
@@ -256,26 +256,32 @@ describe('Complex Multi-Step Checkout Scenarios', function (): void {
             'quantity'                     => 1,
         ])->assertOk();
 
-        // First checkout: insufficient balance
+        // First checkout: the final-total wallet check rolls back order creation.
         $response = postJson(route('api.v1.shop.checkout'), ['payment_method' => PaymentMethodEnum::WALLET->value]);
-        $response->assertConflict();
-        $requiredBalance  = $response->json('metadata.required_balance');
-        $orderIncrementId = $response->json('data.order_id');
-        expect($requiredBalance)->toBe(100000);
-        expect($orderIncrementId)->not->toBeNull();
-        // Top up wallet
+        $response->assertUnprocessable()
+            ->assertJsonValidationErrors(['wallet_balance'])
+            ->assertJsonPath('data.status', 'failed')
+            ->assertJsonPath('data.order_id', null)
+            ->assertJsonPath('data.payment_id', null)
+            ->assertJsonPath('data.error_code', 'INSUFFICIENT_WALLET_BALANCE')
+            ->assertJsonPath('data.can_retry', false)
+            ->assertJsonPath('metadata.required_balance', 100000);
+        $this->assertDatabaseMissing(Order::class, ['customer_id' => $customer->id]);
+        $this->assertDatabaseHas('carts', ['user_id' => $customer->id]);
+
+        // Top up wallet and submit the same checkout again.
         $customer->wallet->update(['balance' => 200000]);
 
-        // Retry payment on existing order
-        $order    = Order::query()->where('increment_id', $orderIncrementId)->first();
-        $response = postJson(route('api.v1.shop.student.orders.retry-payment', $order->increment_id), [
+        $response = postJson(route('api.v1.shop.checkout'), [
             'payment_method' => PaymentMethodEnum::WALLET->value,
         ]);
-        $response->assertOk();
+        $response->assertCreated();
+
+        $orderId = $response->json('data.order.id');
 
         // Verify payment created
         assertDatabaseHas('payments',
-            ['order_id' => $order->id, 'method' => PaymentMethodEnum::WALLET->value, 'status' => 'completed']);
+            ['order_id' => $orderId, 'method' => PaymentMethodEnum::WALLET->value, 'status' => 'completed']);
     });
 
     test('order totals include applied_cart_discounts_json snapshot', function (): void {

@@ -23,6 +23,8 @@ interface PendingPaymentPreparerContract
         int $amount,
         ?Order $order = null,
         ?string $adminNotes = null,
-        ?array $data = null
+        ?array $data = null,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
     ): Payment;
 }

@@ -7,6 +7,7 @@ use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\Payment\PaymentTransactionStatusEnum;
 use App\Enums\System\SettingKeyEnum;
 use App\Events\PaymentCompletedEvent;
+use App\Exceptions\Gateway\PaymentGatewayRejectedException;
 use App\Models\Payment;
 use App\Services\Payment\AcecrLegacyGatewayPaymentProcessor;
 use App\Services\PaymentTransactionReferenceService;
@@ -119,7 +120,7 @@ it('fails the attempt when the gateway cannot mint an order id', function (): vo
     Http::fake(['https://acecr.test/Mellat/GenerateOrderID' => Http::response('unavailable', 503)]);
 
     expect(fn () => app(AcecrLegacyGatewayPaymentProcessor::class)->process($payment))
-        ->toThrow(RuntimeException::class, __('payment_gateways.acecr_legacy.errors.order_id_failed', [
+        ->toThrow(PaymentGatewayRejectedException::class, __('payment_gateways.acecr_legacy.errors.order_id_failed', [
             'status' => 503,
             'detail' => ': unavailable',
         ]));
@@ -142,7 +143,7 @@ it('surfaces the provider rejection body when initiation fails', function (): vo
     ]);
 
     expect(fn () => app(AcecrLegacyGatewayPaymentProcessor::class)->process($payment))
-        ->toThrow(RuntimeException::class, $expected);
+        ->toThrow(PaymentGatewayRejectedException::class, $expected);
     expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED)
         ->and($payment->transactions()->sole()->error_message)
         ->toContain($rejection);
@@ -160,7 +161,7 @@ it('keeps the provider reason when a 200 answer carries no RefId', function (): 
     ]);
 
     expect(fn () => app(AcecrLegacyGatewayPaymentProcessor::class)->process($payment))
-        ->toThrow(RuntimeException::class, $expected);
+        ->toThrow(PaymentGatewayRejectedException::class, $expected);
     expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED)
         ->and($payment->transactions()->sole()->error_message)->toContain('IP نامعتبر است.');
 });

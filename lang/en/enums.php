@@ -297,8 +297,10 @@ return [
         'failed'    => 'Failed',
     ],
     'PaymentTransactionErrorCodeEnum' => [
-        'ORDER_CLOSED'  => 'Order closed before payment resolved',
-        'STUCK_TIMEOUT' => 'Payment attempt timed out',
+        'ORDER_CLOSED'                => 'Order closed before payment resolved',
+        'INSUFFICIENT_WALLET_BALANCE' => 'Wallet balance was insufficient for payment',
+        'WALLET_NOT_ACTIVE'           => 'Wallet was inactive for payment',
+        'STUCK_TIMEOUT'               => 'Payment attempt timed out',
     ],
     'ProductableEnum' => [
         'course'        => 'Course',

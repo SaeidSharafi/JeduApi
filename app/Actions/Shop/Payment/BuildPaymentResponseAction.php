@@ -12,20 +12,27 @@ use App\Data\Shop\Payment\PaymentResponseData;
 use App\Data\Shop\Payment\PaymentSummaryData;
 use App\Data\Shop\Student\Order\OrderData;
 use App\Enums\Order\OrderStatusEnum;
+use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentStatusEnum;
+use App\Enums\Payment\PaymentTransactionStatusEnum;
 use App\Exceptions\Gateway\DigipayException;
 use App\Exceptions\Gateway\MellatException;
+use App\Exceptions\Wallet\WalletInsufficientBalanceException;
+use App\Exceptions\Wallet\WalletNotActive;
 use App\Models\Order;
 use App\Models\Payment;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Request;
+use App\Services\Payment\Digipay\DigipayPaymentStatus;
+use App\Services\Payment\PaymentOutcomeClassifier;
 use Illuminate\Validation\ValidationException;
 use LogicException;
-use SoapFault;
 use Throwable;
 
 final class BuildPaymentResponseAction
 {
+    private const array MELLAT_CALLBACK_ERROR_CODE_ALLOWLIST = ['12', '17'];
+
+    public function __construct(private PaymentOutcomeClassifier $outcomeClassifier) {}
+
     public function checkoutResponse(PaymentProcessResultData $result): CheckoutResponseData
     {
         $order = $result->payment->order?->fresh(['payments.transactions'])
@@ -67,34 +74,26 @@ final class BuildPaymentResponseAction
         return $this->message($this->handle(payment: $result->payment), requiresRedirect: $result->requiresRedirect());
     }
 
-    public function validationFailure(Request $request, ValidationException $exception): ?PaymentResponseData
-    {
-        if (! $request->routeIs('api.v1.shop.checkout', 'api.v1.shop.wallet.topup', 'api.v1.shop.student.orders.retry-payment')) {
-            return null;
-        }
-
-        $order = $request->routeIs('api.v1.shop.student.orders.retry-payment')
-            ? $request->user('user')?->orders()->where('increment_id', $request->route('increment_id'))->first()
-            : null;
-
-        return $this->handle(exception: $exception, order: $order);
-    }
-
     public function handle(
         ?Payment $payment = null,
         ?Throwable $exception = null,
         ?Order $order = null,
     ): PaymentResponseData {
         $order ??= $payment?->order;
-        $order     = $order?->fresh();
-        $status    = $this->outcome($payment, $exception);
+        $order           = $order?->fresh();
+        $status          = $this->outcomeClassifier->classify($payment?->status, $exception);
+        $mellatErrorCode = $status === 'failed' && $exception === null
+            ? $this->mellatCallbackErrorCode($payment)
+            : null;
         $errorCode = match (true) {
-            $status === 'successful'                       => null,
-            $exception instanceof PaymentExceptionContract => $exception->errorCode(),
-            $exception instanceof ValidationException      => 'PAYMENT_VALIDATION_FAILED',
-            $exception !== null                            => 'UNKNOWN_ERROR',
-            $status === 'failed'                           => 'PAYMENT_FAILED',
-            default                                        => null,
+            $status === 'successful'                          => null,
+            $exception instanceof WalletNotActive             => 'WALLET_NOT_ACTIVE',
+            $exception instanceof PaymentExceptionContract    => $exception->errorCode(),
+            $exception instanceof ValidationException         => 'PAYMENT_VALIDATION_FAILED',
+            $exception                               !== null => 'UNKNOWN_ERROR',
+            $status === 'failed' && $mellatErrorCode !== null => 'MELLAT_ERROR_'.$mellatErrorCode,
+            $status === 'failed'                              => 'PAYMENT_FAILED',
+            default                                           => null,
         };
 
         return new PaymentResponseData(
@@ -102,8 +101,9 @@ final class BuildPaymentResponseAction
             order_id: $order?->increment_id,
             payment_id: $payment?->uuid,
             error_code: $errorCode,
-            can_retry: $status     === 'failed'
-                && $order?->status === OrderStatusEnum::PENDING
+            can_retry: $status       === 'failed'
+                && $payment?->status === PaymentStatusEnum::FAILED
+                && $order?->status   === OrderStatusEnum::PENDING
                 && $order->balance_due > 0,
         );
     }
@@ -115,37 +115,32 @@ final class BuildPaymentResponseAction
             'pending'    => $requiresRedirect
                 ? __('messages.payment.initiated')
                 : __('messages.wallet.payment_pending_verification'),
-            'failed' => $exception instanceof PaymentExceptionContract
-                ? $exception->userMessage()
-                : __('messages.action_failed'),
+            'failed' => match (true) {
+                $exception instanceof WalletNotActive                    => $exception->getMessage(),
+                $exception instanceof WalletInsufficientBalanceException => $exception->userMessage(),
+                $exception instanceof DigipayException                   => DigipayPaymentStatus::getMessage($exception->getDigipayCode()),
+                $exception instanceof MellatException                    => $exception->userMessage(),
+                default                                                  => __('messages.action_failed'),
+            },
             default => __('messages.server_error'),
         };
     }
 
-    private function outcome(?Payment $payment, ?Throwable $exception): string
+    private function mellatCallbackErrorCode(?Payment $payment): ?string
     {
-        if ($payment?->status === PaymentStatusEnum::COMPLETED) {
-            return 'successful';
+        if ($payment?->method !== PaymentMethodEnum::MELLAT_GATEWAY || $payment->status !== PaymentStatusEnum::FAILED) {
+            return null;
         }
 
-        if ($exception !== null) {
-            for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
-                if ($cause instanceof ConnectionException || $cause instanceof SoapFault) {
-                    return 'unknown';
-                }
-            }
+        $transaction = $payment->latestTransaction;
+        $errorCode   = $transaction?->error_code;
 
-            // Gateway exceptions with no provider code can represent transport failures.
-            if (($exception instanceof MellatException && $exception->errorId <= 0)
-                || ($exception instanceof DigipayException && ($exception->getDigipayCode() <= 0 || $exception->getDigipayCode() === 408 || ($exception->getDigipayCode() >= 500 && $exception->getDigipayCode() <= 599)))) {
-                return 'unknown';
-            }
-
-            return $exception instanceof PaymentExceptionContract || $exception instanceof ValidationException
-                ? 'failed'
-                : 'unknown';
+        if ($transaction?->status !== PaymentTransactionStatusEnum::FAILED
+            || ! is_string($errorCode)
+            || ! in_array($errorCode, self::MELLAT_CALLBACK_ERROR_CODE_ALLOWLIST, true)) {
+            return null;
         }
 
-        return $payment?->status === PaymentStatusEnum::FAILED ? 'failed' : 'pending';
+        return $errorCode;
     }
 }

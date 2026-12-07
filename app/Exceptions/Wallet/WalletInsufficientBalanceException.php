@@ -42,6 +42,12 @@ final class WalletInsufficientBalanceException extends PaymentException
 
     public function render(Request $request): ApiResponseInterface
     {
+        $response = app(\App\Http\Responses\ShopPaymentOutcomeResponse::class)->walletFailure($request, $this);
+
+        if ($response !== null) {
+            return $response;
+        }
+
         return apiResponse()->validationErrors(
             ['wallet_balance' => $this->getMessage()],
             metadata: $this->metadata(),

@@ -78,7 +78,7 @@ final class PaymentGatewaySettingsController extends Controller
      * ### Top-level fields (all gateways):
      * - `enabled` (boolean, required): Whether the gateway is active and available for use.
      * - `shop_enabled` (boolean, required): Whether the gateway is offered to customers at checkout.
-     * - `wallet_topup_enabled` (boolean, optional): Whether the gateway may be used for wallet top-up. Defaults to `false`. Independent of `shop_enabled`; `enabled` must be true for the gateway to be eligible.
+     * - `wallet_topup_enabled` (boolean, optional): Whether an otherwise supported gateway may be used for wallet top-up. Defaults to `false`. Independent of `shop_enabled`; `enabled` must be true. Wallet and bank transfer do not support the top-up purpose, so setting this flag does not make them eligible.
      * - `label` (string, required): Display name shown to customers.
      * - `description` (string, optional): Description shown at checkout.
      * - `icon` (integer, optional): Media ID of the gateway icon image.

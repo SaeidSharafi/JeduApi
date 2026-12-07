@@ -10,6 +10,7 @@ use App\Enums\Payment\PaymentMethodEnum;
 use App\Enums\Payment\PaymentStatusEnum;
 use App\Enums\Payment\PaymentTransactionStatusEnum;
 use App\Events\PaymentCompletedEvent;
+use App\Exceptions\Gateway\PaymentGatewayRejectedException;
 use App\Exceptions\Payment\DuplicatePaymentException;
 use App\Models\Payment;
 use App\Models\PaymentTransaction;
@@ -36,6 +37,7 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
     public function __construct(
         private PaymentTransactionReferenceService $referenceService,
         private SettingsService $settingsService,
+        private readonly ?PaymentOutcomeClassifier $outcomeClassifier = null,
     ) {}
 
     public function canHandle(PaymentMethodEnum $paymentMethod): bool
@@ -74,16 +76,24 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
 
             $response = $this->request($config['server_url'].'/ProceedPayment', $payload);
             if (! $response->successful()) {
-                throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.initiation_failed', [
+                $message = __('payment_gateways.acecr_legacy.errors.initiation_failed', [
                     'status' => $response->status(),
                     'detail' => $this->failureDetail($response),
-                ]));
+                ]);
+
+                // A 4xx (other than timeout/rate limiting) is a provider
+                // decision and no charge exists; 5xx stays ambiguous.
+                if ($response->clientError() && ! in_array($response->status(), [408, 429], true)) {
+                    throw new PaymentGatewayRejectedException($message);
+                }
+
+                throw new RuntimeException($message);
             }
 
             $refId = $this->extractRefId($response->body());
             if ($refId === null) {
                 // The provider answers 200 with a plain-text reason (e.g. "IP نامعتبر است.")
-                throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.initiation_invalid', [
+                throw new PaymentGatewayRejectedException(__('payment_gateways.acecr_legacy.errors.initiation_invalid', [
                     'detail' => $this->failureDetail($response),
                 ]));
             }
@@ -93,7 +103,14 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
                 'completed_at'  => now(),
                 'error_message' => $exception->getMessage(),
             ]);
-            $payment->update(['status' => PaymentStatusEnum::FAILED]);
+
+            // Transport/ambiguous failures must not be persisted as a confirmed
+            // decline; the saved attempt stays PENDING until it is resolved.
+            $classifier = $this->outcomeClassifier ?? app(PaymentOutcomeClassifier::class);
+            if ($classifier->isDefinitiveFailure($payment->status, $exception)) {
+                $payment->update(['status' => PaymentStatusEnum::FAILED]);
+            }
+
             throw $exception;
         }
 
@@ -220,7 +237,7 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         $orderId  = mb_trim($response->body());
 
         if (! $response->successful() || preg_match('/\A[0-9]{1,19}\z/', $orderId) !== 1) {
-            throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.order_id_failed', [
+            throw new PaymentGatewayRejectedException(__('payment_gateways.acecr_legacy.errors.order_id_failed', [
                 'status' => $response->status(),
                 'detail' => $this->failureDetail($response),
             ]));

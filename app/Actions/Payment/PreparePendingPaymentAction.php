@@ -27,7 +27,9 @@ final readonly class PreparePendingPaymentAction implements PendingPaymentPrepar
         int $amount,
         ?Order $order = null,
         ?string $adminNotes = null,
-        ?array $data = null
+        ?array $data = null,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
     ): Payment {
         $createdBy = $actor instanceof Staff ? $actor->id : null;
 
@@ -40,6 +42,8 @@ final readonly class PreparePendingPaymentAction implements PendingPaymentPrepar
             $data,
             $createdBy,
             $adminNotes,
+            $ipAddress,
+            $userAgent,
         ) {
 
             $attemptCount = $order !== null
@@ -58,8 +62,8 @@ final readonly class PreparePendingPaymentAction implements PendingPaymentPrepar
                 'created_by'        => $createdBy,
                 'attempt_count'     => $attemptCount,
                 'last_attempted_at' => now(),
-                'ip_address'        => request()->ip(),
-                'user_agent'        => request()->userAgent(),
+                'ip_address'        => $ipAddress,
+                'user_agent'        => $userAgent,
             ]);
         });
     }

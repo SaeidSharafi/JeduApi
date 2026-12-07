@@ -7,6 +7,7 @@ namespace App\Actions\Shop;
 use App\Actions\Admin\Order\CreateOrderAction;
 use App\Actions\Payment\CompleteFreeOrderPaymentAction;
 use App\Actions\Shop\Payment\ProcessShopPaymentAction;
+use App\Actions\Wallet\AssertSufficientWalletBalanceAction;
 use App\Contracts\Payment\PendingPaymentPreparerContract;
 use App\Data\Admin\Order\OrderCreateData;
 use App\Data\Admin\Order\OrderItemCreateData;
@@ -20,6 +21,7 @@ use App\Enums\Product\BundleUnavailableReasonEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Events\OrderPlacedEvent;
 use App\Exceptions\ShopPaymentProcessingException;
+use App\Exceptions\Wallet\WalletInsufficientBalanceException;
 use App\Models\Cart;
 use App\Models\CartItem;
 use App\Models\Order;
@@ -45,26 +47,30 @@ final readonly class CreateOrderFromCartAction
         private PendingPaymentPreparerContract $preparePendingPayment,
         private BundleAvailabilityService $bundleAvailability,
         private ProcessShopPaymentAction $processShopPayment,
+        private AssertSufficientWalletBalanceAction $assertWalletBalance,
     ) {}
 
     /**
      * Convert a cart into an order and process payment.
      *
-     * Payment eligibility (method required, valid, processor available) is
-     * validated BEFORE the order-creation transaction, so a rejected payment
-     * setup never deletes the cart. The pending payment is then prepared
-     * atomically with order creation: if order creation OR payment prep
-     * fails, the transaction rolls back and the cart stays intact.
+     * Payment-method eligibility (method required, valid, processor available)
+     * is validated before the order-creation transaction. Wallet activity and
+     * balance are checked against the locked order's final total inside the
+     * transaction, before payment preparation or cart deletion.
      *
      * Returns PaymentProcessResultData which may contain:
      * - For free orders: completed payment with NO_PAYMENT
      * - For single-step payments (wallet): completed payment with no redirect
      * - For multi-step payments (online gateway): pending payment with redirect URL
      *
-     * @throws ValidationException
+     * @throws ValidationException|WalletInsufficientBalanceException
      */
-    public function handle(CheckoutData $checkoutData, User $user): PaymentProcessResultData
-    {
+    public function handle(
+        CheckoutData $checkoutData,
+        User $user,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
+    ): PaymentProcessResultData {
         // Step 0: Validate payment eligibility before any mutation happens.
         // A missing/invalid payment method must fail fast with a 422 —
         // never after the cart is deleted.
@@ -72,7 +78,7 @@ final readonly class CreateOrderFromCartAction
 
         // Steps 1-6: Create order + prepare payment inside one DB transaction
         // (atomic cart→order conversion; any failure rolls back, keeping the cart).
-        [$order, $payment] = DB::transaction(function () use ($checkoutData, $user, $paymentMethod): array {
+        [$order, $payment, $paymentMethod] = DB::transaction(function () use ($checkoutData, $user, $paymentMethod, $ipAddress, $userAgent): array {
             // Step 1: Get the cart model directly
             $cart = $this->cartService->findOrCreateCart($user, lockForUpdate: true);
             if ($cart->items->count() === 0) {
@@ -93,13 +99,28 @@ final readonly class CreateOrderFromCartAction
             // Step 5: Execute the existing CreateOrderAction
             $order = $this->createOrderAction->handle($orderCreateData);
 
+            $paymentMethodForOrder = $paymentMethod;
+
+            if ($order->grand_total > 0) {
+                if ($paymentMethodForOrder === null) {
+                    $paymentMethodForOrder = $this->resolvePaymentMethod($checkoutData);
+                    $this->processorFactory->make($paymentMethodForOrder);
+                }
+
+                // The locked, validated order carries the authoritative total.
+                // Check wallet funds before payment creation or cart deletion.
+                if ($paymentMethodForOrder === PaymentMethodEnum::WALLET) {
+                    $this->assertWalletBalance->execute($user, $order->grand_total);
+                }
+            }
+
             // Step 6: Prepare the pending payment atomically with order creation.
             // If this throws, the transaction rolls back — cart intact, no orphan order.
-            $payment = $this->preparePaymentForOrder($order, $checkoutData, $paymentMethod, $user);
+            $payment = $this->preparePaymentForOrder($order, $checkoutData, $paymentMethodForOrder, $user, $ipAddress, $userAgent);
 
             $cart->delete();
 
-            return [$order, $payment];
+            return [$order, $payment, $paymentMethodForOrder];
         });
 
         OrderPlacedEvent::dispatch($order);
@@ -108,13 +129,14 @@ final readonly class CreateOrderFromCartAction
     }
 
     /**
-     * Validate payment eligibility BEFORE the order-creation transaction.
+     * Validate payment-method eligibility before the order-creation transaction.
      *
-     * Uses the current cart contents to estimate the grand total. A free
-     * order (grand_total <= 0) needs no payment method. A paid order requires
-     * a non-empty, valid payment method backed by a registered processor.
+     * Uses the current cart contents to determine whether a method is required.
+     * A free order (grand_total <= 0) needs no payment method. A paid order
+     * requires a valid method backed by a registered processor. The wallet check
+     * runs later against the locked order's final total.
      *
-     * @throws ValidationException
+     * @throws ValidationException|WalletInsufficientBalanceException
      */
     private function validatePaymentEligibility(CheckoutData $checkoutData, User $user): ?PaymentMethodEnum
     {
@@ -128,8 +150,9 @@ final readonly class CreateOrderFromCartAction
 
         $orderCreateData = $this->buildOrderCreateData($cart, $user);
         $context         = $this->orderCalculationService->calculate($orderCreateData);
+        $grandTotal      = $context->calculateGrandTotal();
 
-        if ($context->calculateGrandTotal() <= 0) {
+        if ($grandTotal <= 0) {
             return null; // free order → NO_PAYMENT, no payment method needed
         }
 
@@ -170,7 +193,9 @@ final readonly class CreateOrderFromCartAction
         Order $order,
         CheckoutData $checkoutData,
         ?PaymentMethodEnum $paymentMethod,
-        User $user
+        User $user,
+        ?string $ipAddress = null,
+        ?string $userAgent = null
     ): ?Payment {
         if ($order->grand_total <= 0) {
             return null; // free order → payment handled by createFreeOrderPayment
@@ -187,7 +212,9 @@ final readonly class CreateOrderFromCartAction
             purpose: PaymentPurposeEnum::ORDER,
             amount: $order->grand_total,
             order: $order,
-            data: $checkoutData->payment_data
+            data: $checkoutData->payment_data,
+            ipAddress: $ipAddress,
+            userAgent: $userAgent,
         );
     }
 

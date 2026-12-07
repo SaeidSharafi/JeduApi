@@ -36,6 +36,7 @@ final class MellatGatewayPaymentProcessor implements PaymentProcessorContract
         public readonly SoapClientFactory $soapClientFactory,
         public readonly PaymentTransactionReferenceService $referenceService,
         private readonly SettingsService $settingsService,
+        private readonly ?PaymentOutcomeClassifier $outcomeClassifier = null,
     ) {
         $this->config = $this->settingsService->get(PaymentMethodEnum::MELLAT_GATEWAY->settingKey(), config('payments.mellat'));
     }
@@ -97,7 +98,14 @@ final class MellatGatewayPaymentProcessor implements PaymentProcessorContract
                     continue;
                 }
 
-                $payment->update(['status' => PaymentStatusEnum::FAILED]);
+                // Only a definitive decline is terminal. A transport or
+                // malformed response leaves the attempt PENDING so a refreshed
+                // order cannot offer a blind retry for a maybe-settled charge.
+                $classifier = $this->outcomeClassifier ?? app(PaymentOutcomeClassifier::class);
+                if ($classifier->isDefinitiveFailure($payment->status, $e)) {
+                    $payment->update(['status' => PaymentStatusEnum::FAILED]);
+                }
+
                 throw $e;
             }
 

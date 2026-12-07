@@ -55,6 +55,27 @@ test('gateway initiation failure returns the saved order and payment in data wit
     expect($order->status)->toBe(OrderStatusEnum::PENDING);
 });
 
+test('invalid cart is reported before a wallet shortfall', function (): void {
+    $this->customer();
+    $this->user->wallet->update(['balance' => 0]);
+
+    postJson(route('api.v1.shop.cart.items.store'), [
+        'product_delivery_option_uuid' => $this->deliveryOption->uuid,
+        'quantity'                     => 1,
+    ])->assertOk();
+
+    $this->deliveryOption->update(['status' => PublicationStatusEnum::DRAFT]);
+
+    $response = postJson(route('api.v1.shop.checkout'), ['payment_method' => 'wallet']);
+
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors(['items.0'])
+        ->assertJsonPath('data.error_code', 'PAYMENT_VALIDATION_FAILED')
+        ->assertJsonMissingPath('metadata.shortfall');
+    $this->assertDatabaseMissing(Order::class, ['customer_id' => $this->user->id]);
+    expect($this->user->cart()->exists())->toBeTrue();
+});
+
 test('free checkout retains order recovery data when completion throws after order creation', function (): void {
     $this->customer();
     $this->deliveryOption->update(['price' => 0]);
@@ -556,7 +577,28 @@ test('user can checkout with wallet payment and order is completed', function ()
     ]);
 });
 
-test('checkout fails with insufficient wallet balance', function (): void {
+test('inactive wallet checkout returns a recovery outcome and preserves cart', function (): void {
+    $this->customer();
+    $this->user->wallet->update(['status' => App\Enums\Wallet\WalletStatusEnum::SUSPENDED]);
+
+    postJson(route('api.v1.shop.cart.items.store'), [
+        'product_delivery_option_uuid' => $this->deliveryOption->uuid,
+        'quantity'                     => 1,
+    ])->assertOk();
+
+    $response = postJson(route('api.v1.shop.checkout'), ['payment_method' => 'wallet']);
+
+    $response->assertUnprocessable()
+        ->assertJsonPath('data.status', 'failed')
+        ->assertJsonPath('data.order_id', null)
+        ->assertJsonPath('data.payment_id', null)
+        ->assertJsonPath('data.error_code', 'WALLET_NOT_ACTIVE')
+        ->assertJsonPath('data.can_retry', false);
+    $this->assertDatabaseMissing(Order::class, ['customer_id' => $this->user->id]);
+    $this->assertDatabaseHas('carts', ['user_id' => $this->user->id]);
+});
+
+test('checkout fails before creating an order when wallet balance is insufficient', function (): void {
     $this->customer();
 
     $this->user->wallet->update([
@@ -572,16 +614,27 @@ test('checkout fails with insufficient wallet balance', function (): void {
         'payment_method' => 'wallet',
     ]);
 
-    $response->assertConflict()
+    $response->assertUnprocessable()
+        ->assertJsonValidationErrors(['wallet_balance'])
         ->assertJsonPath('data.status', 'failed')
+        ->assertJsonPath('data.order_id', null)
+        ->assertJsonPath('data.payment_id', null)
         ->assertJsonPath('data.error_code', 'INSUFFICIENT_WALLET_BALANCE')
-        ->assertJsonPath('data.can_retry', true)
-        ->assertJsonMissingPath('metadata.error_code')
-        ->assertJsonMissingPath('metadata.order_id');
+        ->assertJsonPath('data.can_retry', false)
+        ->assertJsonPath('metadata.available_balance', 100000)
+        ->assertJsonPath('metadata.required_balance', 500000)
+        ->assertJsonPath('metadata.shortfall', 400000)
+        ->assertJsonMissingPath('metadata.error_code');
 
-    $this->assertDatabaseHas(Order::class, [
+    // The final-total check rolls the transaction back: no order is left and
+    // the cart survives for the post-top-up retry.
+    $this->assertDatabaseMissing(Order::class, [
         'customer_id' => $this->user->id,
     ]);
+    $this->assertDatabaseHas('carts', [
+        'user_id' => $this->user->id,
+    ]);
+    expect($this->user->wallet->fresh()->balance)->toBe(100000);
 });
 
 test('wallet payment consumes gift balance before regular balance', function (): void {
