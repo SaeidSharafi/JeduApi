@@ -63,76 +63,60 @@ return [
     | SMS Notification Options
     |--------------------------------------------------------------------------
     |
-    | Defaults for the admin-editable transactional notification options. A
+    | Defaults for the admin-editable informational notification options. A
     | stored `SettingKeyEnum::SMS_NOTIFICATIONS` row wins per option field, so a
     | never-saved option still resolves a complete set of fields from here.
     |
-    | `delivery` is the business promise (`instant` or `bulk`) and `pattern_code`
-    | is the single approved template for the option. Only one provider is
-    | enabled at a time, so switching providers means re-entering codes.
+    | Every option is informational, so every option is sent through its own
+    | provider pattern — the single approved template for the option, with a
+    | per-option `pattern_code`. Free text is reserved for promotional messages
+    | whose type has no option (an ad-hoc `SmsMessage`), never for these.
+    |
+    | Only one provider is enabled at a time, so switching providers means
+    | re-entering codes.
     |
     */
 
     'notifications' => [
         'otp' => [
-            'enabled'       => (bool) env('SMS_OTP_ENABLED', true),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_OTP_PATTERN', 'mdoe1j1587'),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_OTP_ENABLED', true),
+            'pattern_code' => (string) env('SMS_OTP_PATTERN', 'mdoe1j1587'),
         ],
         'refund_completed' => [
-            'enabled'       => (bool) env('SMS_REFUND_ENABLED', true),
-            'delivery'      => 'bulk',
-            'pattern_code'  => (string) env('SMS_REFUND_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_REFUND_ENABLED', true),
+            'pattern_code' => (string) env('SMS_REFUND_PATTERN', ''),
         ],
         'order_paid' => [
-            'enabled'       => (bool) env('SMS_ORDER_PAID_ENABLED', false),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_ORDER_PAID_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_ORDER_PAID_ENABLED', false),
+            'pattern_code' => (string) env('SMS_ORDER_PAID_PATTERN', ''),
         ],
         'order_registered' => [
-            'enabled'       => (bool) env('SMS_ORDER_REGISTERED_ENABLED', false),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_ORDER_REGISTERED_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_ORDER_REGISTERED_ENABLED', false),
+            'pattern_code' => (string) env('SMS_ORDER_REGISTERED_PATTERN', ''),
         ],
         'order_completed' => [
-            'enabled'       => (bool) env('SMS_ORDER_COMPLETED_ENABLED', false),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_ORDER_COMPLETED_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_ORDER_COMPLETED_ENABLED', false),
+            'pattern_code' => (string) env('SMS_ORDER_COMPLETED_PATTERN', ''),
         ],
         'enrollment_ready' => [
-            'enabled'       => (bool) env('SMS_ENROLLMENT_READY_ENABLED', false),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_ENROLLMENT_READY_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_ENROLLMENT_READY_ENABLED', false),
+            'pattern_code' => (string) env('SMS_ENROLLMENT_READY_PATTERN', ''),
         ],
         'wallet_topup' => [
-            'enabled'       => (bool) env('SMS_WALLET_TOPUP_ENABLED', false),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_WALLET_TOPUP_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_WALLET_TOPUP_ENABLED', false),
+            'pattern_code' => (string) env('SMS_WALLET_TOPUP_PATTERN', ''),
         ],
         'wallet_campaign_credited' => [
-            'enabled'       => (bool) env('SMS_WALLET_CREDITED_ENABLED', false),
-            'delivery'      => 'bulk',
-            'pattern_code'  => (string) env('SMS_WALLET_CREDITED_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_WALLET_CREDITED_ENABLED', false),
+            'pattern_code' => (string) env('SMS_WALLET_CREDITED_PATTERN', ''),
         ],
         'provisioning_delayed' => [
-            'enabled'       => (bool) env('SMS_PROVISIONING_DELAYED_ENABLED', false),
-            'delivery'      => 'instant',
-            'pattern_code'  => (string) env('SMS_PROVISIONING_DELAYED_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_PROVISIONING_DELAYED_ENABLED', false),
+            'pattern_code' => (string) env('SMS_PROVISIONING_DELAYED_PATTERN', ''),
         ],
         'access_expiring' => [
-            'enabled'       => (bool) env('SMS_ACCESS_EXPIRING_ENABLED', false),
-            'delivery'      => 'bulk',
-            'pattern_code'  => (string) env('SMS_ACCESS_EXPIRING_PATTERN', ''),
-            'text_template' => null,
+            'enabled'      => (bool) env('SMS_ACCESS_EXPIRING_ENABLED', false),
+            'pattern_code' => (string) env('SMS_ACCESS_EXPIRING_PATTERN', ''),
         ],
     ],
 

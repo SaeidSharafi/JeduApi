@@ -132,11 +132,11 @@ describe('RefundCompletedNotification', function (): void {
         expect($sms)->toBeInstanceOf(SmsMessage::class)
             ->and($sms->type)->toBe('REFUND')
             ->and($sms->content)->toContain('سارا احمدی')
-            ->and($sms->content)->toContain("استرداد وجه سفارش #{$refund->orderItem->order_id}")
+            ->and($sms->content)->toContain("استرداد وجه سفارش #{$refund->orderItem->order->increment_id}")
             ->and($sms->content)->toContain(number_format(250_000).' ریال')
             ->and($sms->parameters)->toBe([
                 'name'     => 'سارا احمدی',
-                'order_id' => $refund->orderItem->order_id,
+                'order_id' => $refund->orderItem->order->increment_id,
                 'amount'   => 250_000,
             ]);
     });

@@ -9,6 +9,10 @@ use App\Data\Sms\PatternRef;
 /**
  * The transactional SMS notification options the admin panel can configure.
  *
+ * Declaration order is the panel order, so cases follow the customer journey:
+ * sign-in, then the order story (registered → paid → confirmed → refunded),
+ * then the access story it opens (ready → delayed → expiring), then the wallet.
+ *
  * Adding an option is a backend-only change: add a case here, its
  * `config/sms.php` block and its `sms.notifications.<value>.label` translation,
  * and the read endpoint returns it in declaration order.
@@ -16,15 +20,15 @@ use App\Data\Sms\PatternRef;
 enum SmsNotificationOptionEnum: string
 {
     case OTP                      = 'otp';
-    case REFUND_COMPLETED         = 'refund_completed';
-    case ORDER_PAID               = 'order_paid';
     case ORDER_REGISTERED         = 'order_registered';
+    case ORDER_PAID               = 'order_paid';
     case ORDER_COMPLETED          = 'order_completed';
+    case REFUND_COMPLETED         = 'refund_completed';
     case ENROLLMENT_READY         = 'enrollment_ready';
-    case WALLET_TOPUP             = 'wallet_topup';
-    case WALLET_CAMPAIGN_CREDITED = 'wallet_campaign_credited';
     case PROVISIONING_DELAYED     = 'provisioning_delayed';
     case ACCESS_EXPIRING          = 'access_expiring';
+    case WALLET_TOPUP             = 'wallet_topup';
+    case WALLET_CAMPAIGN_CREDITED = 'wallet_campaign_credited';
 
     /**
      * The option governing an outgoing message type, or `null` when the type is
@@ -72,10 +76,12 @@ enum SmsNotificationOptionEnum: string
     }
 
     /**
-     * The full effective settings, including delivery intent and per-provider
-     * patterns.
+     * The full effective settings.
      *
-     * @return array{enabled: bool, pattern_code: string, delivery: string, text_template: ?string}
+     * Every option is informational, so a pattern code is the only delivery
+     * path it has; there is no free-text template to fall back to.
+     *
+     * @return array{enabled: bool, pattern_code: string}
      */
     public function resolvedSettings(mixed $storedOption): array
     {
@@ -84,10 +90,8 @@ enum SmsNotificationOptionEnum: string
         $settings     = array_merge($defaults, $storedOption);
 
         return [
-            'enabled'       => (bool) ($settings['enabled'] ?? false),
-            'pattern_code'  => (string) ($settings['pattern_code'] ?? ''),
-            'delivery'      => (string) ($settings['delivery'] ?? $this->delivery()->value),
-            'text_template' => isset($settings['text_template']) ? (string) $settings['text_template'] : null,
+            'enabled'      => (bool) ($settings['enabled'] ?? false),
+            'pattern_code' => (string) ($settings['pattern_code'] ?? ''),
         ];
     }
 
@@ -109,17 +113,6 @@ enum SmsNotificationOptionEnum: string
         }
 
         return new PatternRef(code: $code, variables: $this->defaultVariables());
-    }
-
-    /**
-     * Whether this option promises immediate delivery.
-     */
-    public function delivery(): SmsDeliveryEnum
-    {
-        return match ($this) {
-            self::REFUND_COMPLETED, self::WALLET_CAMPAIGN_CREDITED, self::ACCESS_EXPIRING => SmsDeliveryEnum::BULK,
-            default                                                                       => SmsDeliveryEnum::INSTANT,
-        };
     }
 
     /**
@@ -145,11 +138,70 @@ enum SmsNotificationOptionEnum: string
     }
 
     /**
+     * Sample values for this option's variables.
+     *
+     * The single source for the examples the panel shows and for what the admin
+     * test send puts into the pattern, so the two can never disagree.
+     *
+     * @return array<string, int|string>
+     */
+    public function sampleValues(): array
+    {
+        $samples = [
+            'code'     => '123456',
+            'name'     => 'مشتری نمونه',
+            'course'   => 'دوره نمونه',
+            'order_id' => 1,
+            'amount'   => 100000,
+            'days'     => 7,
+        ];
+
+        $values = [];
+
+        foreach ($this->defaultVariables() as $name) {
+            $values[$name] = $samples[$name] ?? '';
+        }
+
+        return $values;
+    }
+
+    /**
+     * The option's variables as the panel lists them, with a translated label
+     * and a sample value per placeholder.
+     *
+     * @return list<array{key: string, label: string, example: int|string}>
+     */
+    public function variables(): array
+    {
+        $samples = $this->sampleValues();
+
+        return array_map(
+            fn (string $name): array => [
+                'key'     => $name,
+                'label'   => (string) __("sms.variables.{$name}.label"),
+                'example' => $samples[$name],
+            ],
+            $this->defaultVariables(),
+        );
+    }
+
+    /**
      * Translated display label for the admin panel.
      */
     public function label(): string
     {
         return __("sms.notifications.{$this->value}.label");
+    }
+
+    /**
+     * When the customer actually receives this SMS, in business terms.
+     *
+     * Answers "when is it sent?", not "does a toggle exist": the panel shows it
+     * beside the option so an admin can decide whether to enable it.
+     */
+    public function description(): string
+    {
+        return (string) __("sms.notifications.{$this->value}.description");
     }
 
     /**
@@ -177,29 +229,15 @@ enum SmsNotificationOptionEnum: string
     /**
      * Whether the resolved settings let this option deliver.
      *
-     * The refund does not require a pattern, so an empty code still counts as
-     * configured for it; every other option needs the code the provider
-     * requires. Shared by the admin `state.configured` badge and the runtime
-     * option gate so the two cannot disagree.
+     * Every option is informational and therefore pattern-only, so the pattern
+     * code the provider requires is always mandatory. Shared by the admin
+     * `state.configured` badge and the runtime option gate so the two cannot
+     * disagree.
      *
      * @param  array{enabled: bool, pattern_code: string}  $settings
      */
     public function isConfigured(array $settings): bool
     {
-        return ! $this->requiresPattern() || $settings['pattern_code'] !== '';
-    }
-
-    /**
-     * Whether the option can only be sent through a provider pattern.
-     *
-     * Options that need no pattern fall back to the provider's free-text send,
-     * so an empty `pattern_code` still leaves them ready.
-     */
-    public function requiresPattern(): bool
-    {
-        return match ($this) {
-            self::REFUND_COMPLETED, self::WALLET_CAMPAIGN_CREDITED => false,
-            default                                                => true,
-        };
+        return $settings['pattern_code'] !== '';
     }
 }

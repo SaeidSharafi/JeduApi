@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\PermissionEnum;
+use App\Enums\Sms\SmsNotificationOptionEnum;
 use App\Enums\System\OtpType;
 use App\Events\OtpPrepared;
 use App\Models\SmsLog;
@@ -94,7 +95,7 @@ it('records a pattern-missing skip instead of sending unsupported refund text', 
         ->and($smsLog->provider)->toBe('navaphone');
 });
 
-it('rejects free-text test sends with 422 when Navaphone lacks bulk text', function (): void {
+it('rejects a test send for an option that has no pattern', function (): void {
     Http::fake();
     $this->authorized_user([PermissionEnum::SETTING_UPDATE->value]);
 
@@ -105,6 +106,8 @@ it('rejects free-text test sends with 422 when Navaphone lacks bulk text', funct
 
     $response->assertUnprocessable()
         ->assertJsonValidationErrors(['pattern_code'])
-        ->assertJsonPath('errors.pattern_code.0', __('sms.errors.test_provider_unsupported'));
+        ->assertJsonPath('errors.pattern_code.0', __('sms.errors.test_pattern_missing', [
+            'option' => SmsNotificationOptionEnum::REFUND_COMPLETED->label(),
+        ]));
     Http::assertNothingSent();
 });

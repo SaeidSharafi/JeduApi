@@ -25,14 +25,13 @@ describe('SmsNotificationOptionEnum', function (): void {
         expect(SmsNotificationOptionEnum::fromLogType('GREETING'))->toBeNull();
     });
 
-    it('treats only the refund as configured without a pattern', function (): void {
+    it('requires a pattern for every option, informational sends included', function (): void {
         $withoutPattern = ['enabled' => true, 'pattern_code' => ''];
         $withPattern    = ['enabled' => true, 'pattern_code' => 'code'];
 
-        expect(SmsNotificationOptionEnum::REFUND_COMPLETED->requiresPattern())->toBeFalse()
-            ->and(SmsNotificationOptionEnum::OTP->requiresPattern())->toBeTrue()
-            ->and(SmsNotificationOptionEnum::REFUND_COMPLETED->isConfigured($withoutPattern))->toBeTrue()
-            ->and(SmsNotificationOptionEnum::OTP->isConfigured($withoutPattern))->toBeFalse()
-            ->and(SmsNotificationOptionEnum::OTP->isConfigured($withPattern))->toBeTrue();
+        foreach (SmsNotificationOptionEnum::cases() as $option) {
+            expect($option->isConfigured($withoutPattern))->toBeFalse()
+                ->and($option->isConfigured($withPattern))->toBeTrue();
+        }
     });
 });

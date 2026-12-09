@@ -71,12 +71,12 @@ final class PaymentReceivedNotification extends Notification implements Customer
     {
         return (new SmsMessage)
             ->content((string) __('messages.notifications.payment_received.sms', [
-                'order_id' => $this->order->id,
+                'order_id' => $this->order->increment_id,
                 'amount'   => number_format((int) $this->payment->amount),
             ]))
             ->parameters([
                 'name'     => (string) $notifiable->full_name,
-                'order_id' => (int) $this->order->id,
+                'order_id' => $this->order->increment_id,
                 'amount'   => (int) $this->payment->amount,
             ])
             ->type(CustomerNotificationTypeEnum::PAYMENT_RECEIVED->smsOption()->logType());

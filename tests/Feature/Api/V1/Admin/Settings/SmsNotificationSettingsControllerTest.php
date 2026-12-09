@@ -28,6 +28,17 @@ function smsNotificationUrl(string $name): string
     return route("api.v1.admin.settings.sms-notifications.{$name}");
 }
 
+/**
+ * Path to one option field by key, resolved through the enum's declaration
+ * order, so the assertions survive an option being added or reordered.
+ */
+function smsOptionPath(string $key, string $field = ''): string
+{
+    $index = array_search($key, array_column(SmsNotificationOptionEnum::cases(), 'value'), true);
+
+    return 'data.options.'.$index.($field === '' ? '' : '.'.$field);
+}
+
 describe('index', function (): void {
     it('returns every option in a fixed order with the shared schema and configuration defaults', function (): void {
         $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
@@ -36,22 +47,31 @@ describe('index', function (): void {
         $response = $this->getJson(smsNotificationUrl('index'));
 
         $response->assertOk()
-            ->assertJsonCount(count(SmsNotificationOptionEnum::cases()), 'data.options')
-            ->assertJsonPath('data.options.0.key', SmsNotificationOptionEnum::OTP->value)
-            ->assertJsonPath('data.options.0.label', 'کد ورود (OTP)')
-            ->assertJsonPath('data.options.0.settings', ['enabled' => true, 'pattern_code' => 'mdoe1j1587'])
-            ->assertJsonPath('data.options.0.state', ['enabled' => true, 'configured' => true, 'ready' => true])
-            ->assertJsonPath('data.options.1.key', SmsNotificationOptionEnum::REFUND_COMPLETED->value)
-            ->assertJsonPath('data.options.1.label', 'تأیید استرداد وجه')
-            ->assertJsonPath('data.options.1.settings', ['enabled' => true, 'pattern_code' => ''])
-            ->assertJsonPath('data.options.2.key', SmsNotificationOptionEnum::ORDER_PAID->value)
-            ->assertJsonPath('data.options.2.label', 'پرداخت موفق سفارش')
-            ->assertJsonPath('data.options.3.key', SmsNotificationOptionEnum::ORDER_REGISTERED->value)
-            ->assertJsonPath('data.options.3.label', 'ثبت سفارش')
-            ->assertJsonPath('data.options.4.key', SmsNotificationOptionEnum::ORDER_COMPLETED->value)
-            ->assertJsonPath('data.options.5.key', SmsNotificationOptionEnum::ENROLLMENT_READY->value)
-            ->assertJsonPath('data.options.6.key', SmsNotificationOptionEnum::WALLET_TOPUP->value)
-            ->assertJsonPath('data.options.7.key', SmsNotificationOptionEnum::WALLET_CAMPAIGN_CREDITED->value);
+            ->assertJsonCount(count(SmsNotificationOptionEnum::cases()), 'data.options');
+
+        expect(array_column($response->json('data.options'), 'key'))
+            ->toBe(array_column(SmsNotificationOptionEnum::cases(), 'value'));
+
+        $response
+            ->assertJsonPath(smsOptionPath('otp', 'key'), SmsNotificationOptionEnum::OTP->value)
+            ->assertJsonPath(smsOptionPath('otp', 'label'), 'کد ورود (OTP)')
+            ->assertJsonPath(smsOptionPath('otp', 'description'), __('sms.notifications.otp.description'))
+            ->assertJsonPath(smsOptionPath('otp', 'variables'), [
+                ['key' => 'code', 'label' => 'کد تأیید', 'example' => '123456'],
+            ])
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => true, 'pattern_code' => 'mdoe1j1587'])
+            ->assertJsonPath(smsOptionPath('otp', 'state'), ['enabled' => true, 'configured' => true, 'ready' => true])
+            ->assertJsonPath(smsOptionPath('refund_completed', 'key'), SmsNotificationOptionEnum::REFUND_COMPLETED->value)
+            ->assertJsonPath(smsOptionPath('refund_completed', 'label'), 'تأیید استرداد وجه')
+            ->assertJsonPath(smsOptionPath('refund_completed', 'settings'), ['enabled' => true, 'pattern_code' => ''])
+            ->assertJsonPath(smsOptionPath('order_paid', 'key'), SmsNotificationOptionEnum::ORDER_PAID->value)
+            ->assertJsonPath(smsOptionPath('order_paid', 'label'), 'پرداخت موفق سفارش')
+            ->assertJsonPath(smsOptionPath('order_registered', 'key'), SmsNotificationOptionEnum::ORDER_REGISTERED->value)
+            ->assertJsonPath(smsOptionPath('order_registered', 'label'), 'ثبت سفارش رایگان')
+            ->assertJsonPath(smsOptionPath('order_completed', 'key'), SmsNotificationOptionEnum::ORDER_COMPLETED->value)
+            ->assertJsonPath(smsOptionPath('enrollment_ready', 'key'), SmsNotificationOptionEnum::ENROLLMENT_READY->value)
+            ->assertJsonPath(smsOptionPath('wallet_topup', 'key'), SmsNotificationOptionEnum::WALLET_TOPUP->value)
+            ->assertJsonPath(smsOptionPath('wallet_campaign_credited', 'key'), SmsNotificationOptionEnum::WALLET_CAMPAIGN_CREDITED->value);
 
         expect($response->json('data.schema'))->toBe([
             'general' => [
@@ -60,17 +80,25 @@ describe('index', function (): void {
             ],
         ]);
 
-        expect($response->json('data.options.7.label'))->toBe('واریز هدیه/کمپین کیف پول');
+        expect($response->json(smsOptionPath('wallet_campaign_credited', 'label')))->toBe('واریز هدیه به کیف پول');
     });
 
-    it('reads an option that needs no pattern as ready while it is enabled', function (): void {
+    it('reads an enabled option as ready once its pattern is stored', function (): void {
         $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
+        Setting::factory()->create([
+            'key'   => SettingKeyEnum::SMS_NOTIFICATIONS->value,
+            'value' => [
+                'refund_completed' => ['enabled' => true, 'pattern_code' => 'refund-pattern'],
+            ],
+            'type'  => 'json',
+            'group' => 'sms',
+        ]);
 
         $response = $this->getJson(smsNotificationUrl('index'));
 
         $response->assertOk()
-            ->assertJsonPath('data.options.1.settings.pattern_code', '')
-            ->assertJsonPath('data.options.1.state', ['enabled' => true, 'configured' => true, 'ready' => true]);
+            ->assertJsonPath(smsOptionPath('refund_completed', 'settings'), ['enabled' => true, 'pattern_code' => 'refund-pattern'])
+            ->assertJsonPath(smsOptionPath('refund_completed', 'state'), ['enabled' => true, 'configured' => true, 'ready' => true]);
     });
 
     it('reports an enabled option without its required pattern as not ready', function (): void {
@@ -87,9 +115,26 @@ describe('index', function (): void {
         $response = $this->getJson(smsNotificationUrl('index'));
 
         $response->assertOk()
-            ->assertJsonPath('data.options.0.settings', ['enabled' => true, 'pattern_code' => ''])
-            ->assertJsonPath('data.options.0.state', ['enabled' => true, 'configured' => false, 'ready' => false])
-            ->assertJsonPath('data.options.1.settings.enabled', true);
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => true, 'pattern_code' => ''])
+            ->assertJsonPath(smsOptionPath('otp', 'state'), ['enabled' => true, 'configured' => false, 'ready' => false])
+            ->assertJsonPath(smsOptionPath('refund_completed', 'settings.enabled'), true);
+    });
+
+    it('reports every option as unconfigured without its pattern and lists the pattern variables', function (): void {
+        $this->authorized_user([PermissionEnum::SETTING_VIEW_ANY->value]);
+        app()->setLocale('fa');
+
+        $response = $this->getJson(smsNotificationUrl('index'));
+
+        $response->assertOk()
+            ->assertJsonPath(smsOptionPath('refund_completed', 'state'), ['enabled' => true, 'configured' => false, 'ready' => false])
+            ->assertJsonPath(smsOptionPath('wallet_campaign_credited', 'state'), ['enabled' => false, 'configured' => false, 'ready' => false])
+            ->assertJsonPath(smsOptionPath('access_expiring', 'state'), ['enabled' => false, 'configured' => false, 'ready' => false])
+            ->assertJsonPath(smsOptionPath('access_expiring', 'variables'), [
+                ['key' => 'name', 'label' => 'نام و نام خانوادگی مشتری', 'example' => 'مشتری نمونه'],
+                ['key' => 'course', 'label' => 'نام دوره', 'example' => 'دوره نمونه'],
+                ['key' => 'days', 'label' => 'روزهای باقی‌مانده تا پایان دسترسی', 'example' => 7],
+            ]);
     });
 
     it('returns stored option values over the configuration defaults and drops unknown stored keys', function (): void {
@@ -99,11 +144,11 @@ describe('index', function (): void {
         $response = $this->getJson(smsNotificationUrl('index'));
 
         $response->assertOk()
-            ->assertJsonPath('data.options.0.settings', ['enabled' => false, 'pattern_code' => 'stored-otp-pattern'])
-            ->assertJsonPath('data.options.2.settings', ['enabled' => true, 'pattern_code' => ''])
-            ->assertJsonPath('data.options.3.settings.enabled', false);
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => false, 'pattern_code' => 'stored-otp-pattern'])
+            ->assertJsonPath(smsOptionPath('order_paid', 'settings'), ['enabled' => true, 'pattern_code' => ''])
+            ->assertJsonPath(smsOptionPath('order_registered', 'settings.enabled'), false);
 
-        expect($response->json('data.options.2.settings'))->not->toHaveKey('log_type');
+        expect($response->json(smsOptionPath('order_paid', 'settings')))->not->toHaveKey('log_type');
     });
 
     it('returns 401 when unauthenticated', function (): void {
@@ -130,9 +175,9 @@ describe('update', function (): void {
 
         $response->assertOk()
             ->assertJsonCount(count(SmsNotificationOptionEnum::cases()), 'data.options')
-            ->assertJsonPath('data.options.0.settings', ['enabled' => true, 'pattern_code' => 'new-otp-pattern'])
-            ->assertJsonPath('data.options.1.settings', ['enabled' => false, 'pattern_code' => 'refund-pattern'])
-            ->assertJsonPath('data.options.2.settings', ['enabled' => false, 'pattern_code' => ''])
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => true, 'pattern_code' => 'new-otp-pattern'])
+            ->assertJsonPath(smsOptionPath('refund_completed', 'settings'), ['enabled' => false, 'pattern_code' => 'refund-pattern'])
+            ->assertJsonPath(smsOptionPath('order_paid', 'settings'), ['enabled' => false, 'pattern_code' => ''])
             ->assertJsonPath('data.schema.general.0.key', 'enabled')
             ->assertJsonPath('data.schema.general.1.key', 'pattern_code');
 
@@ -154,8 +199,8 @@ describe('update', function (): void {
                 'order_paid' => ['enabled' => false, 'pattern_code' => 'order-pattern'],
             ],
         ])->assertOk()
-            ->assertJsonPath('data.options.0.settings', ['enabled' => false, 'pattern_code' => 'stored-otp-pattern'])
-            ->assertJsonPath('data.options.2.settings', ['enabled' => false, 'pattern_code' => 'order-pattern']);
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => false, 'pattern_code' => 'stored-otp-pattern'])
+            ->assertJsonPath(smsOptionPath('order_paid', 'settings'), ['enabled' => false, 'pattern_code' => 'order-pattern']);
 
         $stored = Setting::where('key', SettingKeyEnum::SMS_NOTIFICATIONS->value)->firstOrFail();
 
@@ -194,7 +239,7 @@ describe('update', function (): void {
                 'otp' => ['enabled' => false, 'pattern_code' => ''],
             ],
         ])->assertOk()
-            ->assertJsonPath('data.options.0.settings', ['enabled' => false, 'pattern_code' => 'stored-otp-pattern']);
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => false, 'pattern_code' => 'stored-otp-pattern']);
 
         $stored = Setting::where('key', SettingKeyEnum::SMS_NOTIFICATIONS->value)->firstOrFail();
 
@@ -224,8 +269,8 @@ describe('update', function (): void {
                 'otp' => ['enabled' => true, 'pattern_code' => ''],
             ],
         ])->assertOk()
-            ->assertJsonPath('data.options.0.settings', ['enabled' => true, 'pattern_code' => ''])
-            ->assertJsonPath('data.options.0.state', ['enabled' => true, 'configured' => false, 'ready' => false]);
+            ->assertJsonPath(smsOptionPath('otp', 'settings'), ['enabled' => true, 'pattern_code' => ''])
+            ->assertJsonPath(smsOptionPath('otp', 'state'), ['enabled' => true, 'configured' => false, 'ready' => false]);
     });
 
     it('ignores unknown sub-keys inside a provided option and does not persist them', function (): void {

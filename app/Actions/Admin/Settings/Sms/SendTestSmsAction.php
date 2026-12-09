@@ -19,6 +19,9 @@ use Illuminate\Validation\ValidationException;
  * It deliberately bypasses the option's `enabled` flag: the reason to test is
  * to validate a pattern before switching it on. The provider's sandbox switch
  * still applies, and the attempt is written to `sms_logs` like any other send.
+ *
+ * Every option is informational and pattern-only, so a test without a saved
+ * pattern code is rejected instead of falling back to free text.
  */
 final class SendTestSmsAction
 {
@@ -44,51 +47,34 @@ final class SendTestSmsAction
         $pattern  = $option->patternFor($settings);
         $values   = $this->sampleValues($option, $data->variables);
 
-        if ($pattern !== null) {
-            $result = $provider->sendPatternMessage($pattern, $values, $data->phone, 'TEST');
-
-            return $this->result($result, SmsMechanismEnum::PATTERN);
-        }
-
-        if ($option->requiresPattern()) {
+        if ($pattern === null) {
             throw ValidationException::withMessages([
                 'pattern_code' => __('sms.errors.test_pattern_missing', ['option' => $option->label()]),
             ]);
         }
 
-        if (! $this->manager->supports(SmsMechanismEnum::BULK_TEXT)) {
-            throw ValidationException::withMessages([
-                'pattern_code' => __('sms.errors.test_provider_unsupported'),
-            ]);
-        }
+        $result = $provider->sendPatternMessage($pattern, $values, $data->phone, 'TEST');
 
-        $text = $settings['text_template'] ?? __('sms.test_message', ['option' => $option->label()]);
-
-        return $this->result(
-            $provider->sendBulkText($data->phone, $text, 'TEST'),
-            SmsMechanismEnum::BULK_TEXT,
-        );
+        return $this->result($result, SmsMechanismEnum::PATTERN);
     }
 
     /**
+     * The option's sample values, with any admin-supplied override applied.
+     *
+     * Samples come from the option itself, so a test send uses exactly the
+     * values the panel shows as variable examples.
+     *
      * @param  array<string, int|string>  $overrides
      * @return array<string, int|string>
      */
     private function sampleValues(SmsNotificationOptionEnum $option, array $overrides): array
     {
-        $samples = [
-            'code'     => '123456',
-            'name'     => 'مشتری نمونه',
-            'course'   => 'دوره نمونه',
-            'order_id' => 1,
-            'amount'   => 100000,
-            'days'     => 7,
-        ];
+        $values = $option->sampleValues();
 
-        $values = [];
-
-        foreach ($option->defaultVariables() as $name) {
-            $values[$name] = $overrides[$name] ?? $samples[$name] ?? '';
+        foreach ($overrides as $name => $value) {
+            if (array_key_exists($name, $values)) {
+                $values[$name] = $value;
+            }
         }
 
         return $values;

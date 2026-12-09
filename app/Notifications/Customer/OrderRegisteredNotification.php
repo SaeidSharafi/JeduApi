@@ -45,11 +45,11 @@ final class OrderRegisteredNotification extends Notification implements Customer
     {
         return (new SmsMessage)
             ->content((string) __('messages.notifications.order_registered.sms', [
-                'order_id' => $this->order->id,
+                'order_id' => $this->order->increment_id,
             ]))
             ->parameters([
                 'name'     => (string) $notifiable->full_name,
-                'order_id' => (int) $this->order->id,
+                'order_id' => $this->order->increment_id,
             ])
             ->type(CustomerNotificationTypeEnum::ORDER_REGISTERED->smsOption()->logType());
     }

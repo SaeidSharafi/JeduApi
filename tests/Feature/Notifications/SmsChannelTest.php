@@ -120,19 +120,19 @@ describe('SmsChannel Sending Logic', function (): void {
             ->and($smsLog->type)->toBe('OTP');
     });
 
-    it('sends the refund as free text when no pattern is configured', function (): void {
+    it('skips an informational option with no pattern instead of sending free text', function (): void {
         Http::fake(['api2.ippanel.com/*' => Http::response([], 200)]);
 
         $this->user->notify(smsNotificationOfType('REFUND'));
 
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://api2.ippanel.com/api/v1/sms/send/webservice/single'
-            && $request->data()['message']                              === 'Refund done');
+        Http::assertNothingSent();
 
         expect(SmsLog::count())->toBe(1);
 
         $smsLog = SmsLog::latest()->first();
-        expect($smsLog->type)->toBe('REFUND')
-            ->and($smsLog->content)->toBe('Refund done');
+        expect($smsLog->status)->toBe(SmsLog::STATUS_SKIPPED)
+            ->and($smsLog->data)->toBe(['reason' => 'pattern_missing'])
+            ->and($smsLog->type)->toBe('REFUND');
     });
 
     it('sends the refund through its configured pattern', function (): void {
@@ -163,7 +163,7 @@ describe('SmsChannel Sending Logic', function (): void {
             ->and($smsLog->type)->toBe('REFUND');
     });
 
-    it('records a skip when an enabled option has neither a pattern nor free text', function (): void {
+    it('records a pattern-missing skip for an option with no pattern and no free text', function (): void {
         Http::fake(['api2.ippanel.com/*' => Http::response([], 200)]);
 
         $this->user->notify(smsNotificationOfType('REFUND', null));
@@ -174,7 +174,7 @@ describe('SmsChannel Sending Logic', function (): void {
 
         $smsLog = SmsLog::latest()->first();
         expect($smsLog->status)->toBe(SmsLog::STATUS_SKIPPED)
-            ->and($smsLog->data)->toBe(['reason' => 'empty_message'])
+            ->and($smsLog->data)->toBe(['reason' => 'pattern_missing'])
             ->and($smsLog->type)->toBe('REFUND');
     });
 

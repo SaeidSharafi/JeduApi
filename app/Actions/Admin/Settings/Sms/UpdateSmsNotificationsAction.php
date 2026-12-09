@@ -31,7 +31,7 @@ final class UpdateSmsNotificationsAction
      * re-enabling restores the previous behaviour. Enabling an option with an
      * empty code is allowed and simply leaves it not ready.
      *
-     * @return array{schema: array<string, list<array<string, mixed>>>, options: list<array{key: string, label: string, state: array{enabled: bool, configured: bool, ready: bool}, settings: array{enabled: bool, pattern_code: string}}>}
+     * @return array{schema: array<string, list<array<string, mixed>>>, options: list<array{key: string, label: string, description: string, variables: list<array{key: string, label: string, example: int|string}>, state: array{enabled: bool, configured: bool, ready: bool}, settings: array{enabled: bool, pattern_code: string}}>}
      */
     public function handle(UpdateSmsNotificationsData $data): array
     {

@@ -40,6 +40,8 @@ final class SmsNotificationSettingsController extends Controller
      * Each option contains:
      * - `key` (string): Option identifier.
      * - `label` (string): Localized display label.
+     * - `description` (string): When the SMS is actually sent, in business terms.
+     * - `variables` (array): Pattern placeholders in authoring order, each `{key, label, example}`.
      * - `state` (object): `enabled`, `configured` (the pattern the option requires is present) and `ready` (`enabled && configured`).
      * - `settings` (object): Effective `enabled` and `pattern_code`.
      *
@@ -77,7 +79,9 @@ final class SmsNotificationSettingsController extends Controller
      * Send a test message for one option.
      *
      * Bypasses the option's enabled flag on purpose: the test exists to verify
-     * the pattern before enabling it. The gateway sandbox switch still applies.
+     * the pattern before enabling it. Every option is informational, so a
+     * missing pattern code is a `422` rather than a free-text send; the gateway
+     * sandbox switch still applies.
      *
      * @response 200 scenario="sent" {"data":{"ok":true,"mechanism":"pattern","provider_message_id":"123","http_status":200,"error":null}}
      * @response 422 scenario="missing pattern" {"message":"...","errors":{"pattern_code":["..."]}}

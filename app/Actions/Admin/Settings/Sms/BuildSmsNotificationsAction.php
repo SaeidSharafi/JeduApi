@@ -28,7 +28,11 @@ final class BuildSmsNotificationsAction
      * means the option is enabled and configured, so an enabled option without
      * its pattern is visibly not ready.
      *
-     * @return array{schema: array<string, list<array<string, mixed>>>, options: list<array{key: string, label: string, state: array{enabled: bool, configured: bool, ready: bool}, settings: array{enabled: bool, pattern_code: string}}>}
+     * Each option also carries the copy the panel shows — when the SMS is
+     * actually sent and its variables with sample values — so the trigger rules
+     * live here, not in the panel.
+     *
+     * @return array{schema: array<string, list<array<string, mixed>>>, options: list<array{key: string, label: string, description: string, variables: list<array{key: string, label: string, example: int|string}>, state: array{enabled: bool, configured: bool, ready: bool}, settings: array{enabled: bool, pattern_code: string}}>}
      */
     public function handle(): array
     {
@@ -46,7 +50,7 @@ final class BuildSmsNotificationsAction
 
     /**
      * @param  array<string, mixed>  $stored
-     * @return array{key: string, label: string, state: array{enabled: bool, configured: bool, ready: bool}, settings: array{enabled: bool, pattern_code: string}}
+     * @return array{key: string, label: string, description: string, variables: list<array{key: string, label: string, example: int|string}>, state: array{enabled: bool, configured: bool, ready: bool}, settings: array{enabled: bool, pattern_code: string}}
      */
     private function buildOption(SmsNotificationOptionEnum $option, array $stored): array
     {
@@ -54,9 +58,11 @@ final class BuildSmsNotificationsAction
         $configured = $option->isConfigured($settings);
 
         return [
-            'key'   => $option->value,
-            'label' => $option->label(),
-            'state' => [
+            'key'         => $option->value,
+            'label'       => $option->label(),
+            'description' => $option->description(),
+            'variables'   => $option->variables(),
+            'state'       => [
                 'enabled'    => $settings['enabled'],
                 'configured' => $configured,
                 'ready'      => $settings['enabled'] && $configured,

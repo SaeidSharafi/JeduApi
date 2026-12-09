@@ -7,7 +7,6 @@ namespace App\Notifications;
 use App\Actions\Notification\SendCustomerNotificationAction;
 use App\Contracts\Notifications\CustomerNotificationContract;
 use App\Contracts\Sms\SmsProviderContract;
-use App\Enums\Sms\SmsDeliveryEnum;
 use App\Enums\Sms\SmsMechanismEnum;
 use App\Enums\Sms\SmsNotificationOptionEnum;
 use App\Enums\Sms\SmsSkipReasonEnum;
@@ -34,9 +33,10 @@ final class SmsChannel
      * Gating happens here, at send time: a queued notification can outlive an
      * admin toggle, so the option, the active gateway and the mechanism are
      * resolved when the message is actually sent. A message whose type maps to
-     * a configurable option obeys it; a disabled option skips, a configured
-     * pattern wins over free text, and an `instant` option on a provider with
-     * neither a pattern nor a service line skips rather than degrading to bulk.
+     * a configurable option is informational and therefore pattern-only: a
+     * disabled option or a missing pattern skips instead of degrading to free
+     * text. Only a message with no option (a promotional ad-hoc send) may use
+     * the provider's free-text path.
      *
      * @param  OtpSmsNotification|Notification  $notification
      */
@@ -85,13 +85,9 @@ final class SmsChannel
         $mechanism = $this->resolveMechanism($option, $settings, $content, $provider);
 
         if ($mechanism === null) {
-            $deliveryIntent = $option instanceof SmsNotificationOptionEnum && $settings !== null
-                ? (SmsDeliveryEnum::tryFrom($settings['delivery']) ?? $option->delivery())
-                : SmsDeliveryEnum::BULK;
-
-            $reason = $content === '' && $deliveryIntent === SmsDeliveryEnum::BULK
-                ? SmsSkipReasonEnum::EMPTY_MESSAGE
-                : SmsSkipReasonEnum::PATTERN_MISSING;
+            $reason = $option instanceof SmsNotificationOptionEnum || $content !== ''
+                ? SmsSkipReasonEnum::PATTERN_MISSING
+                : SmsSkipReasonEnum::EMPTY_MESSAGE;
 
             $this->manager->attemptProvider()->recordSkipped($to, $content, $message->type, $reason);
             $this->settle($delivery, $reason->value);
@@ -140,7 +136,14 @@ final class SmsChannel
     }
 
     /**
-     * @param  array{enabled: bool, pattern_code: string, delivery: string, text_template: ?string}|null  $settings
+     * Resolve how a message leaves the provider.
+     *
+     * A configurable option is informational and must go through its pattern —
+     * never the free-text line, whose sender customers block and whose delivery
+     * is slower. A message that maps to no option is promotional, and free text
+     * is the only mechanism it has.
+     *
+     * @param  array{enabled: bool, pattern_code: string}|null  $settings
      */
     private function resolveMechanism(?SmsNotificationOptionEnum $option, ?array $settings, string $content, SmsProviderContract $provider): ?SmsMechanismEnum
     {
@@ -150,21 +153,9 @@ final class SmsChannel
                 : SmsMechanismEnum::BULK_TEXT;
         }
 
-        if ($option->patternFor($settings) !== null && in_array(SmsMechanismEnum::PATTERN, $provider->mechanisms(), true)) {
-            return SmsMechanismEnum::PATTERN;
-        }
-
-        $delivery = SmsDeliveryEnum::tryFrom($settings['delivery']) ?? $option->delivery();
-
-        if ($delivery === SmsDeliveryEnum::INSTANT && in_array(SmsMechanismEnum::SERVICE_TEXT, $provider->mechanisms(), true)) {
-            return SmsMechanismEnum::SERVICE_TEXT;
-        }
-
-        if ($delivery === SmsDeliveryEnum::BULK && in_array(SmsMechanismEnum::BULK_TEXT, $provider->mechanisms(), true) && $content !== '') {
-            return SmsMechanismEnum::BULK_TEXT;
-        }
-
-        return null;
+        return $option->patternFor($settings) !== null && in_array(SmsMechanismEnum::PATTERN, $provider->mechanisms(), true)
+            ? SmsMechanismEnum::PATTERN
+            : null;
     }
 
     private function settle(?NotificationDelivery $delivery, string $reason): void

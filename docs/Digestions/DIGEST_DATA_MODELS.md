@@ -455,15 +455,18 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 - **`label(): string`** — localized display label from `sms.gateways.<value>.label`.
 
 #### SmsNotificationOptionEnum (`app/Enums/Sms/SmsNotificationOptionEnum.php`)
-- **Values:** `OTP` (`otp`), `REFUND_COMPLETED` (`refund_completed`), `ORDER_PAID` (`order_paid`), `ENROLLMENT_READY` (`enrollment_ready`), `WALLET_CAMPAIGN_CREDITED` (`wallet_campaign_credited`)
-- **Purpose:** Drives the admin SMS notification option area (`GET/PUT /api/v1/admin/settings/sms-notifications`). The read endpoint returns the cases in declaration order, so adding an option is a backend-only change: a new case plus its `config/sms.php` block and its `sms.notifications.<value>.label` translation.
+- **Values (declaration order = panel order):** `OTP` (`otp`), `ORDER_REGISTERED` (`order_registered`), `ORDER_PAID` (`order_paid`), `ORDER_COMPLETED` (`order_completed`), `REFUND_COMPLETED` (`refund_completed`), `ENROLLMENT_READY` (`enrollment_ready`), `PROVISIONING_DELAYED` (`provisioning_delayed`), `ACCESS_EXPIRING` (`access_expiring`), `WALLET_TOPUP` (`wallet_topup`), `WALLET_CAMPAIGN_CREDITED` (`wallet_campaign_credited`)
+- **Purpose:** Drives the admin SMS notification option area (`GET/PUT /api/v1/admin/settings/sms-notifications`). The read endpoint returns the cases in declaration order, so adding an option is a backend-only change: a new case plus its `config/sms.php` block, its `sms.notifications.<value>.label` / `.description` translations and the `sms.variables.<name>.label` entry of any new placeholder.
 - **`defaultConfig(): array`** — `config/sms.php` `notifications.<value>` defaults (`enabled`, `pattern_code`) used until the option is saved.
 - **`resolve(mixed $storedOption): array{enabled: bool, pattern_code: string}`** — merges one stored option over its config defaults field-by-field, dropping stored keys the config does not declare and normalizing `pattern_code` to a string.
 - **`label(): string`** — localized display label from `sms.notifications.<value>.label`.
 - **`logType(): string`** — the outgoing `SmsMessage` type this option governs (`OTP`, `REFUND`, `ORDER`, `ENROLLMENT`, `WALLET`), matching the contract's `log_type` column.
 - **`fromLogType(string $logType): ?self`** — finds the option for an outgoing message type, or `null` when the type is not configurable (an ad-hoc send stays ungated).
-- **`isConfigured(array{enabled: bool, pattern_code: string} $settings): bool`** — `false` only when the option requires a pattern and none is set; shared by the admin `state.configured` badge and the runtime option gate so the two cannot disagree.
-- **`requiresPattern(): bool`** — false for `refund_completed` (free-text send), true for every pattern-only option; drives `isConfigured()` and the runtime `pattern_missing` skip.
+- **`isConfigured(array{enabled: bool, pattern_code: string} $settings): bool`** — `false` when the pattern code is empty. Every option is informational and pattern-only, so there is no free-text exception; shared by the admin `state.configured` badge and the runtime option gate so the two cannot disagree.
+- **`defaultVariables(): list<string>`** — the semantic placeholder names the option's pattern may reference, in authoring order; it is the contract the runtime `parameters()` must satisfy.
+- **`sampleValues(): array<string, int|string>`** — one sample per declared variable (`code=123456`, `name=مشتری نمونه`, `course=دوره نمونه`, `order_id=1`, `amount=100000`, `days=7`). Single source for the panel's variable examples and the admin test send, so the two cannot drift.
+- **`variables(): list<array{key: string, label: string, example: int|string}>`** — `defaultVariables()` enriched with the translated label (`sms.variables.<name>.label`) and `sampleValues()`, as the admin payload lists them.
+- **`description(): string`** — localized "when this SMS is actually sent" copy from `sms.notifications.<value>.description`; the read payload serves it so the panel keeps no trigger copy.
 
 #### SmsSkipReasonEnum (`app/Enums/Sms/SmsSkipReasonEnum.php`)
 - **Values:** `GATEWAY_DISABLED` (`gateway_disabled`), `NOT_CONFIGURED` (`not_configured`), `OPTION_DISABLED` (`option_disabled`), `PATTERN_MISSING` (`pattern_missing`), `INVALID_PATTERN` (`invalid_pattern`), `EMPTY_MESSAGE` (`empty_message`), `ACTIVE_GATEWAY_MISSING` (`active_gateway_missing`), `PROVIDER_UNSUPPORTED` (`provider_unsupported`), `NO_PHONE` (`no_phone`)

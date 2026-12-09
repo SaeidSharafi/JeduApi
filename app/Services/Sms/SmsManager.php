@@ -6,7 +6,6 @@ namespace App\Services\Sms;
 
 use App\Contracts\Sms\SmsProviderContract;
 use App\Enums\Sms\SmsGatewayEnum;
-use App\Enums\Sms\SmsMechanismEnum;
 use App\Services\IpPanelSmsService;
 use App\Services\SettingsService;
 use Illuminate\Support\Facades\Log;
@@ -69,13 +68,6 @@ final class SmsManager
             ?? SmsGatewayEnum::IPPANEL;
 
         return $this->providerFor($gateway);
-    }
-
-    public function supports(SmsMechanismEnum $mechanism): bool
-    {
-        $provider = $this->provider();
-
-        return $provider !== null && in_array($mechanism, $provider->mechanisms(), true);
     }
 
     /**
