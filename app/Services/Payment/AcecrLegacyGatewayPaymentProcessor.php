@@ -26,14 +26,23 @@ use Throwable;
 /**
  * ACECR legacy (pay.acecr.ac.ir/Mellat) integration.
  *
- * Mirrors the provider's reference implementation:
+ * Follows the provider's Legacy API guide:
  *  - the order id is minted by the gateway (`GET /GenerateOrderID`), not locally;
  *  - `ProceedPayment` receives `merchantID` (lower-case d) and the JSON body below;
- *  - confirmation is `TrasnactionisValid` followed by `PayElectronically`,
- *    each answering `{"item1": bool, "item2": message}` with `amountR` supplied.
+ *  - confirmation is `VerifyRequest` followed by `SettleRequest`, each answering a
+ *    Mellat result code as a JSON string: `0` success, `43` already verified,
+ *    `45` already settled. `TrasnactionisValid` is documented as local validation,
+ *    not the bank verify, and `PayElectronically` is the provider's combined call.
  */
 final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProcessorContract
 {
+    /**
+     * `VerifyRequest`/`SettleRequest` result codes that mean the bank already has
+     * the money. The provider documents 43 (already verified) and 45 (already
+     * settled) as success, so a repeat callback cannot fail a paid transaction.
+     */
+    private const SUCCESS_CODES = ['0', '43', '45'];
+
     public function __construct(
         private PaymentTransactionReferenceService $referenceService,
         private SettingsService $settingsService,
@@ -166,32 +175,31 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
 
         $config  = $this->gatewayConfig();
         $payload = [
-            'saleOrderId'     => $saleOrderId,
-            'saleReferenceId' => $saleReferenceId,
-            'resCode'         => '0',
-            'amountR'         => (string) $payment->amount,
+            'SaleOrderId'     => $saleOrderId,
+            'SaleReferenceId' => $saleReferenceId,
+            'ResCode'         => $resCode,
         ];
 
         try {
-            $verification = $this->confirm($config['server_url'].'/TrasnactionisValid', $payload);
+            $verificationCode = $this->codeRequest($config['server_url'].'/VerifyRequest', $payload);
         } catch (Throwable $exception) {
             throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.verification_failed'), previous: $exception);
         }
 
-        if (! $verification['ok']) {
-            $this->failPayment($payment, $transaction, $safeCallback, 'verification_failed', $verification['message']);
+        if (! in_array($verificationCode, self::SUCCESS_CODES, true)) {
+            $this->failPayment($payment, $transaction, $safeCallback, 'verification_failed', $verificationCode);
 
             return $payment;
         }
 
         try {
-            $settlement = $this->confirm($config['server_url'].'/PayElectronically', $payload);
+            $settlementCode = $this->codeRequest($config['server_url'].'/SettleRequest', $payload);
         } catch (Throwable $exception) {
             throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.settlement_failed'), previous: $exception);
         }
 
-        if (! $settlement['ok']) {
-            $this->failPayment($payment, $transaction, $safeCallback, 'settlement_failed', $settlement['message']);
+        if (! in_array($settlementCode, self::SUCCESS_CODES, true)) {
+            $this->failPayment($payment, $transaction, $safeCallback, 'settlement_failed', $settlementCode);
 
             return $payment;
         }
@@ -319,13 +327,13 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
     }
 
     /**
-     * Confirmation answers `{"item1": bool, "item2": message}` on HTTP 200, so a
-     * boolean false is a provider decision and a malformed body is an error.
+     * `VerifyRequest`/`SettleRequest` answer a result code as a JSON string
+     * (`"0"`, `"42"`), so a non-2xx status or an unusable body is an error and a
+     * numeric code is the provider's decision.
      *
      * @param  array<string, mixed>  $payload
-     * @return array{ok: bool, message: ?string}
      */
-    private function confirm(string $url, array $payload): array
+    private function codeRequest(string $url, array $payload): string
     {
         $response = $this->request($url, $payload);
 
@@ -337,20 +345,16 @@ final readonly class AcecrLegacyGatewayPaymentProcessor implements PaymentProces
         }
 
         $decoded = json_decode($response->body(), true);
+        $code    = is_string($decoded) || is_int($decoded) ? (string) $decoded : '';
 
-        if (! is_array($decoded) || ! array_key_exists('item1', $decoded)) {
+        if (preg_match('/\A[0-9]{1,5}\z/', $code) !== 1) {
             throw new RuntimeException(__('payment_gateways.acecr_legacy.errors.confirmation_failed', [
                 'status' => $response->status(),
                 'detail' => ': '.mb_substr(mb_trim($response->body()), 0, 200),
             ]));
         }
 
-        $message = $decoded['item2'] ?? null;
-
-        return [
-            'ok'      => (bool) filter_var($decoded['item1'], FILTER_VALIDATE_BOOL),
-            'message' => is_string($message) && $message !== '' ? $message : null,
-        ];
+        return $code;
     }
 
     private function extractRefId(string $html): ?string

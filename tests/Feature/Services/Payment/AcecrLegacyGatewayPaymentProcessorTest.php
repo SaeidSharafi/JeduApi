@@ -171,34 +171,48 @@ it('verifies and settles successful callbacks through the provider confirmation 
     app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789')
         ->update(['gateway_response' => ['RefId' => 'REF-123']]);
     Http::fake([
-        'https://acecr.test/Mellat/TrasnactionisValid' => Http::response('{"item1":true,"item2":""}'),
-        'https://acecr.test/Mellat/PayElectronically'  => Http::response('{"item1":true,"item2":""}'),
+        'https://acecr.test/Mellat/VerifyRequest' => Http::response('"0"'),
+        'https://acecr.test/Mellat/SettleRequest' => Http::response('"0"'),
     ]);
     Event::fake([PaymentCompletedEvent::class]);
 
     app(AcecrLegacyGatewayPaymentProcessor::class)->verify($payment, acecrLegacyCallback($payment));
 
     $expected = [
-        'saleOrderId'     => '1234567890123456789',
-        'saleReferenceId' => 'SALE-456',
-        'resCode'         => '0',
-        'amountR'         => '10000',
+        'SaleOrderId'     => '1234567890123456789',
+        'SaleReferenceId' => 'SALE-456',
+        'ResCode'         => '0',
     ];
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://acecr.test/Mellat/TrasnactionisValid' && $request->data() === $expected);
-    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://acecr.test/Mellat/PayElectronically' && $request->data() === $expected);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://acecr.test/Mellat/VerifyRequest' && $request->data() === $expected);
+    Http::assertSent(fn (Request $request): bool => $request->url() === 'https://acecr.test/Mellat/SettleRequest' && $request->data() === $expected);
     expect($payment->fresh()->status)->toBe(PaymentStatusEnum::COMPLETED)
         ->and($payment->fresh()->last_gateway_reference)->toBe('SALE-456')
         ->and($payment->transactions()->sole()->status)->toBe(PaymentTransactionStatusEnum::COMPLETED);
     Event::assertDispatchedOnce(PaymentCompletedEvent::class);
 });
 
+it('treats already verified and already settled codes as success', function (string $code): void {
+    $payment = acecrLegacyPayment();
+    app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789')
+        ->update(['gateway_response' => ['RefId' => 'REF-123']]);
+    Http::fake([
+        'https://acecr.test/Mellat/VerifyRequest' => Http::response('"'.$code.'"'),
+        'https://acecr.test/Mellat/SettleRequest' => Http::response('"'.$code.'"'),
+    ]);
+
+    app(AcecrLegacyGatewayPaymentProcessor::class)->verify($payment, acecrLegacyCallback($payment));
+
+    expect($payment->fresh()->status)->toBe(PaymentStatusEnum::COMPLETED)
+        ->and($payment->transactions()->sole()->status)->toBe(PaymentTransactionStatusEnum::COMPLETED);
+})->with(['already verified' => ['43'], 'already settled' => ['45']]);
+
 it('completes a callback that omits RefId', function (): void {
     $payment = acecrLegacyPayment();
     app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789')
         ->update(['gateway_response' => ['RefId' => 'REF-123']]);
     Http::fake([
-        'https://acecr.test/Mellat/TrasnactionisValid' => Http::response('{"item1":true,"item2":""}'),
-        'https://acecr.test/Mellat/PayElectronically'  => Http::response('{"item1":true,"item2":""}'),
+        'https://acecr.test/Mellat/VerifyRequest' => Http::response('"0"'),
+        'https://acecr.test/Mellat/SettleRequest' => Http::response('"0"'),
     ]);
 
     app(AcecrLegacyGatewayPaymentProcessor::class)->verify($payment, acecrLegacyCallback($payment, null));
@@ -206,11 +220,11 @@ it('completes a callback that omits RefId', function (): void {
     expect($payment->fresh()->status)->toBe(PaymentStatusEnum::COMPLETED);
 });
 
-it('fails a payment and skips settlement when provider verification returns false', function (): void {
+it('fails a payment and skips settlement when provider verification returns a failure code', function (): void {
     $payment     = acecrLegacyPayment();
     $transaction = app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789');
     $transaction->update(['gateway_response' => ['RefId' => 'REF-123']]);
-    Http::fake(['https://acecr.test/Mellat/TrasnactionisValid' => Http::response('{"item1":false,"item2":"درخواست پرداختی با این اطلاعات در سیستم یافت نشد"}')]);
+    Http::fake(['https://acecr.test/Mellat/VerifyRequest' => Http::response('"42"')]);
 
     app(AcecrLegacyGatewayPaymentProcessor::class)->verify($payment, acecrLegacyCallback($payment));
 
@@ -218,14 +232,31 @@ it('fails a payment and skips settlement when provider verification returns fals
     expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED)
         ->and($transaction->fresh()->status)->toBe(PaymentTransactionStatusEnum::FAILED)
         ->and($transaction->fresh()->error_code)->toBe('verification_failed')
-        ->and($transaction->fresh()->error_message)->toContain('درخواست پرداختی با این اطلاعات در سیستم یافت نشد');
+        ->and($transaction->fresh()->error_message)->toContain('42');
+});
+
+it('fails a payment when the provider refuses settlement', function (): void {
+    $payment     = acecrLegacyPayment();
+    $transaction = app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789');
+    $transaction->update(['gateway_response' => ['RefId' => 'REF-123']]);
+    Http::fake([
+        'https://acecr.test/Mellat/VerifyRequest' => Http::response('"0"'),
+        'https://acecr.test/Mellat/SettleRequest' => Http::response('"42"'),
+    ]);
+
+    app(AcecrLegacyGatewayPaymentProcessor::class)->verify($payment, acecrLegacyCallback($payment));
+
+    expect($payment->fresh()->status)->toBe(PaymentStatusEnum::FAILED)
+        ->and($transaction->fresh()->status)->toBe(PaymentTransactionStatusEnum::FAILED)
+        ->and($transaction->fresh()->error_code)->toBe('settlement_failed')
+        ->and($transaction->fresh()->error_message)->toContain('42');
 });
 
 it('leaves payment pending when confirmation response is ambiguous', function (int $status, string $body): void {
     $payment     = acecrLegacyPayment();
     $transaction = app(PaymentTransactionReferenceService::class)->generateFor($payment, '1234567890123456789');
     $transaction->update(['gateway_response' => ['RefId' => 'REF-123']]);
-    Http::fake(['https://acecr.test/Mellat/TrasnactionisValid' => Http::response($body, $status)]);
+    Http::fake(['https://acecr.test/Mellat/VerifyRequest' => Http::response($body, $status)]);
 
     expect(fn () => app(AcecrLegacyGatewayPaymentProcessor::class)->verify($payment, acecrLegacyCallback($payment)))
         ->toThrow(RuntimeException::class);
