@@ -25,6 +25,9 @@ return [
         'enrollment_ready' => [
             'label' => 'آماده‌سازی دسترسی آموزشی',
         ],
+        'order_registered' => [
+            'label' => 'ثبت سفارش',
+        ],
         'order_completed' => [
             'label' => 'تأیید سفارش',
         ],

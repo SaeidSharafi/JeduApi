@@ -25,6 +25,9 @@ return [
         'enrollment_ready' => [
             'label' => 'Enrollment Access Ready',
         ],
+        'order_registered' => [
+            'label' => 'Order registered',
+        ],
         'order_completed' => [
             'label' => 'Order Confirmed',
         ],

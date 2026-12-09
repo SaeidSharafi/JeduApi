@@ -21,14 +21,16 @@ use Illuminate\Support\Facades\Http;
 
 beforeEach(function (): void {
     config([
-        'sms.gateways.ippanel.enabled'                   => true,
-        'sms.gateways.ippanel.api_key'                   => 'test-key',
-        'sms.gateways.ippanel.from'                      => '1000',
-        'sms.gateways.ippanel.sandbox'                   => false,
-        'sms.notifications.order_paid.enabled'           => true,
-        'sms.notifications.order_paid.pattern_code'      => 'pay-pattern',
-        'sms.notifications.order_completed.enabled'      => true,
-        'sms.notifications.order_completed.pattern_code' => 'complete-pattern',
+        'sms.gateways.ippanel.enabled'                    => true,
+        'sms.gateways.ippanel.api_key'                    => 'test-key',
+        'sms.gateways.ippanel.from'                       => '1000',
+        'sms.gateways.ippanel.sandbox'                    => false,
+        'sms.notifications.order_paid.enabled'            => true,
+        'sms.notifications.order_paid.pattern_code'       => 'pay-pattern',
+        'sms.notifications.order_completed.enabled'       => true,
+        'sms.notifications.order_completed.pattern_code'  => 'complete-pattern',
+        'sms.notifications.order_registered.enabled'      => true,
+        'sms.notifications.order_registered.pattern_code' => 'registered-pattern',
     ]);
 
     Http::fake(['api2.ippanel.com/*' => Http::response(['data' => ['message_id' => 'm-1']], 200)]);
@@ -36,7 +38,7 @@ beforeEach(function (): void {
 
 function notificationPaidOrder(PaymentMethodEnum $method = PaymentMethodEnum::MELLAT_GATEWAY, int $amount = 250_000): array
 {
-    $user    = User::factory()->create(['phone' => '09123456789']);
+    $user    = User::factory()->create(['phone' => fake()->unique()->numerify('0912#######')]);
     $order   = Order::factory()->create(['customer_id' => $user->id, 'status' => OrderStatusEnum::PENDING]);
     $payment = Payment::factory()->create([
         'order_id'    => $order->id,
@@ -64,17 +66,26 @@ it('notifies the customer of an online payment and dedupes a replay', function (
         ->and(NotificationDelivery::query()->where('type', 'payment_received')->where('channel', 'sms')->first()?->status)->toBe('sent');
 });
 
-it('never sends a payment sms for bank transfer or a zero amount', function (PaymentMethodEnum $method, int $amount): void {
-    [$user, , $payment] = notificationPaidOrder($method, $amount);
+it('texts the customer when a free order needs no payment', function (): void {
+    [$user, , $payment] = notificationPaidOrder(PaymentMethodEnum::NO_PAYMENT, 0);
+
+    PaymentCompletedEvent::dispatch($payment);
+    PaymentCompletedEvent::dispatch($payment);
+
+    expect($user->notifications()->count())->toBe(0)
+        ->and(SmsLog::query()->where('type', 'ORDER_REGISTERED')->count())->toBe(1)
+        ->and(SmsLog::query()->where('type', 'ORDER')->count())->toBe(0)
+        ->and(NotificationDelivery::query()->where('type', 'order_registered')->where('channel', 'sms')->first()?->status)->toBe('sent');
+});
+
+it('leaves a bank transfer without the registered-order sms', function (): void {
+    [$user, , $payment] = notificationPaidOrder(PaymentMethodEnum::BANK_TRANSFER, 250_000);
 
     PaymentCompletedEvent::dispatch($payment);
 
     expect($user->notifications()->count())->toBe(0)
         ->and(SmsLog::count())->toBe(0);
-})->with([
-    'bank transfer' => [PaymentMethodEnum::BANK_TRANSFER, 250_000],
-    'free order'    => [PaymentMethodEnum::NO_PAYMENT, 0],
-]);
+});
 
 it('notifies the customer when the order completes, once per order', function (): void {
     [$user, $order] = notificationPaidOrder();

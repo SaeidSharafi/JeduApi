@@ -14,10 +14,12 @@ use Illuminate\Queue\InteractsWithQueue;
 /**
  * Tells the customer an online payment landed.
  *
- * Bank transfers are excluded by decision: nothing has been received yet, and
- * the confirmation SMS is sent when the order completes. Free orders have no
- * payment to report. The queued listener runs after the synchronous status
- * listener, so it reads the order already updated by the payment.
+ * Bank transfers are excluded by decision: nothing has been received yet, so
+ * `SendOrderRegisteredNotification` sends the registered-order message instead
+ * (and the confirmation SMS follows when the order completes). Free orders have
+ * no payment to report and take the same registered-order path. The queued
+ * listener runs after the synchronous status listener, so it reads the order
+ * already updated by the payment.
  */
 final class SendPaymentReceivedNotification implements ShouldQueue
 {

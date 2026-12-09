@@ -18,6 +18,7 @@ enum CustomerNotificationTypeEnum: string
     case ORDER_COMPLETED       = 'order_completed';
     case PAYMENT_FAILED        = 'payment_failed';
     case ORDER_PLACED          = 'order_placed';
+    case ORDER_REGISTERED      = 'order_registered';
     case ORDER_CANCELLED       = 'order_cancelled';
     case ACCESS_READY          = 'access_ready';
     case PROVISIONING_DELAYED  = 'provisioning_delayed';
@@ -40,11 +41,11 @@ enum CustomerNotificationTypeEnum: string
     public function resourceType(): string
     {
         return match ($this) {
-            self::PAYMENT_RECEIVED, self::PAYMENT_FAILED, self::WALLET_TOPUP => 'payment',
+            self::PAYMENT_RECEIVED, self::PAYMENT_FAILED, self::WALLET_TOPUP      => 'payment',
             self::ACCESS_READY, self::PROVISIONING_DELAYED, self::ACCESS_EXPIRING => 'enrollment',
-            self::REFUND_REQUESTED, self::REFUND_COMPLETED => 'refund',
-            self::WALLET_GIFT_ALLOCATED => 'wallet_transaction',
-            default                     => 'order',
+            self::REFUND_REQUESTED, self::REFUND_COMPLETED                        => 'refund',
+            self::WALLET_GIFT_ALLOCATED                                           => 'wallet_transaction',
+            default                                                               => 'order',
         };
     }
 
@@ -52,6 +53,7 @@ enum CustomerNotificationTypeEnum: string
     {
         return match ($this) {
             self::PAYMENT_RECEIVED      => SmsNotificationOptionEnum::ORDER_PAID,
+            self::ORDER_REGISTERED      => SmsNotificationOptionEnum::ORDER_REGISTERED,
             self::ORDER_COMPLETED       => SmsNotificationOptionEnum::ORDER_COMPLETED,
             self::ACCESS_READY          => SmsNotificationOptionEnum::ENROLLMENT_READY,
             self::PROVISIONING_DELAYED  => SmsNotificationOptionEnum::PROVISIONING_DELAYED,

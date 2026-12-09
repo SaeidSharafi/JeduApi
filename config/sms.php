@@ -92,6 +92,12 @@ return [
             'pattern_code'  => (string) env('SMS_ORDER_PAID_PATTERN', ''),
             'text_template' => null,
         ],
+        'order_registered' => [
+            'enabled'       => (bool) env('SMS_ORDER_REGISTERED_ENABLED', false),
+            'delivery'      => 'instant',
+            'pattern_code'  => (string) env('SMS_ORDER_REGISTERED_PATTERN', ''),
+            'text_template' => null,
+        ],
         'order_completed' => [
             'enabled'       => (bool) env('SMS_ORDER_COMPLETED_ENABLED', false),
             'delivery'      => 'instant',

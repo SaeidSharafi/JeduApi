@@ -46,10 +46,12 @@ describe('index', function (): void {
             ->assertJsonPath('data.options.1.settings', ['enabled' => true, 'pattern_code' => ''])
             ->assertJsonPath('data.options.2.key', SmsNotificationOptionEnum::ORDER_PAID->value)
             ->assertJsonPath('data.options.2.label', 'پرداخت موفق سفارش')
-            ->assertJsonPath('data.options.3.key', SmsNotificationOptionEnum::ORDER_COMPLETED->value)
-            ->assertJsonPath('data.options.4.key', SmsNotificationOptionEnum::ENROLLMENT_READY->value)
-            ->assertJsonPath('data.options.5.key', SmsNotificationOptionEnum::WALLET_TOPUP->value)
-            ->assertJsonPath('data.options.6.key', SmsNotificationOptionEnum::WALLET_CAMPAIGN_CREDITED->value);
+            ->assertJsonPath('data.options.3.key', SmsNotificationOptionEnum::ORDER_REGISTERED->value)
+            ->assertJsonPath('data.options.3.label', 'ثبت سفارش')
+            ->assertJsonPath('data.options.4.key', SmsNotificationOptionEnum::ORDER_COMPLETED->value)
+            ->assertJsonPath('data.options.5.key', SmsNotificationOptionEnum::ENROLLMENT_READY->value)
+            ->assertJsonPath('data.options.6.key', SmsNotificationOptionEnum::WALLET_TOPUP->value)
+            ->assertJsonPath('data.options.7.key', SmsNotificationOptionEnum::WALLET_CAMPAIGN_CREDITED->value);
 
         expect($response->json('data.schema'))->toBe([
             'general' => [
@@ -58,7 +60,7 @@ describe('index', function (): void {
             ],
         ]);
 
-        expect($response->json('data.options.6.label'))->toBe('واریز هدیه/کمپین کیف پول');
+        expect($response->json('data.options.7.label'))->toBe('واریز هدیه/کمپین کیف پول');
     });
 
     it('reads an option that needs no pattern as ready while it is enabled', function (): void {

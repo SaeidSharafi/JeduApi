@@ -18,6 +18,7 @@ enum SmsNotificationOptionEnum: string
     case OTP                      = 'otp';
     case REFUND_COMPLETED         = 'refund_completed';
     case ORDER_PAID               = 'order_paid';
+    case ORDER_REGISTERED         = 'order_registered';
     case ORDER_COMPLETED          = 'order_completed';
     case ENROLLMENT_READY         = 'enrollment_ready';
     case WALLET_TOPUP             = 'wallet_topup';
@@ -133,6 +134,7 @@ enum SmsNotificationOptionEnum: string
             self::OTP                      => ['code'],
             self::REFUND_COMPLETED         => ['name', 'order_id', 'amount'],
             self::ORDER_PAID               => ['name', 'order_id', 'amount'],
+            self::ORDER_REGISTERED         => ['name', 'order_id'],
             self::ORDER_COMPLETED          => ['name', 'course'],
             self::ENROLLMENT_READY         => ['name', 'course'],
             self::WALLET_TOPUP             => ['name', 'amount'],
@@ -162,6 +164,7 @@ enum SmsNotificationOptionEnum: string
             self::OTP                      => 'OTP',
             self::REFUND_COMPLETED         => 'REFUND',
             self::ORDER_PAID               => 'ORDER',
+            self::ORDER_REGISTERED         => 'ORDER_REGISTERED',
             self::ORDER_COMPLETED          => 'ORDER_COMPLETED',
             self::ENROLLMENT_READY         => 'ENROLLMENT',
             self::WALLET_TOPUP             => 'WALLET_TOPUP',

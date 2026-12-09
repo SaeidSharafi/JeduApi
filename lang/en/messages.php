@@ -146,6 +146,11 @@ return [
             'title'   => 'Order placed',
             'message' => 'Order #:order_id was placed.',
         ],
+        'order_registered' => [
+            'title'   => 'Order registered without payment',
+            'message' => 'Order #:order_id is registered and needs no payment.',
+            'sms'     => 'Dear :name, your order #:order_id is registered. Our team is reviewing it.',
+        ],
         'order_cancelled' => [
             'title'   => 'Order cancelled',
             'message' => 'Order #:order_id was cancelled.',
