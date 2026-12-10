@@ -453,4 +453,17 @@ return [
             'height' => 100,
         ],
     ],
+
+    /**
+     * Variant generation guardrails (see App\Actions\Media\DispatchImageVariantsAction).
+     *
+     * `image_variants_max_pixels` is the largest decoded image (width * height) the
+     * queue worker may be asked to process. GD needs ~4 bytes per pixel, so size
+     * it against the worker's PHP memory_limit (16 MP fits 256M).
+     *
+     * `image_variants_queue` is the queue consumed by Horizon's media supervisor.
+     * In e2e set it to `e2e`, the only queue that environment consumes.
+     */
+    'image_variants_max_pixels' => (int) env('MEDIABLE_VARIANT_MAX_PIXELS', 16_000_000),
+    'image_variants_queue'      => env('MEDIABLE_VARIANTS_QUEUE', 'media'),
 ];

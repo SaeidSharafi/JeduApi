@@ -23,8 +23,9 @@ on:
 env:
   REGISTRY: nexus.jedu.ir
   IMAGE: docker-hub/jedu-api
-  PHP_BASE_IMAGE: nexus.jedu.ir/docker-hub-proxy/dunglas/frankenphp:1-php8.4
-  COMPOSER_IMAGE: nexus.jedu.ir/docker-hub-proxy/library/composer:2
+  PHP_BASE_IMAGE: docker.jedu.ir/dunglas/frankenphp:1-php8.4
+  COMPOSER_IMAGE: docker.jedu.ir/library/composer:2
+  BUILDKIT_IMAGE: docker.jedu.ir/moby/buildkit:buildx-stable-1
 
 jobs:
   # =========================================================================
@@ -92,6 +93,8 @@ jobs:
           DB_PASSWORD: password
         run: php artisan migrate:fresh --seed --force
 
+      # Coverage (pcov) only where the report matters: main, tags and PRs.
+      # Other branches run the plain suite, which is much faster.
       - name: Execute tests (Pest)
         env:
           DB_CONNECTION: pgsql
@@ -100,8 +103,13 @@ jobs:
           DB_DATABASE: testing
           DB_USERNAME: sail
           DB_PASSWORD: password
-          XDEBUG_MODE: coverage
-        run: ./vendor/bin/pest --parallel --coverage --coverage-clover=coverage.xml --log-junit junit.xml
+        run: |
+          set -eu
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ "${GITHUB_REF_NAME}" = "main" ] || [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            ./vendor/bin/pest --parallel --coverage --coverage-clover=coverage.xml --log-junit junit.xml
+          else
+            ./vendor/bin/pest --parallel --log-junit junit.xml
+          fi
 
   # =========================================================================
   # JOB 2: Build & Push Image
@@ -188,6 +196,14 @@ jobs:
           set -eu
           echo "${{ secrets.NEXUS_PASSWORD }}" | docker login "${REGISTRY}" -u "${{ secrets.NEXUS_USERNAME }}" --password-stdin
 
+      # The default docker driver cannot export a registry cache; the
+      # docker-container driver can. Its buildkit image comes through Nexus.
+      - name: Set up buildx builder
+        run: |
+          set -eu
+          docker buildx create --name jedu --driver docker-container \
+            --driver-opt "image=${BUILDKIT_IMAGE}" --use
+
       - name: Build image (dry run)
         if: env.SHOULD_PUSH != 'true'
         run: |
@@ -198,6 +214,7 @@ jobs:
             -f docker/Dockerfile \
             --build-arg "PHP_BASE_IMAGE=${PHP_BASE_IMAGE}" \
             --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}" \
+            --cache-from "type=registry,ref=${REGISTRY}/${IMAGE}:buildcache" \
             .
 
       - name: Build and push image
@@ -216,8 +233,14 @@ jobs:
             -f docker/Dockerfile \
             --build-arg "PHP_BASE_IMAGE=${PHP_BASE_IMAGE}" \
             --build-arg "COMPOSER_IMAGE=${COMPOSER_IMAGE}" \
+            --cache-from "type=registry,ref=${REGISTRY}/${IMAGE}:buildcache" \
+            --cache-to "type=registry,ref=${REGISTRY}/${IMAGE}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true" \
             "${DOCKER_ARGS[@]}" \
             .
+
+      - name: Remove buildx builder
+        if: always()
+        run: docker buildx rm jedu || true
 
       - name: Logout from Nexus registry
         if: always() && env.SHOULD_PUSH == 'true'

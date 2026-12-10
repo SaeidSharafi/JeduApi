@@ -20,6 +20,22 @@ printf 'upload_max_filesize = %s\npost_max_size = %s\n' \
   > /usr/local/etc/php/conf.d/zzz-upload-limits.ini
 echo "=> PHP upload ceiling: upload_max_filesize=${PHP_UPLOAD_MAX_FILESIZE} post_max_size=${PHP_POST_MAX_SIZE}"
 
+# Queue workers decode images with GD (~4 bytes per pixel) and need more
+# headroom than web requests. Applied to the worker role only, per server, via
+# HORIZON_PHP_MEMORY_LIMIT. Written to conf.d so Horizon's master, the
+# scheduler and every worker process inherit it. The web role keeps the image
+# default from custom-php.ini.
+if [ "$DEPLOYMENT_TYPE" = "worker" ]; then
+  : "${HORIZON_PHP_MEMORY_LIMIT:=256M}"
+  if [[ ! "$HORIZON_PHP_MEMORY_LIMIT" =~ ^[0-9]+[KMGkmg]?$ ]]; then
+    echo "=> Invalid HORIZON_PHP_MEMORY_LIMIT ('${HORIZON_PHP_MEMORY_LIMIT}'). Expected a size such as 256M or 1G." >&2
+    exit 1
+  fi
+  printf 'memory_limit = %s\n' "$HORIZON_PHP_MEMORY_LIMIT" \
+    > /usr/local/etc/php/conf.d/zzz-worker-memory.ini
+  echo "=> Worker PHP memory_limit=${HORIZON_PHP_MEMORY_LIMIT}"
+fi
+
 # 1. Wait for Database & Redis connectivity
 if [ -n "$DB_HOST" ]; then
   echo "=> Waiting for Database (${DB_HOST}:${DB_PORT:-5432})..."
@@ -42,6 +58,7 @@ if [ "$DEPLOYMENT_TYPE" = "worker" ]; then
     echo "=> Preparing Horizon Worker Node..."
     php artisan config:clear
     php artisan config:cache
+    php artisan event:cache || true
     php artisan horizon:purge || true
     echo "=> Starting Supervisor (Horizon + Scheduler)..."
     exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord-worker.conf
@@ -58,6 +75,8 @@ php artisan config:clear
 php artisan cache:clear || true
 php artisan config:cache
 php artisan route:cache
+php artisan event:cache || true
+php artisan view:cache || true
 php artisan storage:link --force || true
 
 # 4. Start Web Server (FrankenPHP Safe Mode - fresh PHP state per request)

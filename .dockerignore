@@ -56,3 +56,5 @@ docs
 .agents
 .opencode
 graphify-out
+
+docker-compose*.yml

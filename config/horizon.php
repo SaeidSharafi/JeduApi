@@ -23,6 +23,7 @@ return [
         'redis:default'       => 60,
         'redis:notifications' => 60,
         'redis:provisioning'  => 60,
+        'redis:media'         => 300,
     ],
     'trim' => [
         'recent'        => 60,
@@ -59,18 +60,13 @@ return [
     ],
     'environments' => [
         'production' => [
-            'supervisor-1' => [
-                'maxProcesses'    => 10,
-                'balanceMaxShift' => 1,
-                'balanceCooldown' => 3,
-            ],
             'supervisor-provisioning' => [
                 'connection'          => 'redis',
                 'queue'               => ['provisioning', 'notifications'],
                 'balance'             => 'auto',
                 'autoScalingStrategy' => 'time',
                 'minProcesses'        => 2,
-                'maxProcesses'        => 10,
+                'maxProcesses'        => (int) env('HORIZON_PROVISIONING_MAX_PROCESSES', 10),
                 'tries'               => 3,
                 'timeout'             => 120,
                 'nice'                => 0,
@@ -80,9 +76,25 @@ return [
                 'queue'        => ['default'],
                 'balance'      => 'simple',
                 'minProcesses' => 2,
-                'maxProcesses' => 5,
+                'maxProcesses' => (int) env('HORIZON_DEFAULT_MAX_PROCESSES', 5),
                 'tries'        => 3,
                 'timeout'      => 60,
+                'nice'         => 0,
+            ],
+            // Image decoding only (GD needs ~4 bytes per pixel). `memory` must stay
+            // below HORIZON_PHP_MEMORY_LIMIT so Horizon recycles the process between
+            // jobs; `timeout` must stay below REDIS_QUEUE_RETRY_AFTER.
+            'supervisor-media' => [
+                'connection'   => 'redis',
+                'queue'        => ['media'],
+                'balance'      => 'simple',
+                'minProcesses' => 1,
+                'maxProcesses' => (int) env('HORIZON_MEDIA_MAX_PROCESSES', 2),
+                'maxTime'      => 3600,
+                'maxJobs'      => 50,
+                'memory'       => (int) env('HORIZON_MEDIA_MEMORY', 192),
+                'tries'        => 1,
+                'timeout'      => 120,
                 'nice'         => 0,
             ],
         ],
@@ -91,7 +103,7 @@ return [
                 'maxProcesses' => 3,
                 // Local runs one supervisor; it must cover every queue the app
                 // dispatches to. Production splits these across supervisors.
-                'queue' => ['default', 'notifications', 'provisioning'],
+                'queue' => ['default', 'notifications', 'provisioning', 'media'],
             ],
         ],
     ],

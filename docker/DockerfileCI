@@ -1,40 +1,43 @@
 FROM php:8.4-cli-alpine
 
-# Add nodejs here (needed by Gitea Actions to run checkout & cache steps)
-RUN apk add --no-cache git unzip bash nodejs npm mariadb-client
+# nodejs is needed by Gitea Actions to run checkout & cache steps.
+RUN apk add --no-cache \
+        git unzip bash nodejs npm \
+        mariadb-client openssh-client rsync
 
-# Download the helper script to easily install PHP extensions
+# Helper script to install PHP extensions. To stop upstream releases from
+# breaking this build, replace `releases/latest/download` with
+# `releases/download/<tag>` using a tag you have verified.
 ADD --chmod=0755 https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
-# Install your exact required extensions
+# dom, curl, libxml, mbstring, iconv and pdo are already compiled into the base
+# image, so they are not listed. pcov replaces xdebug for coverage; Pest uses it
+# automatically.
 RUN install-php-extensions \
-    dom \
-    curl \
-    libxml \
-    mbstring \
-    zip \
-    pcntl \
-    pdo \
-    pdo_pgsql \
-    pdo_mysql \
-    mysqli \
-    bcmath \
-    soap \
-    intl \
-    gd \
-    exif \
-    iconv \
-    xdebug
+        zip \
+        pcntl \
+        pdo_pgsql \
+        pdo_mysql \
+        mysqli \
+        bcmath \
+        soap \
+        intl \
+        gd \
+        exif \
+        pcov
 
-RUN echo -e "memory_limit = -1\n\
-post_max_size = 130M\n\
-upload_max_filesize = 128M\n\
-xdebug.mode = coverage\n\
-error_reporting = E_ALL\n\
-display_errors = On\n\
-date.timezone = UTC" > /usr/local/etc/php/conf.d/99-ci-overrides.ini
+# 256M roughly mirrors the production worker, so memory regressions fail in CI.
+# Raise to 512M only if coverage on your suite really needs it.
+RUN printf '%s\n' \
+        'memory_limit = 256M' \
+        'post_max_size = 130M' \
+        'upload_max_filesize = 128M' \
+        'error_reporting = E_ALL' \
+        'display_errors = On' \
+        'date.timezone = UTC' \
+        'pcov.enabled = 1' \
+        > /usr/local/etc/php/conf.d/99-ci-overrides.ini
 
-RUN apk add --no-cache openssh-client rsync
-
-# Install Composer by copying it from the official Composer image
+# Composer from the official image. If this CI image is built where Docker Hub
+# is unreachable, point this at your Nexus proxy.
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

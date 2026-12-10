@@ -29,14 +29,14 @@
 # Configuration is split in two files, both written by ./install.sh:
 #
 #   .env       deployment topology (images, hostnames, ports, datastores,
-#              datastore credentials). Docker Compose substitutes it into this
-#              file; it is not loaded into the containers as an env file.
+#              datastore credentials, per-server sizing). Docker Compose
+#              substitutes it into this file; it is not loaded into the
+#              containers as an env file.
 #   app.env    Laravel's environment, read by api and worker through `env_file`.
 #              Everything config/*.php reads lives there.
 #
-# The Laravel variables that are derivable from the domains or the datastore
-# coordinates are computed here instead of being stored twice, so a domain change
-# is a one-line edit in .env.
+# This file is identical on every server. Anything that differs per server
+# (worker sizing, FEATURED_PRODUCT_SLUG, ...) comes from that server's .env.
 #
 #   ./install.sh          writes both files and starts everything
 #   docker compose config  prints the fully resolved configuration
@@ -81,6 +81,16 @@ x-api-environment: &api-environment
   # app.env). The image entrypoint writes these into conf.d at startup.
   PHP_UPLOAD_MAX_FILESIZE: ${PHP_UPLOAD_MAX_FILESIZE:-128M}
   PHP_POST_MAX_SIZE: ${PHP_POST_MAX_SIZE:-130M}
+  # Per-server sizing. Values come from .env; see .env.example.
+  # HORIZON_PHP_MEMORY_LIMIT is applied by the entrypoint to the worker role only.
+  HORIZON_PHP_MEMORY_LIMIT: ${HORIZON_PHP_MEMORY_LIMIT:-256M}
+  HORIZON_DEFAULT_MAX_PROCESSES: ${HORIZON_DEFAULT_MAX_PROCESSES:-5}
+  HORIZON_PROVISIONING_MAX_PROCESSES: ${HORIZON_PROVISIONING_MAX_PROCESSES:-10}
+  HORIZON_MEDIA_MAX_PROCESSES: ${HORIZON_MEDIA_MAX_PROCESSES:-2}
+  HORIZON_MEDIA_MEMORY: ${HORIZON_MEDIA_MEMORY:-192}
+  # Read at dispatch time by the api container, and by the worker.
+  MEDIABLE_VARIANT_MAX_PIXELS: ${MEDIABLE_VARIANT_MAX_PIXELS:-16000000}
+  REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-180}
 
 x-api-service: &api-service
   image: ${JEDU_API_IMAGE:?JEDU_API_IMAGE is missing - run install.sh}
@@ -171,6 +181,9 @@ services:
     # Horizon finishes in-flight jobs on SIGTERM, so give Docker more than the
     # 10s default before it SIGKILLs the container.
     stop_grace_period: 120s
+    # Hard ceiling for the whole container. Per-server: size it above
+    # (default + provisioning max processes) x ~100 MB + media max x PHP limit.
+    mem_limit: ${WORKER_MEM_LIMIT:-3g}
     environment:
       <<: *api-environment
       DEPLOYMENT_TYPE: worker
@@ -186,6 +199,8 @@ services:
       NEXT_PUBLIC_AUTH_API_URL: ${PUBLIC_SCHEME}://${API_DOMAIN}/api/v1/auth
       NEXT_PUBLIC_SITE_URL: ${PUBLIC_SCHEME}://${SHOP_DOMAIN}
       REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:?}
+      # Optional, per server. Empty when the storefront has no featured product.
+      FEATURED_PRODUCT_SLUG: ${FEATURED_PRODUCT_SLUG:-}
     ports:
       - "127.0.0.1:${SHOP_LOOPBACK_PORT:-8081}:80"
     networks:
