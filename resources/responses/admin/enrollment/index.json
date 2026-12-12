@@ -163,12 +163,60 @@
                     "available_to": null,
                     "access_days": null,
                     "teachers": null,
-                    "product": null,
+                    "product": {
+                        "id": 3,
+                        "name": "Maddison Roberts",
+                        "term": {
+                            "id": 11,
+                            "name": "Fall 1975",
+                            "status": {
+                                "label": "در حال برنامه‌ریزی",
+                                "value": "planning"
+                            },
+                            "end_date": "1382-09-19",
+                            "created_at": "1404-04-14 14:13:16",
+                            "start_date": "1382-06-19",
+                            "updated_at": "1404-04-14 14:13:16",
+                            "academic_year": "2003-2004"
+                        },
+                        "product_type": {
+                            "value": "course",
+                            "label": "دوره"
+                        },
+                        "product_data": {
+                            "id": 3,
+                            "slug": "sample-course",
+                            "full_name": "Maddison Roberts",
+                            "short_name": "Maddison Roberts",
+                            "status": {
+                                "value": "published",
+                                "label": "منتشر شده"
+                            }
+                        },
+                        "status": {
+                            "value": "published",
+                            "label": "منتشر شده"
+                        },
+                        "is_visible": true
+                    },
                     "created_at": "1405-06-16 12:55:53",
                     "updated_at": "1405-06-16 12:55:53",
                     "composition_version": 1,
                     "bundle_review_required_at": null,
                     "bundle_review_reasons": null
+                },
+                "product_identity": {
+                    "product_id": 3,
+                    "product_name": "Maddison Roberts",
+                    "productable_type": {
+                        "value": "course",
+                        "label": "دوره"
+                    },
+                    "productable_name": "Maddison Roberts",
+                    "productable_id": 3,
+                    "product_delivery_option_id": 3,
+                    "product_delivery_option_name": "Maddison Roberts",
+                    "product_delivery_option_sku": "online_service616860318"
                 }
             }
         ],

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Order;
 
+use App\Data\Admin\Product\ProductIdentityData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Order\OrderItemPaymentTypeEnum;
+use App\Models\OrderItem;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\EnumCast;
@@ -29,5 +31,23 @@ final class OrderItemListItemData extends Data
         public ?int $qty_refunded = null,
         public ?int $total_refunded = null,
         public ?int $bundle_purchase_id = null,
+        /**
+         * Which product and which option of it this line bought. `name` is the
+         * product name as purchased and `sku` the option SKU; this block adds
+         * the remaining catalog layers without widening the list row.
+         */
+        public ?ProductIdentityData $product_identity = null,
     ) {}
+
+    public static function fromOrderItem(OrderItem $item): self
+    {
+        // Spatie dispatches any public static method starting with "from" to
+        // custom creation, so plain self::from() would recurse into this method.
+        $data = self::factory()->withoutMagicalCreation()->from($item);
+
+        /** @var self $data */
+        $data->product_identity = ProductIdentityData::fromOrderItem($item);
+
+        return $data;
+    }
 }

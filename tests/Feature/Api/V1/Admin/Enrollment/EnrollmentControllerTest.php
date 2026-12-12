@@ -9,12 +9,17 @@ use App\Enums\ProvisioningAttemptStatusEnum;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Jobs\Provisioning\RevokeEnrollmentProviderJob;
 use App\Models\Enrollment;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\ProductDeliveryOption;
 use App\Models\ProvisioningAttempt;
 use App\Models\User;
 use App\Services\Provisioning\EnrollmentRevocationService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use Illuminate\Support\Facades\Queue;
 use Tests\Support\Traits\AuthTestTrait;
+
+mutates(App\Data\Admin\Product\ProductIdentityData::class);
 
 uses(AuthTestTrait::class);
 
@@ -409,5 +414,59 @@ describe('EnrollmentController', function (): void {
         $response = $this->deleteJson(route('api.v1.admin.enrollments.destroy', ['enrollment' => $enrollment->id]));
 
         $response->assertForbidden();
+    });
+
+    it('exposes the product behind the enrolled option and filters by product scope', function (): void {
+        $this->authorized_user([PermissionEnum::ENROLLMENT_VIEW_ANY->value]);
+
+        $product = Product::factory()->create(['name' => 'کارگاه هندسه و توپولوژی - زمستان ۱۴۰۳']);
+        $option  = ProductDeliveryOption::factory()->create([
+            'product_id' => $product->id,
+            'name'       => 'دسترسی آنلاین به کارگاه ریاضیات',
+            'sku'        => 'GEO-ONLINE-1',
+        ]);
+        $other = ProductDeliveryOption::factory()->create([
+            'name' => 'دسترسی آنلاین به دوره نامرتبط',
+            'sku'  => 'UNRELATED-1',
+        ]);
+
+        $item = OrderItem::factory()->create(['product_delivery_option_id' => $option->id]);
+        Enrollment::factory()->create(['order_item_id' => $item->id]);
+
+        $otherItem = OrderItem::factory()->create(['product_delivery_option_id' => $other->id]);
+        Enrollment::factory()->create(['order_item_id' => $otherItem->id]);
+
+        // The option name alone cannot identify the purchase: the product name
+        // and its productable have to travel with the row.
+        $row = $this->getJson(route('api.v1.admin.enrollments.index', [
+            'filter[product_delivery_option_id]' => $option->id,
+        ]))->assertOk()->assertJsonCount(1, 'data.data')->json('data.data.0');
+
+        expect($row['productDeliveryOption']['name'])->toBe('دسترسی آنلاین به کارگاه ریاضیات')
+            ->and($row['product_identity']['product_id'])->toBe($product->id)
+            ->and($row['product_identity']['product_name'])->toBe('کارگاه هندسه و توپولوژی - زمستان ۱۴۰۳')
+            ->and($row['product_identity']['productable_type']['value'])->toBe($product->productable_type)
+            ->and($row['product_identity']['productable_id'])->toBe($product->productable_id)
+            ->and($row['product_identity']['productable_name'])
+            ->toBe($product->productable->full_name ?? $product->productable->short_name)
+            ->and($row['product_identity']['product_delivery_option_id'])->toBe($option->id)
+            ->and($row['product_identity']['product_delivery_option_name'])
+            ->toBe('دسترسی آنلاین به کارگاه ریاضیات')
+            ->and($row['product_identity']['product_delivery_option_sku'])->toBe('GEO-ONLINE-1');
+
+        $this->getJson(route('api.v1.admin.enrollments.index', ['filter[product_id]' => $product->id]))
+            ->assertOk()->assertJsonCount(1, 'data.data');
+
+        $this->getJson(route('api.v1.admin.enrollments.index', [
+            'filter[productable_type]' => $product->productable_type,
+            'filter[productable_id]'   => $product->productable_id,
+        ]))->assertOk()->assertJsonCount(1, 'data.data');
+
+        $this->getJson(route('api.v1.admin.enrollments.index', ['filter[product_search]' => 'هندسه']))
+            ->assertOk()->assertJsonCount(1, 'data.data');
+
+        $this->getJson(route('api.v1.admin.enrollments.index', ['filter[product_search]' => 'UNRELATED']))
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.productDeliveryOption.sku', 'UNRELATED-1');
     });
 });

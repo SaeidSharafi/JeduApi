@@ -12,9 +12,11 @@ use App\Data\Admin\Product\ProductCreateData;
 use App\Data\Admin\Product\ProductData;
 use App\Data\Admin\Product\ProductListItemData;
 use App\Data\Admin\Product\ProductUpdateData;
+use App\Enums\Content\PublicationStatusEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -59,7 +61,18 @@ final class ProductController extends Controller
             ->allowedSorts(['created_at', 'updated_at', 'name', 'short_name', 'status', 'is_visible', 'is_featured'])
             ->defaultSort('-created_at')
             ->withCount($this->reviewRequiredCountClosure())
-            ->with(['term', 'productable', 'vendor'])
+            // Price and capacity are option aggregates; the list shows them so
+            // staff do not have to open each product's option list to see them.
+            ->withCount([
+                'productDeliveryOptions as published_options_count' => fn (Builder $options): Builder => $options->where('status', PublicationStatusEnum::PUBLISHED->value),
+            ])
+            ->withSum([
+                'productDeliveryOptions as capacity_total' => fn (Builder $options): Builder => $options->where('status', PublicationStatusEnum::PUBLISHED->value),
+            ], 'capacity')
+            ->withSum([
+                'productDeliveryOptions as capacity_used' => fn (Builder $options): Builder => $options->where('status', PublicationStatusEnum::PUBLISHED->value),
+            ], 'enrolled_count')
+            ->with(['term', 'productable', 'vendor', 'productPrice'])
             ->paginate(request()->integer('per_page', config('app.page_size')))
             ->through(function (Product $product): Product {
                 $product->setAttribute('review_required', $product->review_required_count > 0);

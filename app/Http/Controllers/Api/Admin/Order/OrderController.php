@@ -18,6 +18,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -44,6 +45,11 @@ final class OrderController extends Controller
      * @queryParam filter[increment_id] string Filter by order increment ID. Example: 1001
      * @queryParam filter[product_name] string Filter by item name in the order. Example: Widget
      * @queryParam filter[product_sku] string Filter by item SKU in the order. Example: SKU123
+     * @queryParam filter[product_search] string Search a product name, delivery-option name or SKU in one term. Example: پایتون
+     * @queryParam filter[product_id] int Filter by the catalog product the purchased option belongs to. Example: 12
+     * @queryParam filter[product_delivery_option_id] int Filter by the purchased product delivery option. Repeat the parameter to accept several. Example: 34
+     * @queryParam filter[productable_type] string Filter by what the product wraps: course, seminar, digital_asset or bundle. Example: course
+     * @queryParam filter[productable_id] int Filter by the underlying course, seminar, digital asset or bundle. Pair it with productable_type. Example: 7
      * @queryParam sort string Sort by a field. Allowed values: created_at. Prefix with '-' for descending order (e.g.,
      *     -created_at).
      * @queryParam page integer Page number for pagination. Example: 2
@@ -70,10 +76,54 @@ final class OrderController extends Controller
                 AllowedFilter::exact('payment_attempt_status', 'payments.status'),
                 AllowedFilter::partial('product_name', 'items.name'),
                 AllowedFilter::partial('product_sku', 'items.sku'),
+                AllowedFilter::callback('product_search', function (Builder $query, mixed $value): void {
+                    $term = mb_trim((string) $value);
+
+                    if ($term === '') {
+                        return;
+                    }
+
+                    $like = '%'.$term.'%';
+
+                    $query->where(function (Builder $outer) use ($like): void {
+                        $outer
+                            ->whereHas('items', fn (Builder $items): Builder => $items->where('name', 'like', $like)->orWhere('sku', 'like', $like))
+                            ->orWhereHas('items.productDeliveryOption', fn (Builder $options): Builder => $options->where('name', 'like', $like)->orWhere('sku', 'like', $like))
+                            ->orWhereHas('items.productDeliveryOption.product', fn (Builder $products): Builder => $products->where('name', 'like', $like));
+                    });
+                }),
+                AllowedFilter::callback('product_id', function (Builder $query, mixed $value): void {
+                    $query->whereHas(
+                        'items.productDeliveryOption',
+                        fn (Builder $options): Builder => $options->whereIn('product_id', Arr::wrap($value)),
+                    );
+                }),
+                AllowedFilter::callback('product_delivery_option_id', function (Builder $query, mixed $value): void {
+                    $query->whereHas(
+                        'items',
+                        fn (Builder $items): Builder => $items->whereIn('product_delivery_option_id', Arr::wrap($value)),
+                    );
+                }),
+                AllowedFilter::callback('productable_type', function (Builder $query, mixed $value): void {
+                    $query->whereHas(
+                        'items.productDeliveryOption.product',
+                        fn (Builder $products): Builder => $products->whereIn('productable_type', Arr::wrap($value)),
+                    );
+                }),
+                AllowedFilter::callback('productable_id', function (Builder $query, mixed $value): void {
+                    $query->whereHas(
+                        'items.productDeliveryOption.product',
+                        fn (Builder $products): Builder => $products->whereIn('productable_id', Arr::wrap($value)),
+                    );
+                }),
             ])
             ->allowedSorts(['created_at', 'payments.status'])
             ->defaultSort('-created_at')
-            ->with(['items.vendor', 'payments'])
+            ->with([
+                'items.vendor',
+                'items.productDeliveryOption.product.productable',
+                'payments',
+            ])
             ->withSum([
                 'payments as completed_payments_sum_amount' => function (Builder $query): void {
                     $query->where('status', PaymentStatusEnum::COMPLETED);

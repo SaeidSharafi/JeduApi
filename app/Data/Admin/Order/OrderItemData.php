@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Data\Admin\Order;
 
+use App\Data\Admin\Product\ProductIdentityData;
 use App\Data\Admin\Vendor\ShowVendorData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Order\OrderItemPaymentTypeEnum;
 use App\Enums\Order\OrderItemStatusEnum;
+use App\Models\OrderItem;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
@@ -48,5 +50,23 @@ final class OrderItemData extends Data
         public array $product_data_snapshot_json,
         public ?int $bundle_purchase_id = null,
         public string $type = 'product',
+        /**
+         * Product / option / productable identity, resolved server-side so the
+         * panel never has to read `product_snapshot` — snapshots exist in two
+         * shapes (legacy flat and ProductDeliveryOptionShowData).
+         */
+        public ?ProductIdentityData $product_identity = null,
     ) {}
+
+    public static function fromOrderItem(OrderItem $item): self
+    {
+        // Spatie dispatches any public static method starting with "from" to
+        // custom creation, so plain self::from() would recurse into this method.
+        $data = self::factory()->withoutMagicalCreation()->from($item);
+
+        /** @var self $data */
+        $data->product_identity = ProductIdentityData::fromOrderItem($item);
+
+        return $data;
+    }
 }

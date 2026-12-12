@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Data\Admin\Enrollment;
 
 use App\Data\Admin\Order\OrderListItemData;
+use App\Data\Admin\Product\ProductIdentityData;
 use App\Data\Admin\ProductDeliveryOption\ProductDeliveryOptionShowData;
 use App\Data\Admin\User\ShowUserData;
 use App\Data\Transformer\AdvancedDateTimeInterfaceTransformer;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
+use App\Models\Enrollment;
 use Hekmatinasser\Verta\Verta;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
@@ -35,5 +37,23 @@ final class EnrollmentListItemData extends Data
         public OrderListItemData $order,
         public ShowUserData $customer,
         public ProductDeliveryOptionShowData $productDeliveryOption,
+        /**
+         * Product / option / productable identity resolved server-side, so the
+         * panel never depends on each productable's own DTO shape (a digital
+         * asset, for example, exposes `short_name` but no `full_name`).
+         */
+        public ?ProductIdentityData $product_identity = null,
     ) {}
+
+    public static function fromModel(Enrollment $enrollment): self
+    {
+        // Spatie dispatches any public static method starting with "from" to
+        // custom creation, so plain self::from() would recurse into this method.
+        $data = self::factory()->withoutMagicalCreation()->from($enrollment);
+
+        /** @var self $data */
+        $data->product_identity = ProductIdentityData::fromDeliveryOption($enrollment->productDeliveryOption);
+
+        return $data;
+    }
 }

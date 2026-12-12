@@ -14,6 +14,7 @@ use App\Enums\PermissionEnum;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Models\Refund;
 use App\Models\User;
@@ -194,7 +195,7 @@ describe('OrderController', function (): void {
     // 2. CRUD and permissions
     describe('CRUD operations with permissions', function (): void {
         beforeEach(function (): void {
-            $this->product = App\Models\Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
+            $this->product = Product::factory()->create(['status' => PublicationStatusEnum::PUBLISHED]);
         }
         );
         it('can create an order with permissions (full payment option)', function (): void {
@@ -748,4 +749,74 @@ it('reports a fully refunded order with a retained deduction as refunded and zer
     $data = $response->json('data');
     expect($data['total_refunded'] + $data['total_deduction'] + $data['unrefunded_amount'])
         ->toBe($data['total_paid']);
+
+    it('exposes product identity on order lines and filters orders by product scope', function (): void {
+        $this->authorized_user([PermissionEnum::ORDER_VIEW_ANY->value]);
+
+        $product = Product::factory()->create(['name' => 'کارگاه هندسه و توپولوژی - زمستان ۱۴۰۳']);
+        $option  = ProductDeliveryOption::factory()->create([
+            'product_id' => $product->id,
+            'name'       => 'دسترسی آنلاین به کارگاه ریاضیات',
+            'sku'        => 'GEO-ONLINE-1',
+        ]);
+        $other = ProductDeliveryOption::factory()->create([
+            'name' => 'دسترسی آنلاین به دوره نامرتبط',
+            'sku'  => 'UNRELATED-1',
+        ]);
+
+        $order = Order::factory()->create(['increment_id' => 'GEO-1001']);
+        $order->items()->create([
+            'product_delivery_option_id' => $option->id,
+            'qty_ordered'                => 1,
+            'name'                       => $product->name,
+            'sku'                        => $option->sku,
+            'vendor_id'                  => $product->vendor_id,
+            'product_data_snapshot_json' => [],
+            'price'                      => 1000, 'total' => 1000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'payment_type'               => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+        ]);
+
+        $otherOrder = Order::factory()->create(['increment_id' => 'OTHER-1002']);
+
+        $otherOrder->items()->create([
+            'product_delivery_option_id' => $other->id,
+            'qty_ordered'                => 1,
+            'name'                       => 'دوره نامرتبط',
+            'sku'                        => $other->sku,
+            'vendor_id'                  => $other->product->vendor_id,
+            'product_data_snapshot_json' => [],
+            'price'                      => 2000, 'total' => 2000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'payment_type'               => OrderItemPaymentTypeEnum::FULL_PAYMENT->value,
+        ]);
+
+        $row = $this->getJson(route('api.v1.admin.orders.index', ['filter[product_id]' => $product->id]))
+            ->assertOk()->assertJsonCount(1, 'data.data')->json('data.data.0');
+
+        expect($row['increment_id'])->toBe('GEO-1001')
+            ->and($row['items'][0]['product_identity']['product_name'])->toBe('کارگاه هندسه و توپولوژی - زمستان ۱۴۰۳')
+            ->and($row['items'][0]['product_identity']['productable_type']['value'])->toBe($product->productable_type)
+            ->and($row['items'][0]['product_identity']['productable_id'])->toBe($product->productable_id)
+            ->and($row['items'][0]['product_identity']['product_delivery_option_name'])
+            ->toBe('دسترسی آنلاین به کارگاه ریاضیات')
+            ->and($row['items'][0]['product_identity']['product_delivery_option_sku'])->toBe('GEO-ONLINE-1');
+
+        $this->getJson(route('api.v1.admin.orders.index', ['filter[product_delivery_option_id]' => $other->id]))
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.increment_id', 'OTHER-1002');
+
+        $this->getJson(route('api.v1.admin.orders.index', [
+            'filter[productable_type]' => $product->productable_type,
+            'filter[productable_id]'   => $product->productable_id,
+        ]))->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.increment_id', 'GEO-1001');
+
+        // One search term covers product name, delivery-option name and SKU.
+        $this->getJson(route('api.v1.admin.orders.index', ['filter[product_search]' => 'هندسه']))
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.increment_id', 'GEO-1001');
+
+        $this->getJson(route('api.v1.admin.orders.index', ['filter[product_search]' => 'UNRELATED']))
+            ->assertOk()->assertJsonCount(1, 'data.data')
+            ->assertJsonPath('data.data.0.increment_id', 'OTHER-1002');
+    });
 });

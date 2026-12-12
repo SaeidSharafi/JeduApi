@@ -13,6 +13,7 @@ use App\Data\Admin\Enrollment\EnrollmentUpdateData;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\QueryBuilder;
@@ -37,7 +38,11 @@ final class EnrollmentController extends Controller
      *             available values: `pending`, `failed`, `manual_action_required`, `revoked`. Example: manual_action_required
      * @queryParam filter[customer_id] string Filter by customer ID. Example: 1
      * @queryParam filter[order_id] string Filter by order ID. Example: 1
-     * @queryParam filter[product_id] string Filter by product ID. Example: 1
+     * @queryParam filter[product_id] string Filter by product ID. Repeat the parameter to accept several. Example: 1
+     * @queryParam filter[product_delivery_option_id] string Filter by the enrolled product delivery option. Repeat the parameter to accept several. Example: 3
+     * @queryParam filter[productable_type] string Filter by what the product wraps: course, seminar, digital_asset or bundle. Example: course
+     * @queryParam filter[productable_id] string Filter by the underlying course, seminar, digital asset or bundle. Pair it with productable_type. Example: 2
+     * @queryParam filter[product_search] string Search a product name, delivery-option name or SKU in one term. Example: پایتون
      * @queryParam sort string Sort by a field. Allowed values: created_at, enrollment_status, access_start_date. Prefix with '-' for descending order (e.g., -created_at).
      * @queryParam page integer Page number for pagination. Example: 2
      * @queryParam per_page integer Number of results per page. Example: 15
@@ -55,15 +60,41 @@ final class EnrollmentController extends Controller
                 AllowedFilter::exact('order_id'),
                 AllowedFilter::callback('product_id', function ($query, $value): void {
                     $query->whereHas('productDeliveryOption', function ($query) use ($value): void {
-                        $query->where('product_id', $value);
+                        $query->whereIn('product_id', Arr::wrap($value));
                     });
+                }),
+                AllowedFilter::callback('product_delivery_option_id', function ($query, $value): void {
+                    $query->whereIn('product_delivery_option_id', Arr::wrap($value));
                 }),
                 AllowedFilter::callback('productable_type', function ($query, $value): void {
                     $query->whereHas('productDeliveryOption', function ($query) use ($value): void {
                         $query->whereHas('product', function ($query) use ($value): void {
-                            $query->where('productable_type', $value);
+                            $query->whereIn('productable_type', Arr::wrap($value));
                         });
 
+                    });
+                }),
+                AllowedFilter::callback('productable_id', function ($query, $value): void {
+                    $query->whereHas('productDeliveryOption', function ($query) use ($value): void {
+                        $query->whereHas('product', function ($query) use ($value): void {
+                            $query->whereIn('productable_id', Arr::wrap($value));
+                        });
+                    });
+                }),
+                AllowedFilter::callback('product_search', function ($query, $value): void {
+                    $term = mb_trim((string) $value);
+
+                    if ($term === '') {
+                        return;
+                    }
+
+                    $like = '%'.$term.'%';
+
+                    $query->whereHas('productDeliveryOption', function ($query) use ($like): void {
+                        $query
+                            ->where('name', 'like', $like)
+                            ->orWhere('sku', 'like', $like)
+                            ->orWhereHas('product', fn ($products) => $products->where('name', 'like', $like));
                     });
                 }),
             ])
@@ -73,7 +104,8 @@ final class EnrollmentController extends Controller
                 'order.items.vendor',
                 'order.payments',
                 'customer',
-                'productDeliveryOption',
+                'productDeliveryOption.product.term',
+                'productDeliveryOption.product.productable',
                 'orderItem.vendor',
             ])
             ->paginate(request()->integer('per_page', config('app.page_size')));
@@ -95,7 +127,8 @@ final class EnrollmentController extends Controller
             'order.items.vendor',
             'order.payments',
             'customer',
-            'productDeliveryOption',
+            'productDeliveryOption.product.term',
+            'productDeliveryOption.product.productable',
             'orderItem.vendor',
         ]);
 
@@ -118,7 +151,8 @@ final class EnrollmentController extends Controller
             'order.items.vendor',
             'order.payments',
             'customer',
-            'productDeliveryOption',
+            'productDeliveryOption.product.term',
+            'productDeliveryOption.product.productable',
             'orderItem.vendor',
         ]);
 
