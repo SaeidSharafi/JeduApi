@@ -36,6 +36,7 @@
             <file>app/Console/Commands/SetupScribe.php</file>
             <file>app/Providers/ScribeServiceProvider.php</file>
             <file>app/Console/Commands/DeployApplicationCommand.php</file>
+            <file>app/Console/Commands/AuditTranslationsCommand.php</file>
             <file>app/Providers/TelescopeServiceProvider.php</file>
             <file>app/Http/Middleware/TelescopeBasicAuth.php</file>
             <file>app/Attributes/DiscountHandler.php</file>
