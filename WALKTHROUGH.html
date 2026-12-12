@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Change walkthrough — shop payment recovery</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #eef0f4;
+    --text: #17191d;
+    --muted: #5c6472;
+    --border: #d8dce3;
+    --accent: #502cf4;
+    --accent-soft: #ece8ff;
+    --warn: #8a6100;
+    --warn-soft: #fff4d1;
+    --ok: #216e21;
+    --ok-soft: #e2f5e2;
+    --danger: #a3203a;
+    --code-bg: #f0f1f4;
+    --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .05);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #101216;
+      --surface: #171a20;
+      --surface-2: #1f232b;
+      --text: #e8eaee;
+      --muted: #a0a8b6;
+      --border: #2c313b;
+      --accent: #b9a8ff;
+      --accent-soft: #241f3f;
+      --warn: #f0c763;
+      --warn-soft: #2e2716;
+      --ok: #89d889;
+      --ok-soft: #162a16;
+      --danger: #ff8fa3;
+      --code-bg: #1d2128;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  code {
+    background: var(--code-bg);
+    padding: .12em .35em;
+    border-radius: 4px;
+    font-size: .9em;
+  }
+  pre code { background: none; padding: 0; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px 80px; }
+  header.top {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .top-inner {
+    max-width: 1080px; margin: 0 auto; padding: 14px 24px;
+    display: flex; gap: 18px; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+  }
+  .brand { font-weight: 700; letter-spacing: -.01em; }
+  .brand span { color: var(--muted); font-weight: 500; }
+  nav.toc { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; }
+  nav.toc a { color: var(--muted); text-decoration: none; }
+  nav.toc a:hover { color: var(--accent); }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.7rem); line-height: 1.12; letter-spacing: -.02em; margin: 44px 0 14px; }
+  h2 { font-size: 1.35rem; letter-spacing: -.01em; margin: 44px 0 12px; padding-top: 10px; border-top: 1px solid var(--border); }
+  h3 { font-size: 1.02rem; margin: 28px 0 8px; color: var(--text); }
+  p { margin: 10px 0; }
+  .lede { color: var(--muted); font-size: 1.05rem; max-width: 70ch; }
+  .tldr {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px 20px; margin: 22px 0; box-shadow: var(--shadow); max-width: 80ch;
+  }
+  .tldr p { margin: 0 0 10px; }
+  .tldr p:last-child { margin-bottom: 0; }
+  .diagram {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 18px; margin: 16px 0 24px; overflow-x: auto; box-shadow: var(--shadow);
+  }
+  .diagram pre.mermaid { margin: 0; text-align: center; }
+  .diagram pre.mermaid svg { max-width: none !important; height: auto; }
+  .note { color: var(--muted); font-size: .9rem; }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: .92rem; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  tbody tr:hover { background: var(--surface-2); }
+  td:first-child { white-space: normal; overflow-wrap: anywhere; }
+  td code { white-space: normal; }
+  .focus {
+    background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--warn);
+    border-radius: 12px; padding: 18px 20px; margin: 18px 0 26px; box-shadow: var(--shadow);
+  }
+  .focus h3 { margin-top: 0; color: var(--warn); }
+  .focus ol { padding-left: 22px; margin: 10px 0 0; }
+  .focus li { margin: 12px 0; }
+  .focus .path { display: inline-block; background: var(--code-bg); padding: .12em .4em; border-radius: 4px; font-size: .88em; }
+  .tag { display: inline-block; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: .2em .55em; border-radius: 999px; margin-right: .45em; }
+  .tag.risk { background: var(--warn-soft); color: var(--warn); }
+  .tag.unsure { background: var(--accent-soft); color: var(--accent); }
+  .cmd {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px; overflow-x: auto; font-size: .86rem; line-height: 1.7; margin: 12px 0 18px;
+  }
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 16px 0 8px; }
+  .result { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .result .k { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .result .v { font-size: 1.15rem; font-weight: 700; margin-top: 3px; }
+  .result.pass { border-left: 4px solid var(--ok); }
+  .result.partial { border-left: 4px solid var(--warn); }
+  .result .d { color: var(--muted); font-size: .85rem; margin-top: 4px; }
+  ul.tight li { margin: 6px 0; }
+  .footer { color: var(--muted); font-size: .85rem; margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .pill { display: inline-block; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: .18em .6em; font-size: .8rem; color: var(--muted); }
+
+  .wrap table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; font-size: .92rem; }
+  .wrap th, .wrap td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  .wrap th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+  .wrap tbody tr:hover { background: var(--surface-2); }
+  .wrap td code { white-space: normal; overflow-wrap: anywhere; }
+  .wrap pre:not(.mermaid) { background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; font-size: .86rem; line-height: 1.7; }
+  #review-focus { border-top: 1px solid var(--border); }
+  #review-focus + ol { background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--warn); border-radius: 12px; padding: 16px 20px 16px 36px; box-shadow: var(--shadow); }
+  #review-focus + ol li { margin: 12px 0; }
+  #tldr + p { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: var(--shadow); max-width: 80ch; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">Change walkthrough <span>· shop payment recovery</span></div>
+    <nav class="toc">
+      <a href="#tldr">TL;DR</a>
+      <a href="#big-picture">Big picture</a>
+      <a href="#how-it-works-now">Flow</a>
+      <a href="#changes-by-purpose">Changes</a>
+      <a href="#decisions-and-trade-offs">Decisions</a>
+      <a href="#review-focus">Review focus</a>
+      <a href="#how-to-verify">Verify</a>
+      <a href="#not-done--follow-ups">Not done</a>
+    </nav>
+  </div>
+</header>
+<div class="wrap">
+<h1 id="change-walkthrough--shop-payment-recovery">Change walkthrough — shop payment recovery</h1>
+<h2 id="tldr">TL;DR</h2>
+<p>Customers were getting misleading payment results: a gateway timeout could be saved as a definite failure and then look retryable, while wallet shortfalls surfaced as generic errors. This change adds one shared outcome classifier, keeps ambiguous attempts <code>pending</code> with an advisory warning, and <strong>never blocks another payment attempt</strong>; bank verification remains the only step that can settle a payment. Missing gateway configuration is now a definitive local failure, not an ambiguous one. The storefront shows payment details inline on the order page, adds a payment-details link and a back action, and uses the shared Radix dialogs. It shipped as <code>e8870e0a</code> (<code>feat(shop-payment): recover payment outcomes without locking retry</code>).</p>
+<h2 id="big-picture">Big picture</h2>
+<pre class="mermaid">flowchart LR
+  C[Checkout / Retry / Top-up controllers]:::changed --&gt; A[Shop payment actions]:::changed
+  A --&gt; P[Payment processors]:::changed
+  P --&gt; G[Bank / Digipay / ACECR gateways]
+  P --&gt; K[PaymentOutcomeClassifier]:::new
+  K --&gt; S[ProcessShopPaymentAction]:::changed
+  S --&gt; M[(Payment: status + initiation_outcome)]:::new
+  A --&gt; R[RetryOrderPaymentAction: no lock]:::changed
+  R --&gt; M
+  M --&gt; O[OrderData: advisory warning + payment id]:::new
+  O --&gt; F[Storefront basket / order / top-up UI]:::changed
+  classDef new fill:#d4f8d4,stroke:#2a7a2a
+  classDef changed fill:#fff3c4,stroke:#b58900
+</pre>
+<h2 id="how-it-works-now">How it works now</h2>
+<p>The main scenario: an ambiguous gateway initiation, then a customer retries immediately.</p>
+<pre class="mermaid">sequenceDiagram
+  participant Shop
+  participant API
+  participant Proc as Payment processor
+  Shop-&gt;&gt;API: POST retry-payment
+  API-&gt;&gt;API: lock order; no unresolved-attempt gate
+  API-&gt;&gt;Proc: create PENDING, process()
+  Proc-&gt;&gt;Proc: classify = unknown
+  Proc-&gt;&gt;Proc: keep Payment PENDING
+  Proc--&gt;&gt;API: ShopPaymentProcessingException
+  API-&gt;&gt;API: store initiation_outcome=unknown (advisory)
+  API--&gt;&gt;Shop: 504 unknown, can_retry=false
+  Shop-&gt;&gt;API: GET order details
+  API--&gt;&gt;Shop: payment_attempt_unresolved=true, unresolved_payment_id
+  Shop-&gt;&gt;API: POST retry-payment again
+  API-&gt;&gt;Proc: create a new PENDING attempt
+  API--&gt;&gt;Shop: 200 redirect to the gateway
+  Note over API: Only bank verification can credit the order, so a second attempt cannot double-pay it.
+</pre>
+<p>The wallet path differs only before payment creation: checkout and retry check wallet activity and the fresh balance against the final/locked amount, return 422 with Rial shortfall metadata, and let the storefront offer a pre-filled top-up.</p>
+<h2 id="changes-by-purpose">Changes by purpose</h2>
+<h3 id="payment-outcome-and-wallet-pre-flight-api-business-logic">Payment outcome and wallet pre-flight (API business logic)</h3>
+<p>One classifier decides “successful / pending / failed / unknown” for both the API response and what the processor persists. A previous attempt is never a retry gate.</p>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>app/Services/Payment/PaymentOutcomeClassifier.php</code></td>
+<td>New shared classifier; <code>isDefinitiveFailure()</code> gates persistence</td>
+<td>Prevent the API saying “unknown” while the saved payment says “failed”</td>
+</tr>
+<tr class="even">
+<td><code>app/Actions/Shop/Payment/ProcessShopPaymentAction.php</code></td>
+<td>Stores <code>initiation_outcome</code> on ambiguous attempts; wallet failures still terminalize through <code>FailPaymentAttemptAction</code></td>
+<td>Keep the warning information without locking retry</td>
+</tr>
+<tr class="odd">
+<td><code>app/Actions/Shop/Payment/BuildPaymentResponseAction.php</code></td>
+<td>Uses the classifier for the envelope; Mellat code allowlist</td>
+<td>Keep envelope and persistence in sync</td>
+</tr>
+<tr class="even">
+<td><code>app/Actions/Shop/RetryOrderPaymentAction.php</code></td>
+<td>No unresolved-attempt guard; accepts actor/IP/user-agent</td>
+<td>Any pending order with a balance can be paid again</td>
+</tr>
+<tr class="odd">
+<td><code>app/Exceptions/Gateway/PaymentGatewayConfigurationException.php</code></td>
+<td>New typed local-config failure</td>
+<td>A missing <code>client_id</code> is definitive, not an ambiguous gateway result</td>
+</tr>
+<tr class="even">
+<td><code>app/Actions/Wallet/AssertWalletActiveAction.php</code>, <code>AssertSufficientWalletBalanceAction.php</code></td>
+<td>Wallet eligibility separated from balance; pre-flight checks</td>
+<td>Reject impossible payments before creating an order/payment</td>
+</tr>
+<tr class="odd">
+<td><code>app/Exceptions/Gateway/PaymentGatewayRejectedException.php</code></td>
+<td>Typed provider rejection (502)</td>
+<td>Distinguish a definite refusal from a transport failure</td>
+</tr>
+<tr class="even">
+<td><code>app/Services/Payment/MellatGatewayPaymentProcessor.php</code>, <code>DigipayPaymentProcessor.php</code>, <code>AcecrLegacyGatewayPaymentProcessor.php</code></td>
+<td>Persist <code>FAILED</code> only for definitive outcomes; ambiguous stays <code>PENDING</code>; Digipay config failure is definitive</td>
+<td>Same reason as above</td>
+</tr>
+</tbody>
+</table>
+<h3 id="http-boundary-and-controllers">HTTP boundary and controllers</h3>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>app/Contracts/Payment/PendingPaymentPreparerContract.php</code></td>
+<td>Adds typed <code>ipAddress</code> / <code>userAgent</code></td>
+<td>Payment actions stop reading <code>Request</code></td>
+</tr>
+<tr class="even">
+<td><code>app/Actions/Payment/PreparePendingPaymentAction.php</code></td>
+<td>Uses the passed context instead of <code>request()</code></td>
+<td>Same</td>
+</tr>
+<tr class="odd">
+<td><code>app/Http/Controllers/Api/Shop/Sale/CheckoutController.php</code></td>
+<td>Passes <code>$request-&gt;ip()</code> / <code>userAgent()</code></td>
+<td>Same</td>
+</tr>
+<tr class="even">
+<td><code>app/Http/Controllers/Api/Shop/Student/RetryPaymentController.php</code></td>
+<td>Passes actor + request context; documents permissive retry</td>
+<td>Same</td>
+</tr>
+<tr class="odd">
+<td><code>app/Http/Controllers/Api/Shop/Wallet/WalletTopupController.php</code></td>
+<td>Passes request context</td>
+<td>Same</td>
+</tr>
+<tr class="even">
+<td><code>app/Actions/Shop/CreateOrderFromCartAction.php</code>, <code>app/Actions/Admin/Payment/CreatePaymentAction.php</code></td>
+<td>Thread context through</td>
+<td>Same, without changing admin contracts</td>
+</tr>
+</tbody>
+</table>
+<h3 id="data-contracts">Data contracts</h3>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>app/Data/Shop/Student/Order/OrderData.php</code></td>
+<td>Adds advisory <code>payment_attempt_unresolved</code> and <code>unresolved_payment_id</code></td>
+<td>Warn the customer and link to the saved payment; never hide retry</td>
+</tr>
+<tr class="even">
+<td><code>app/Data/Shop/Wallet/WalletTopupRequestData.php</code></td>
+<td>Enforces the 100,000 Rial minimum and purpose-eligible methods</td>
+<td>Match the agreed top-up contract</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gateway-eligibility">Gateway eligibility</h3>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>app/Services/Payment/GatewayService.php</code></td>
+<td>Wallet/bank transfer excluded from top-up; simulator is checkout-only; eligibility receives the method</td>
+<td>Do not offer a method its processor cannot handle</td>
+</tr>
+</tbody>
+</table>
+<h3 id="api-docs-and-examples">API docs and examples</h3>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>resources/responses/shop/payment/retry-wallet-shortfall-error.json</code>, <code>retry-wallet-inactive-error.json</code></td>
+<td>New retry-specific fixtures with a real order ID</td>
+<td>Previews previously showed <code>order_id: null</code></td>
+</tr>
+<tr class="even">
+<td><code>resources/responses/shop/payment/wallet-shortfall-error.json</code>, <code>wallet-inactive-error.json</code></td>
+<td>New checkout/top-up fixtures; empty metadata as <code>[]</code></td>
+<td>Match the actual envelope</td>
+</tr>
+<tr class="odd">
+<td><code>docs/Digestions/DIGEST_API_INTERFACES.md</code>, <code>DIGEST_CORE_LOGIC.md</code>, <code>docs/payment-response-guide.md</code></td>
+<td>Document the advisory warning, permissive retry, config failure, and eligibility rules</td>
+<td>Keep digests and frontend guide accurate</td>
+</tr>
+</tbody>
+</table>
+<h3 id="storefront-recovery-ux">Storefront recovery UX</h3>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>~/www/JeduFront/shop/src/lib/paymentOutcome.js</code></td>
+<td>Adds <code>resolveApiPaymentError()</code></td>
+<td>One mapping for basket/order/top-up</td>
+</tr>
+<tr class="even">
+<td><code>~/www/JeduFront/shop/src/lib/paymentFailure.js</code></td>
+<td>Wallet shortfall/hints helpers</td>
+<td>Shared recovery data</td>
+</tr>
+<tr class="odd">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/OrderDetails.jsx</code></td>
+<td>Warning only; retry always available for a pending order with balance; links to the saved payment</td>
+<td>Never lock the customer</td>
+</tr>
+<tr class="even">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/components/OrderFinancialsSection.jsx</code></td>
+<td>Shows the latest attempt inline with a “جزئیات پرداخت” link</td>
+<td>Payment details on the order page, less friction</td>
+</tr>
+<tr class="odd">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/PaymentDetails.jsx</code></td>
+<td>Adds a back action</td>
+<td>No dead-end payment page</td>
+</tr>
+<tr class="even">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/WalletTopUp.jsx</code></td>
+<td>Radix dialog; sessionStorage block after a lost top-up response; history CTA</td>
+<td>Prevent duplicate top-up charges</td>
+</tr>
+<tr class="odd">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/components/WalletTopUpForm.jsx</code></td>
+<td>16px amount input; <code>blocked</code> disables submit</td>
+<td>Design-system compliance and duplicate prevention</td>
+</tr>
+<tr class="even">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/ResultModal.jsx</code></td>
+<td>Rebuilt on shared Radix <code>DialogContent</code> + <code>IconButton</code></td>
+<td>Remove hand-rolled focus trap/modal</td>
+</tr>
+<tr class="odd">
+<td><code>~/www/JeduFront/shop/src/sections/profile/item-pages/student/financial-reports/WalletShortfallDialog.jsx</code></td>
+<td>Shared shortfall/inactive dialog</td>
+<td>One recovery surface for basket and order details</td>
+</tr>
+<tr class="even">
+<td><code>~/www/JeduFront/shop/src/lib/walletTopUp.js</code></td>
+<td>Shortfall-to-Toman suggestion and initiation result reuse the shared classifier</td>
+<td>Message and pre-filled form cannot disagree</td>
+</tr>
+</tbody>
+</table>
+<h3 id="tests">Tests</h3>
+<table>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>What changed</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>tests/Feature/Http/Controllers/Api/Shop/Student/RetryPaymentControllerTest.php</code></td>
+<td>Shortfall dataset; ambiguous→retry succeeds; completed-payment race; order warning fields</td>
+<td>Cover the decisions, not the classes</td>
+</tr>
+<tr class="even">
+<td><code>tests/Feature/Services/Payment/DigipayConfigurationFailureTest.php</code></td>
+<td>Missing <code>client_id</code> marks payment/transaction failed</td>
+<td>Prove a local config fault never becomes unknown</td>
+</tr>
+<tr class="odd">
+<td><code>tests/Feature/Services/Payment/Digipay/DigipayConfigRepositoryTest.php</code></td>
+<td>Expects the typed configuration exception</td>
+<td>Match the new contract</td>
+</tr>
+<tr class="even">
+<td><code>tests/Feature/Services/Payment/*</code></td>
+<td>Updated expectations for ambiguous-pending and simulator eligibility</td>
+<td>Match the new persistence policy</td>
+</tr>
+<tr class="odd">
+<td><code>~/www/JeduFront/shop/src/lib/*.test.mjs</code></td>
+<td>Shared-error and top-up block cases</td>
+<td>Pure logic coverage</td>
+</tr>
+</tbody>
+</table>
+<h2 id="decisions-and-trade-offs">Decisions and trade-offs</h2>
+<ul>
+<li><strong>Chose warning-only over a hard retry lock.</strong> The customer must never be trapped because a gateway is faulty or a local credential is missing. The bank verification step is the only place that credits the order, so a second attempt cannot double-settle it.</li>
+<li><strong>Chose to leave ambiguous attempts <code>pending</code>.</strong> A failed row would falsely imply a confirmed decline; pending plus a warning keeps the truth visible.</li>
+<li><strong>Chose a typed <code>PaymentGatewayConfigurationException</code>.</strong> A missing <code>client_id</code> never reaches the provider and must close the attempt as failed, not unknown.</li>
+<li><strong>Chose the shared Radix dialogs over keeping the custom modal.</strong> The design system requires <code>DialogContent</code>; Radix already handles focus trap, Escape, and focus return.</li>
+<li><strong>Chose a sessionStorage marker for a lost top-up response.</strong> The client has no payment ID to reconcile; the marker blocks resubmission until the customer opens history. Clearing browser storage bypasses it.</li>
+<li><strong>Kept the top-up eligibility change.</strong> Wallet and bank transfer cannot fund a top-up; this is now documented rather than silent.</li>
+<li><strong>No top-up maximum was added.</strong> No verified configured/documented cap exists, so inventing one would be worse than recording the limitation.</li>
+</ul>
+<h2 id="review-focus">Review focus</h2>
+<ol>
+<li><strong>Duplicate attempts and stale pending rows</strong> — <code>app/Actions/Shop/RetryOrderPaymentAction.php</code>. Retry is intentionally permissive, so several PENDING attempts can exist. Confirm <code>payments:expire-pending</code> eventually closes the stale ones after an order leaves PENDING, and that a late callback for an old attempt cannot complete alongside a newer one. This is the spot I am least sure about.</li>
+<li><strong>Classifier rules vs provider codes</strong> — <code>app/Services/Payment/PaymentOutcomeClassifier.php:49</code>. Mellat <code>errorId &lt;= 0</code>, Digipay <code>9004</code>/<code>9009</code>/<code>9011</code>, and “anything not a payment exception” map to unknown; verify that a definitive decline is not kept pending and vice versa. Money risk lives here.</li>
+<li><strong>Digipay configuration failure</strong> — <code>app/Services/Payment/Digipay/DigipayConfigRepository.php:81</code> and <code>DigipayPaymentProcessor.php:61</code>. Confirm the typed exception is caught, transaction/payment become failed, and the customer can pick another method.</li>
+<li><strong>ACECR Legacy status mapping</strong> — <code>app/Exceptions/Gateway/PaymentGatewayRejectedException.php</code> now extends <code>BankException</code> (502). Check that 4xx/no-<code>RefId</code> are the only definitive cases and 5xx/transport stays pending.</li>
+<li><strong>Order warning shape</strong> — <code>app/Data/Shop/Student/Order/OrderData.php:110</code>. It reads the already loaded <code>payments</code> collection; confirm every order endpoint that needs the flag loads <code>payments</code>, and that the added fields are acceptable to older clients.</li>
+<li><strong>Nested Radix dialogs</strong> — <code>WalletTopUp.jsx:202</code> and <code>ResultModal.jsx:40</code>. The result dialog opens above the top-up dialog; keyboard Escape/outside-click behavior has not been checked in a real browser.</li>
+<li><strong>Docs/contract drift</strong> — retry examples show a real order ID, and the guide must not reintroduce a 409 unresolved lock. Re-run Scribe generation if docs are published from these annotations.</li>
+</ol>
+<h2 id="how-to-verify">How to verify</h2>
+<p>Run in <code>/home/kuro/www/JeduShop</code>:</p>
+<pre class="bash"><code>vendor/bin/sail bin pint --dirty --test --format agent
+vendor/bin/sail bin pest tests/Feature/Http/Controllers/Api/Shop/Student/RetryPaymentControllerTest.php --parallel
+vendor/bin/sail artisan test --compact --parallel
+</code></pre>
+<p>Expected: Pint passes; retry tests pass; full suite passes. Full suite result: <strong>5573 passed (28,137 assertions)</strong>.</p>
+<p>Run in <code>~/www/JeduFront/shop</code>:</p>
+<pre class="bash"><code>node --test src/lib/paymentFailure.test.mjs src/lib/paymentOutcome.test.mjs src/lib/walletTopUp.test.mjs
+npx eslint $(git diff HEAD --name-only | grep -E &#39;\.(js|jsx)$&#39;)
+npm run build
+</code></pre>
+<p>Expected: 44 Node tests pass, ESLint exits 0, Next.js build succeeds. I ran all three; they pass. I did not manually exercise the dialogs or the top-up block in a browser.</p>
+<h2 id="not-done--follow-ups">Not done / follow-ups</h2>
+<ul>
+<li>No commit, push, or deployment; both working trees are dirty.</li>
+<li>No browser/E2E check of the nested dialogs, focus return, or the top-up block; <code>next build</code> is the only frontend integration check.</li>
+<li>Stale PENDING attempts are intentionally left alone so a late callback can still settle; they are closed by the expiry/cancellation jobs. Decide whether a reconciliation report is needed.</li>
+<li>Existing pending attempts created before this change have no <code>initiation_outcome</code>; they simply carry no warning and never blocked retry anyway.</li>
+<li><code>docs/plans/shop-payment-recovery.md</code> remains an untracked plan/spec file.</li>
+<li>Top-up initiation still has no server-side idempotency key; a lost response without a payment ID is mitigated only by the client-side block plus history review.</li>
+</ul>
+
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  (function () {
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: dark ? 'dark' : 'default',
+      themeVariables: dark
+        ? { primaryColor: '#241f3f', primaryTextColor: '#e8eaee', primaryBorderColor: '#b9a8ff', lineColor: '#a0a8b6' }
+        : { primaryColor: '#ece8ff', primaryTextColor: '#17191d', primaryBorderColor: '#502cf4', lineColor: '#5c6472' },
+      fontSize: '18px',
+      flowchart: { curve: 'basis', useMaxWidth: false, nodeSpacing: 36, rankSpacing: 52 },
+      sequence: { mirrorActors: false, useMaxWidth: false, actorFontSize: 16, messageFontSize: 15, noteFontSize: 14 }
+    });
+  })();
+</script>
+</body>
+</html>
