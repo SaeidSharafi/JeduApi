@@ -93,8 +93,10 @@ jobs:
           DB_PASSWORD: password
         run: php artisan migrate:fresh --seed --force
 
-      # Coverage (pcov) only where the report matters: main, tags and PRs.
-      # Other branches run the plain suite, which is much faster.
+      # No coverage here on purpose: PHPUnit 12 records per-line test IDs, so the
+      # coverage run needs GBs (the merge alone peaked around 2.3G) and cannot fit
+      # the image's 256M worker cap. The plain suite does fit and stays a real
+      # memory guard. The GitHub mirror workflow still produces the Codecov report.
       - name: Execute tests (Pest)
         env:
           DB_CONNECTION: pgsql
@@ -103,13 +105,7 @@ jobs:
           DB_DATABASE: testing
           DB_USERNAME: sail
           DB_PASSWORD: password
-        run: |
-          set -eu
-          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ] || [ "${GITHUB_REF_NAME}" = "main" ] || [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
-            ./vendor/bin/pest --parallel --coverage --coverage-clover=coverage.xml --log-junit junit.xml
-          else
-            ./vendor/bin/pest --parallel --log-junit junit.xml
-          fi
+        run: ./vendor/bin/pest --parallel --log-junit junit.xml
 
   # =========================================================================
   # JOB 2: Build & Push Image
