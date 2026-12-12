@@ -4,14 +4,31 @@
     "order_id": 1,
     "product_delivery_option_id": 1,
     "vendor_id": 1,
-    "name": "دوره جامع پایتون - دسترسی ویدیویی آنلاین",
-    "sku": "spotplayer-pdo-1",
+    "name": "دوره پایتون مقدماتی - پاییز ۱۴۰۳",
+    "sku": "offline_service_1001",
     "product_data_snapshot_json": {
-      "product_name": "دوره جامع پایتون - پاییز ۱۴۰۳",
-      "pdo_name": "دسترسی آنلاین (SpotPlayer)",
-      "fulfillment_type": "online_service",
+      "id": 1,
+      "name": "دسترسی آنلاین به محتوای دوره پایتون",
+      "sku": "offline_service_1001",
+      "price": 1200000,
+      "capacity": 0,
       "delivery_method": "video_platform_spotplayer",
-      "product_type": "Course"
+      "fulfillment_type": "offline_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 1,
+        "name": "دوره پایتون مقدماتی - پاییز ۱۴۰۳",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 1,
+          "full_name": "دوره جامع پایتون از مقدماتی تا پیشرفته",
+          "short_name": "پایتون مقدماتی"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -32,14 +49,31 @@
     "order_id": 1,
     "product_delivery_option_id": 9,
     "vendor_id": 2,
-    "name": "وبینار عکاسی دیجیتال - دسترسی آنلاین (Skyroom)",
-    "sku": "skyroom-pdo-9",
+    "name": "سمینار آنلاین اکتشافات فضایی - تابستان ۱۴۰۴",
+    "sku": "online_service_1009",
     "product_data_snapshot_json": {
-      "product_name": "وبینار عکاسی دیجیتال - پاییز ۱۴۰۳",
-      "pdo_name": "دسترسی آنلاین (Skyroom)",
+      "id": 9,
+      "name": "شرکت در سمینار آنلاین نجوم (IMS)",
+      "sku": "online_service_1009",
+      "price": 750000,
+      "capacity": 90,
+      "delivery_method": "live_session_skyroom",
       "fulfillment_type": "online_service",
-      "delivery_method": "video_platform_skyroom",
-      "product_type": "Seminar"
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 7,
+        "name": "سمینار آنلاین اکتشافات فضایی - تابستان ۱۴۰۴",
+        "product_type": {
+          "value": "seminar",
+          "label": "سمینار"
+        },
+        "product_data": {
+          "id": 2,
+          "full_name": "سمینار آنلاین اکتشافات فضایی با دکتر فیروز نادری",
+          "short_name": "سمینار نجوم"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -60,14 +94,31 @@
     "order_id": 2,
     "product_delivery_option_id": 2,
     "vendor_id": 1,
-    "name": "کارگاه برنامه‌نویسی پیشرفته - حضوری",
-    "sku": "in-person-pdo-2",
+    "name": "دوره پایتون مقدماتی - پاییز ۱۴۰۳",
+    "sku": "in_person_service_1002",
     "product_data_snapshot_json": {
-      "product_name": "کارگاه برنامه‌نویسی پیشرفته - پاییز ۱۴۰۳",
-      "pdo_name": "شرکت در کارگاه حضوری",
-      "fulfillment_type": "in_person",
+      "id": 2,
+      "name": "شرکت در کلاس حضوری دوره پایتون (IMS)",
+      "sku": "in_person_service_1002",
+      "price": 2500000,
+      "capacity": 25,
       "delivery_method": "in_person",
-      "product_type": "Seminar"
+      "fulfillment_type": "in_person_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 1,
+        "name": "دوره پایتون مقدماتی - پاییز ۱۴۰۳",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 1,
+          "full_name": "دوره جامع پایتون از مقدماتی تا پیشرفته",
+          "short_name": "پایتون مقدماتی"
+        }
+      }
     },
     "applied_discount_details_json": [
       {
@@ -95,14 +146,31 @@
     "order_id": 3,
     "product_delivery_option_id": 7,
     "vendor_id": 1,
-    "name": "الگوهای طراحی نرم‌افزار - ویدیوی آموزشی (SpotPlayer)",
-    "sku": "spotplayer-pdo-7",
+    "name": "دوره بازاریابی دیجیتال - بهار ۱۴۰۴",
+    "sku": "offline_service_1007",
     "product_data_snapshot_json": {
-      "product_name": "الگوهای طراحی نرم‌افزار",
-      "pdo_name": "دسترسی ویدیویی (SpotPlayer)",
-      "fulfillment_type": "online_service",
+      "id": 7,
+      "name": "دسترسی آنلاین به دوره بازاریابی دیجیتال",
+      "sku": "offline_service_1007",
+      "price": 1500000,
+      "capacity": 100,
       "delivery_method": "video_platform_spotplayer",
-      "product_type": "DigitalAsset"
+      "fulfillment_type": "offline_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 6,
+        "name": "دوره بازاریابی دیجیتال - بهار ۱۴۰۴",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 4,
+          "full_name": "دوره کامل بازاریابی دیجیتال و سئو",
+          "short_name": "بازاریابی دیجیتال"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -123,14 +191,31 @@
     "order_id": 4,
     "product_delivery_option_id": 10,
     "vendor_id": 2,
-    "name": "دوره طراحی گرافیک - دسترسی ویدیویی (SpotPlayer)",
-    "sku": "spotplayer-pdo-10",
+    "name": "آموزش آواز سنتی - پاییز ۱۴۰۴",
+    "sku": "offline_service_1010",
     "product_data_snapshot_json": {
-      "product_name": "دوره طراحی گرافیک - بهار ۱۴۰۴",
-      "pdo_name": "دسترسی آنلاین (SpotPlayer)",
-      "fulfillment_type": "online_service",
+      "id": 10,
+      "name": "دسترسی آنلاین به دوره آواز سنتی",
+      "sku": "offline_service_1010",
+      "price": 2200000,
+      "capacity": 60,
       "delivery_method": "video_platform_spotplayer",
-      "product_type": "Course"
+      "fulfillment_type": "offline_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 8,
+        "name": "آموزش آواز سنتی - پاییز ۱۴۰۴",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 5,
+          "full_name": "آموزش ردیف‌های آوازی موسیقی سنتی ایران",
+          "short_name": "آواز سنتی"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -151,14 +236,31 @@
     "order_id": 4,
     "product_delivery_option_id": 12,
     "vendor_id": 2,
-    "name": "دوره ویرایش ویدیو پیشرفته - دسترسی ویدیویی (SpotPlayer)",
-    "sku": "spotplayer-pdo-12",
+    "name": "دوره فلسفه شرق - زمستان ۱۴۰۴",
+    "sku": "offline_service_1012",
     "product_data_snapshot_json": {
-      "product_name": "دوره ویرایش ویدیو پیشرفته - بهار ۱۴۰۴",
-      "pdo_name": "دسترسی آنلاین (SpotPlayer)",
-      "fulfillment_type": "online_service",
+      "id": 12,
+      "name": "دسترسی آنلاین به دوره فلسفه شرق (IMS)",
+      "sku": "offline_service_1012",
+      "price": 1100000,
+      "capacity": 100,
       "delivery_method": "video_platform_spotplayer",
-      "product_type": "Course"
+      "fulfillment_type": "offline_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 10,
+        "name": "دوره فلسفه شرق - زمستان ۱۴۰۴",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 6,
+          "full_name": "سیر در اندیشه‌های فلسفی شرق: از بودا تا کنفسیوس",
+          "short_name": "فلسفه شرق"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -179,14 +281,31 @@
     "order_id": 5,
     "product_delivery_option_id": 15,
     "vendor_id": 2,
-    "name": "دوره حضوری موسیقی کلاسیک - بهار ۱۴۰۴",
-    "sku": "in-person-pdo-15",
+    "name": "دوره طراحی گرافیک - پاییز ۱۴۰۳",
+    "sku": "in_person_service_1015",
     "product_data_snapshot_json": {
-      "product_name": "دوره حضوری موسیقی کلاسیک - بهار ۱۴۰۴",
-      "pdo_name": "شرکت در دوره حضوری",
-      "fulfillment_type": "in_person",
+      "id": 15,
+      "name": "شرکت در کلاس حضوری طراحی گرافیک",
+      "sku": "in_person_service_1015",
+      "price": 3200000,
+      "capacity": 20,
       "delivery_method": "in_person",
-      "product_type": "Course"
+      "fulfillment_type": "in_person_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 12,
+        "name": "دوره طراحی گرافیک - پاییز ۱۴۰۳",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 7,
+          "full_name": "دوره جامع طراحی گرافیک و هویت بصری",
+          "short_name": "طراحی گرافیک"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -207,14 +326,31 @@
     "order_id": 6,
     "product_delivery_option_id": 17,
     "vendor_id": 1,
-    "name": "دوره برنامه‌نویسی وب با جاوا اسکریپت - Moodle",
-    "sku": "moodle-pdo-17",
+    "name": "کارگاه هندسه و توپولوژی - زمستان ۱۴۰۳",
+    "sku": "online_service_1017",
     "product_data_snapshot_json": {
-      "product_name": "دوره برنامه‌نویسی وب با جاوا اسکریپت",
-      "pdo_name": "دسترسی آنلاین (Moodle)",
+      "id": 17,
+      "name": "دسترسی آنلاین به کارگاه ریاضیات",
+      "sku": "online_service_1017",
+      "price": 2800000,
+      "capacity": 40,
+      "delivery_method": "lms_moodle",
       "fulfillment_type": "online_service",
-      "delivery_method": "moodle",
-      "product_type": "Course"
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 14,
+        "name": "کارگاه هندسه و توپولوژی - زمستان ۱۴۰۳",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 8,
+          "full_name": "کارگاه هندسه دیفرانسیل و توپولوژی",
+          "short_name": "ریاضیات پیشرفته"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -235,14 +371,31 @@
     "order_id": 6,
     "product_delivery_option_id": 6,
     "vendor_id": 1,
-    "name": "راهنمای جامع لاراول - دانلود PDF",
-    "sku": "download-pdo-6",
+    "name": "کتاب الگوهای طراحی در PHP",
+    "sku": "digital_1006",
     "product_data_snapshot_json": {
-      "product_name": "راهنمای جامع لاراول (PDF)",
-      "pdo_name": "دانلود مستقیم",
-      "fulfillment_type": "digital_download",
+      "id": 6,
+      "name": "دانلود کتاب الکترونیکی الگوهای طراحی",
+      "sku": "digital_1006",
+      "price": 150000,
+      "capacity": 0,
       "delivery_method": "direct_download",
-      "product_type": "DigitalAsset"
+      "fulfillment_type": "digital",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 5,
+        "name": "کتاب الگوهای طراحی در PHP",
+        "product_type": {
+          "value": "digital_asset",
+          "label": "منبع آموزشی"
+        },
+        "product_data": {
+          "id": 1,
+          "full_name": "کتاب جامع الکترونیکی الگوهای طراحی در PHP",
+          "short_name": "کتاب الگوهای طراحی"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -263,14 +416,31 @@
     "order_id": 7,
     "product_delivery_option_id": 13,
     "vendor_id": 1,
-    "name": "وبینار امنیت سایبری - Niliroom",
-    "sku": "nili-pdo-13",
+    "name": "وبینار اصول سرمایه‌گذاری در بورس - نوروز ۱۴۰۴",
+    "sku": "online_service_1013",
     "product_data_snapshot_json": {
-      "product_name": "وبینار امنیت سایبری - زمستان ۱۴۰۳",
-      "pdo_name": "شرکت در وبینار آنلاین (Niliroom)",
-      "fulfillment_type": "online_service",
+      "id": 13,
+      "name": "شرکت در وبینار آنلاین سرمایه‌گذاری",
+      "sku": "online_service_1013",
+      "price": 600000,
+      "capacity": 75,
       "delivery_method": "live_session_niliroom",
-      "product_type": "Seminar"
+      "fulfillment_type": "online_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 11,
+        "name": "وبینار اصول سرمایه‌گذاری در بورس - نوروز ۱۴۰۴",
+        "product_type": {
+          "value": "seminar",
+          "label": "سمینار"
+        },
+        "product_data": {
+          "id": 3,
+          "full_name": "وبینار اصول سرمایه‌گذاری در بورس و بازارهای مالی",
+          "short_name": "وبینار سرمایه‌گذاری"
+        }
+      }
     },
     "applied_discount_details_json": [
       {
@@ -298,14 +468,31 @@
     "order_id": 7,
     "product_delivery_option_id": 11,
     "vendor_id": 2,
-    "name": "کتاب اصول طراحی بصری - دانلود PDF",
-    "sku": "download-pdo-11",
+    "name": "مجموعه وکتورهای ایرانی برای طراحی",
+    "sku": "digital_1011",
     "product_data_snapshot_json": {
-      "product_name": "کتاب اصول طراحی بصری (PDF)",
-      "pdo_name": "دانلود مستقیم",
-      "fulfillment_type": "digital_download",
+      "id": 11,
+      "name": "دانلود مجموعه وکتور ایرانی",
+      "sku": "digital_1011",
+      "price": 250000,
+      "capacity": 100,
       "delivery_method": "direct_download",
-      "product_type": "DigitalAsset"
+      "fulfillment_type": "digital",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 9,
+        "name": "مجموعه وکتورهای ایرانی برای طراحی",
+        "product_type": {
+          "value": "digital_asset",
+          "label": "منبع آموزشی"
+        },
+        "product_data": {
+          "id": 2,
+          "full_name": "مجموعه وکتورهای ایرانی برای طراحی گرافیک",
+          "short_name": "مجموعه وکتور"
+        }
+      }
     },
     "applied_discount_details_json": [
       {
@@ -333,14 +520,31 @@
     "order_id": 8,
     "product_delivery_option_id": 40,
     "vendor_id": 1,
-    "name": "دوره مهندسی نرم‌افزار پیشرفته - Moodle",
-    "sku": "moodle-pdo-40",
+    "name": "دوره فشرده زبان آلمانی - تابستان ۱۴۰۳",
+    "sku": "online_service_1040",
     "product_data_snapshot_json": {
-      "product_name": "دوره مهندسی نرم‌افزار پیشرفته",
-      "pdo_name": "دسترسی آنلاین (Moodle)",
+      "id": 40,
+      "name": "دسترسی آنلاین به دوره زبان آلمانی",
+      "sku": "online_service_1040",
+      "price": 1000000,
+      "capacity": 50,
+      "delivery_method": "lms_moodle",
       "fulfillment_type": "online_service",
-      "delivery_method": "moodle",
-      "product_type": "Course"
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 36,
+        "name": "دوره فشرده زبان آلمانی - تابستان ۱۴۰۳",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 19,
+          "full_name": "دوره فشرده آموزش زبان آلمانی (سطح A1)",
+          "short_name": "زبان آلمانی"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -361,14 +565,31 @@
     "order_id": 8,
     "product_delivery_option_id": 22,
     "vendor_id": 1,
-    "name": "وبینار داده‌کاوی و یادگیری ماشین - Niliroom",
-    "sku": "nili-pdo-22",
+    "name": "وبینار آموزش نوشتن متن تبلیغاتی - پاییز ۱۴۰۴",
+    "sku": "online_service_1022",
     "product_data_snapshot_json": {
-      "product_name": "وبینار داده‌کاوی و یادگیری ماشین - زمستان ۱۴۰۳",
-      "pdo_name": "شرکت در وبینار آنلاین (Niliroom)",
-      "fulfillment_type": "online_service",
+      "id": 22,
+      "name": "شرکت در وبینار آنلاین کپی‌رایتینگ",
+      "sku": "online_service_1022",
+      "price": 450000,
+      "capacity": 65,
       "delivery_method": "live_session_niliroom",
-      "product_type": "Seminar"
+      "fulfillment_type": "online_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 19,
+        "name": "وبینار آموزش نوشتن متن تبلیغاتی - پاییز ۱۴۰۴",
+        "product_type": {
+          "value": "seminar",
+          "label": "سمینار"
+        },
+        "product_data": {
+          "id": 5,
+          "full_name": "وبینار آموزش تکنیک‌های نوشتن متن‌های تبلیغاتی موثر",
+          "short_name": "وبینار کپی‌رایتینگ"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -389,14 +610,31 @@
     "order_id": 9,
     "product_delivery_option_id": 34,
     "vendor_id": 1,
-    "name": "بوتکمپ حضوری فول‌استک - بهار ۱۴۰۴",
-    "sku": "in-person-pdo-34",
+    "name": "دوره جاوااسکریپت و React - پاییز ۱۴۰۴",
+    "sku": "in_person_service_1034",
     "product_data_snapshot_json": {
-      "product_name": "بوتکمپ حضوری فول‌استک - بهار ۱۴۰۴",
-      "pdo_name": "شرکت در بوتکمپ حضوری",
-      "fulfillment_type": "in_person",
+      "id": 34,
+      "name": "شرکت در بوت‌کمپ حضوری جاوااسکریپت",
+      "sku": "in_person_service_1034",
+      "price": 4500000,
+      "capacity": 18,
       "delivery_method": "in_person",
-      "product_type": "Course"
+      "fulfillment_type": "in_person_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 30,
+        "name": "دوره جاوااسکریپت و React - پاییز ۱۴۰۴",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 16,
+          "full_name": "دوره کامل جاوااسکریپت، ES6+ و React",
+          "short_name": "جاوااسکریپت مدرن"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -417,14 +655,31 @@
     "order_id": 9,
     "product_delivery_option_id": 16,
     "vendor_id": 2,
-    "name": "پک آموزشی هنر دیجیتال - دانلود ZIP",
-    "sku": "download-pdo-16",
+    "name": "پروژه آماده نمایش لوگو در افترافکت",
+    "sku": "digital_1016",
     "product_data_snapshot_json": {
-      "product_name": "پک آموزشی هنر دیجیتال (ZIP)",
-      "pdo_name": "دانلود مستقیم",
-      "fulfillment_type": "digital_download",
+      "id": 16,
+      "name": "دانلود پروژه آماده افترافکت",
+      "sku": "digital_1016",
+      "price": 300000,
+      "capacity": 100,
       "delivery_method": "direct_download",
-      "product_type": "DigitalAsset"
+      "fulfillment_type": "digital",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 13,
+        "name": "پروژه آماده نمایش لوگو در افترافکت",
+        "product_type": {
+          "value": "digital_asset",
+          "label": "منبع آموزشی"
+        },
+        "product_data": {
+          "id": 3,
+          "full_name": "پروژه آماده نمایش لوگو با افکت نئون در افترافکت",
+          "short_name": "پروژه آماده افترافکت"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -445,14 +700,31 @@
     "order_id": 10,
     "product_delivery_option_id": 8,
     "vendor_id": 1,
-    "name": "دوره معماری نرم‌افزار - Niliroom (پیش‌پرداخت)",
-    "sku": "nili-pdo-8",
+    "name": "دوره بازاریابی دیجیتال - بهار ۱۴۰۴",
+    "sku": "online_service_1008",
     "product_data_snapshot_json": {
-      "product_name": "دوره معماری نرم‌افزار - بهار ۱۴۰۴",
-      "pdo_name": "شرکت در دوره آنلاین (Niliroom)",
-      "fulfillment_type": "online_service",
+      "id": 8,
+      "name": "مشاوره خصوصی آنلاین با استاد",
+      "sku": "online_service_1008",
+      "price": 4000000,
+      "capacity": 5,
       "delivery_method": "live_session_niliroom",
-      "product_type": "Course"
+      "fulfillment_type": "online_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 6,
+        "name": "دوره بازاریابی دیجیتال - بهار ۱۴۰۴",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 4,
+          "full_name": "دوره کامل بازاریابی دیجیتال و سئو",
+          "short_name": "بازاریابی دیجیتال"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -473,14 +745,31 @@
     "order_id": 11,
     "product_delivery_option_id": 35,
     "vendor_id": 2,
-    "name": "وبینار موسیقی‌درمانی - Skyroom",
-    "sku": "skyroom-pdo-35",
+    "name": "سمینار مدیریت استرس - زمستان ۱۴۰۴",
+    "sku": "online_service_1035",
     "product_data_snapshot_json": {
-      "product_name": "وبینار موسیقی‌درمانی - بهار ۱۴۰۴",
-      "pdo_name": "دسترسی آنلاین (Skyroom)",
+      "id": 35,
+      "name": "شرکت در سمینار آنلاین روانشناسی",
+      "sku": "online_service_1035",
+      "price": 700000,
+      "capacity": 85,
+      "delivery_method": "live_session_skyroom",
       "fulfillment_type": "online_service",
-      "delivery_method": "video_platform_skyroom",
-      "product_type": "Seminar"
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 31,
+        "name": "سمینار مدیریت استرس - زمستان ۱۴۰۴",
+        "product_type": {
+          "value": "seminar",
+          "label": "سمینار"
+        },
+        "product_data": {
+          "id": 8,
+          "full_name": "سمینار مدیریت استرس و اضطراب در محیط کار",
+          "short_name": "سمینار روانشناسی"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
@@ -501,14 +790,31 @@
     "order_id": 1,
     "product_delivery_option_id": 2,
     "vendor_id": 1,
-    "name": "دوره جامع پایتون - شرکت در کلاس حضوری",
+    "name": "دوره پایتون مقدماتی - پاییز ۱۴۰۳",
     "sku": "in_person_service_1002",
     "product_data_snapshot_json": {
-      "product_name": "دوره جامع پایتون - پاییز ۱۴۰۳",
-      "pdo_name": "شرکت در کلاس حضوری دوره پایتون",
-      "fulfillment_type": "in_person_service",
+      "id": 2,
+      "name": "شرکت در کلاس حضوری دوره پایتون (IMS)",
+      "sku": "in_person_service_1002",
+      "price": 2500000,
+      "capacity": 25,
       "delivery_method": "in_person",
-      "product_type": "Course"
+      "fulfillment_type": "in_person_service",
+      "status": "published",
+      "details": {},
+      "product": {
+        "id": 1,
+        "name": "دوره پایتون مقدماتی - پاییز ۱۴۰۳",
+        "product_type": {
+          "value": "course",
+          "label": "دوره"
+        },
+        "product_data": {
+          "id": 1,
+          "full_name": "دوره جامع پایتون از مقدماتی تا پیشرفته",
+          "short_name": "پایتون مقدماتی"
+        }
+      }
     },
     "applied_discount_details_json": null,
     "qty_ordered": 1,
