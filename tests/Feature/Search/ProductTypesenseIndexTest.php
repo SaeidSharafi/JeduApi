@@ -172,6 +172,27 @@ it('keeps the Product Typesense schema aligned with its emitted fields', functio
         ]);
 });
 
+it('marks every schema field the Product payload can send as null as optional', function (): void {
+    $product = Product::withoutSyncingToSearch(fn (): Product => Product::factory()->create([
+        'short_name'        => null,
+        'short_description' => null,
+    ]));
+
+    $indexedProduct = $product->makeSearchableUsing(new Collection([$product]))->first();
+    $payload        = $indexedProduct->toSearchableArray();
+    $fields         = collect(config('scout.typesense.model-settings.'.Product::class.'.collection-schema.fields'))
+        ->keyBy('name');
+
+    $nullableButRequired = collect($payload)
+        ->filter(fn (mixed $value): bool => $value === null)
+        ->keys()
+        ->reject(fn (string $name): bool => ($fields[$name]['optional'] ?? false) === true);
+
+    expect($payload['short_name'])->toBeNull()
+        ->and($payload['short_description'])->toBeNull()
+        ->and($nullableButRequired->all())->toBe([]);
+});
+
 it('composes Typesense capacity and price constraints and sorts utilization descending', function (): void {
     $engine  = new RecordingProductScoutEngine();
     $manager = app(EngineManager::class);

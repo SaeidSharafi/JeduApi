@@ -187,8 +187,10 @@ return [
                 'collection-schema' => [
                     'fields' => [
                         ['name' => 'name', 'type' => 'string', 'locale' => 'fa', 'sort' => true],
-                        ['name' => 'short_name', 'type' => 'string', 'locale' => 'fa', 'sort' => true],
-                        ['name' => 'short_description', 'type' => 'string', 'locale' => 'fa'],
+                        // nullable columns: Typesense rejects a null value on a
+                        // required field, so optional mirrors the database.
+                        ['name' => 'short_name', 'type' => 'string', 'locale' => 'fa', 'sort' => true, 'optional' => true],
+                        ['name' => 'short_description', 'type' => 'string', 'locale' => 'fa', 'optional' => true],
                         ['name' => 'slug', 'type' => 'string'],
                         ['name' => 'productable_full_name', 'type' => 'string', 'optional' => true, 'locale' => 'fa'],
                         ['name' => 'productable_short_name', 'type' => 'string', 'optional' => true, 'locale' => 'fa'],
