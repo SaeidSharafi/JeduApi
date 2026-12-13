@@ -1,0 +1,22 @@
+{
+  "message": "Operation successful.",
+  "data": [
+    {
+      "key": "moodle",
+      "state": {
+        "enabled": true,
+        "configured": true,
+        "ready": true
+      }
+    },
+    {
+      "key": "lms_eight",
+      "state": {
+        "enabled": true,
+        "configured": true,
+        "ready": true
+      }
+    }
+  ],
+  "metadata": []
+}

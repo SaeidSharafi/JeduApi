@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Admin\Review\ApproveReviewController;
 use App\Http\Controllers\Api\Admin\Review\RejectReviewController;
 use App\Http\Controllers\Api\Admin\Review\ReviewController;
 use App\Http\Controllers\Api\Admin\Review\UpdateReviewFeaturedStatusController;
+use App\Http\Controllers\Api\Admin\SsoProvidersController;
 use App\Http\Controllers\Api\Admin\System\PermissionController;
 use App\Http\Controllers\Api\Admin\System\RoleController;
 use App\Http\Controllers\Api\Admin\TermController;
@@ -126,5 +127,6 @@ Route::patch('notifications/{notification}/read', [StaffNotificationController::
 Route::singleton('profile', StaffProfileController::class)
     ->only(['show', 'update']);
 Route::put('change-password', StaffChangePasswordController::class)->name('change-password');
+Route::get('sso/providers', SsoProvidersController::class)->name('sso.providers');
 Route::post('moodle/sso', MoodleSsoController::class)->name('moodle.sso');
 Route::post('lms-eight/sso', LmsEightSsoController::class)->name('lms-eight.sso');
