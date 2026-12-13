@@ -199,6 +199,10 @@ services:
       NEXT_PUBLIC_AUTH_API_URL: ${PUBLIC_SCHEME}://${API_DOMAIN}/api/v1/auth
       NEXT_PUBLIC_SITE_URL: ${PUBLIC_SCHEME}://${SHOP_DOMAIN}
       REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:?}
+      # Identifies this storefront's server-side calls to the API
+      # (X-Storefront-Secret). Must equal the API's SHOP_STOREFRONT_SECRET;
+      # empty means the API ignores the header and counts us per address.
+      STOREFRONT_API_SECRET: ${STOREFRONT_API_SECRET:-}
       # Optional, per server. Empty when the storefront has no featured product.
       FEATURED_PRODUCT_SLUG: ${FEATURED_PRODUCT_SLUG:-}
     ports:
