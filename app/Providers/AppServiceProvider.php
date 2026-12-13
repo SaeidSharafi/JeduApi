@@ -130,13 +130,11 @@ final class AppServiceProvider extends ServiceProvider
             ];
         });
 
-        // The storefront renders every page behind one address, so counting it
-        // per address would throttle the whole shop. It is trusted egress: key
-        // its traffic on the guest token it forwards, and keep a ceiling so a
-        // runaway render loop still cannot exhaust the API.
+        // The storefront renders for every visitor from whatever address it
+        // runs on, so it presents SHOP_STOREFRONT_SECRET instead of an address.
+        // Its traffic is still bounded, and an unset secret makes the header
+        // meaningless, so a leaked deployment cannot turn it into a bypass.
         RateLimiter::for('shop-api', function (Request $request): Limit {
-            $ssrIps = (array) config('services.shop_api.ssr_ips', []);
-
             // Provider webhooks and gateway callbacks share the shop prefix but
             // are machine callers whose deliveries cannot be replayed: a 429
             // would drop a survey submission or a payment notification.
@@ -145,14 +143,17 @@ final class AppServiceProvider extends ServiceProvider
                     ->by('shop-api:callback:'.$request->ip());
             }
 
-            if (in_array($request->ip(), $ssrIps, true)) {
+            $secret    = (string) config('services.shop_api.storefront_secret');
+            $presented = (string) $request->header('X-Storefront-Secret', '');
+
+            if ($secret !== '' && hash_equals($secret, $presented)) {
                 $guestToken = $request->header('X-Guest-Token');
                 $identity   = is_string($guestToken) && Str::isUuid($guestToken)
                     ? 'guest:'.$guestToken
                     : 'ip:'.$request->ip();
 
-                return Limit::perMinute((int) config('services.shop_api.ssr_per_minute', 6000))
-                    ->by('shop-api:ssr:'.$identity);
+                return Limit::perMinute((int) config('services.shop_api.storefront_per_minute', 6000))
+                    ->by('shop-api:storefront:'.$identity);
             }
 
             // Everything else is untrusted, and the guest token there is

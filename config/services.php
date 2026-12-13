@@ -47,22 +47,18 @@ return [
     ],
 
     /*
-    | The public shop API is the only unguarded surface, so it carries a
-    | request ceiling. The storefront server-side rendering calls it from one
-    | address for every visitor, which a per-address bucket would throttle for
-    | the whole shop; those addresses get their own, much higher, ceiling and
-    | are counted per guest token instead. Which addresses those are is a
-    | deployment fact, so SHOP_SSR_IPS carries it (see deploy/production/
-    | app.env.example); an empty list simply means no address is exempt.
+    | The public shop API is the only unguarded surface, so it carries a request
+    | ceiling. The storefront server-side renders for every visitor from
+    | whatever address it runs on, so it identifies itself with
+    | SHOP_STOREFRONT_SECRET instead of an address; that traffic gets a far
+    | higher ceiling and is counted per guest token. An empty secret leaves the
+    | header meaningless, which is the safe default.
     */
     'shop_api' => [
-        'per_minute'          => (int) env('SHOP_API_RATE_LIMIT', 120),
-        'ssr_per_minute'      => (int) env('SHOP_API_SSR_RATE_LIMIT', 6000),
-        'callback_per_minute' => (int) env('SHOP_API_CALLBACK_RATE_LIMIT', 6000),
-        'ssr_ips'             => array_values(array_filter(array_map(
-            'trim',
-            explode(',', (string) env('SHOP_SSR_IPS', '')),
-        ))),
+        'per_minute'            => (int) env('SHOP_API_RATE_LIMIT', 120),
+        'storefront_per_minute' => (int) env('SHOP_API_STOREFRONT_RATE_LIMIT', 6000),
+        'callback_per_minute'   => (int) env('SHOP_API_CALLBACK_RATE_LIMIT', 6000),
+        'storefront_secret'     => env('SHOP_STOREFRONT_SECRET'),
     ],
 
 ];

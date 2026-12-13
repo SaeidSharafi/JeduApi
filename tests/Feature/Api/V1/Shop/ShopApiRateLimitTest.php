@@ -7,9 +7,9 @@ use Illuminate\Support\Str;
 describe('shop api rate limiting', function (): void {
     beforeEach(function (): void {
         config([
-            'services.shop_api.per_minute'     => 2,
-            'services.shop_api.ssr_per_minute' => 4,
-            'services.shop_api.ssr_ips'        => ['10.0.0.99'],
+            'services.shop_api.per_minute'            => 2,
+            'services.shop_api.storefront_per_minute' => 4,
+            'services.shop_api.storefront_secret'     => 'test-storefront-secret',
         ]);
     });
 
@@ -19,8 +19,8 @@ describe('shop api rate limiting', function (): void {
         $this->getJson('/api/v1/shop/header')->assertStatus(429);
     });
 
-    it('gives the storefront server its own higher ceiling', function (): void {
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99']);
+    it('gives the storefront its own higher ceiling', function (): void {
+        $this->withHeader('X-Storefront-Secret', 'test-storefront-secret');
 
         foreach (range(1, 4) as $attempt) {
             $this->getJson('/api/v1/shop/header')->assertOk();
@@ -29,8 +29,8 @@ describe('shop api rate limiting', function (): void {
         $this->getJson('/api/v1/shop/header')->assertStatus(429);
     });
 
-    it('counts each forwarded guest token separately behind the storefront server', function (): void {
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.99']);
+    it('counts each forwarded guest token separately behind the storefront', function (): void {
+        $this->withHeader('X-Storefront-Secret', 'test-storefront-secret');
 
         $first  = (string) Str::uuid();
         $second = (string) Str::uuid();
@@ -48,6 +48,24 @@ describe('shop api rate limiting', function (): void {
         $this->withHeader('X-Guest-Token', $second)
             ->getJson('/api/v1/shop/header')
             ->assertOk();
+    });
+
+    it('does not honour a wrong storefront secret', function (): void {
+        $this->withHeader('X-Storefront-Secret', 'not-the-secret');
+
+        $this->getJson('/api/v1/shop/header')->assertOk();
+        $this->getJson('/api/v1/shop/header')->assertOk();
+        $this->getJson('/api/v1/shop/header')->assertStatus(429);
+    });
+
+    it('ignores the storefront header when no secret is configured', function (): void {
+        config(['services.shop_api.storefront_secret' => null]);
+
+        $this->withHeader('X-Storefront-Secret', 'anything');
+
+        $this->getJson('/api/v1/shop/header')->assertOk();
+        $this->getJson('/api/v1/shop/header')->assertOk();
+        $this->getJson('/api/v1/shop/header')->assertStatus(429);
     });
 
     it('leaves machine callbacks above the browsing ceiling but still bounded', function (): void {
