@@ -338,6 +338,9 @@ Five read-only blocks for the admin home, each its own endpoint, cache entry, pe
 ### SuspiciousActivityController (`app/Http/Controllers/Api/Admin/Audit/SuspiciousActivityController.php`)
 - `__invoke(SuspiciousActivityRequestData $request)`: **Route:** `POST /api/v1/admin/audit/suspicious-activity` - **Request DTO:** SuspiciousActivityRequestData - **Response DTO:** SuspiciousActivityData
 
+### LmsEightSsoController (`app/Http/Controllers/Api/Admin/LmsEightSsoController.php`)
+- `__invoke()`: **Route:** `POST /api/v1/admin/lms-eight/sso` (**Route name:** `api.v1.admin.lms-eight.sso`) - Mints a course-less, single-use LMS Eight login URL for the authenticated staff member, the admin-panel counterpart of the learner `POST /api/v1/shop/student/lms-eight/sso`. Staff have no civil ID, so the provider username is the staff email — the identity the admin Moodle SSO already uses — and the action neither creates nor syncs a provider account: an Eight administrator account must already exist upstream with that username, so only `createLoginUrl()` is called. The provider must be ready (422 `messages.enrollments.lms_eight_not_ready`) and the staff row must carry an email (422 `messages.enrollments.lms_eight_staff_email_missing`). **Delegates to:** `CreateStaffLmsEightSsoUrlAction`. **Response DTO:** `LmsEightSsoUrlData` — `url` and Jalali `expires_at`; every call mints a new ticket, the URL is never fetched, persisted or logged, and no redirect target is accepted.
+
 ### Settings & Content Management Controllers
 
 #### SettingController (`app/Http/Controllers/Api/Admin/Settings/SettingController.php`)

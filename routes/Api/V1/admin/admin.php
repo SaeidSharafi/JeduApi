@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\Admin\Forms\ContactRequest\ContactRequestController
 use App\Http\Controllers\Api\Admin\LandingPage\OrganizationPageController;
 use App\Http\Controllers\Api\Admin\LearningPath\ArchiveLearningPathController;
 use App\Http\Controllers\Api\Admin\LearningPath\LearningPathController;
+use App\Http\Controllers\Api\Admin\LmsEightSsoController;
 use App\Http\Controllers\Api\Admin\MoodleSsoController;
 use App\Http\Controllers\Api\Admin\Notifications\StaffNotificationController;
 use App\Http\Controllers\Api\Admin\OrganizationTrainingRequest\OrganizationTrainingRequestAttachmentDownloadController;
@@ -126,3 +127,4 @@ Route::singleton('profile', StaffProfileController::class)
     ->only(['show', 'update']);
 Route::put('change-password', StaffChangePasswordController::class)->name('change-password');
 Route::post('moodle/sso', MoodleSsoController::class)->name('moodle.sso');
+Route::post('lms-eight/sso', LmsEightSsoController::class)->name('lms-eight.sso');

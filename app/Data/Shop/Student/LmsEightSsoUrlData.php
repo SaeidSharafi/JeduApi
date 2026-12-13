@@ -8,7 +8,7 @@ use Hekmatinasser\Verta\Verta;
 use Spatie\LaravelData\Data;
 
 /**
- * A generic LMS Eight SSO URL for the authenticated learner.
+ * A course-less LMS Eight SSO URL for the authenticated caller.
  *
  * Unlike the enrollment entry endpoint this is not tied to a course; the
  * provider opens its own panel. The URL is a one-time bearer credential and is

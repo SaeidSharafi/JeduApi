@@ -295,6 +295,7 @@ return [
         'moodle_provisioning_incomplete'  => 'Moodle provisioning is incomplete for this enrollment.',
         'provisioning_incomplete'         => 'LMS Eight provisioning is incomplete for this enrollment.',
         'lms_eight_not_ready'             => 'LMS Eight is not configured.',
+        'lms_eight_staff_email_missing'   => 'LMS Eight username not found for staff member.',
         'moodle_not_configured'           => 'Moodle is not configured.',
         'niliroom_not_configured'         => 'Niliroom is not configured.',
         'moodle_auth_userkey_missing'     => 'Moodle auth_userkey token is not configured.',

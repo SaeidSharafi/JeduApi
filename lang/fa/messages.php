@@ -319,6 +319,7 @@ return [
         'moodle_provisioning_incomplete'  => 'فرآیند آماده‌سازی و ثبت‌نام در Moodle هنوز نهایی نشده است.',
         'provisioning_incomplete'         => 'فرآیند آماده‌سازی و ثبت‌نام در سامانهٔ هشت (LMS Eight) هنوز نهایی نشده است.',
         'lms_eight_not_ready'             => 'سامانهٔ هشت (LMS Eight) پیکربندی نشده است.',
+        'lms_eight_staff_email_missing'   => 'نام کاربری سامانهٔ هشت (LMS Eight) برای این کارمند یافت نشد.',
         'moodle_not_configured'           => 'سرویس مودل پیکربندی نشده است.',
         'niliroom_not_configured'         => 'سرویس نیلی‌روم پیکربندی نشده است.',
         'moodle_auth_userkey_missing'     => 'توکن اختصاصی ورود مودل (auth_userkey) پیکربندی نشده است.',
