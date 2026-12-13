@@ -34,6 +34,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Intervention\Image\Image;
 use LogicException;
 use Plank\Mediable\Facades\ImageManipulator;
@@ -127,6 +128,37 @@ final class AppServiceProvider extends ServiceProvider
                 Limit::perMinute($maxAttempts, $decayMinutes)
                     ->by(sprintf('otp-verify:id:%s:%s', $request->ip(), $identifier)),
             ];
+        });
+
+        // The storefront renders every page behind one address, so counting it
+        // per address would throttle the whole shop. It is trusted egress: key
+        // its traffic on the guest token it forwards, and keep a ceiling so a
+        // runaway render loop still cannot exhaust the API.
+        RateLimiter::for('shop-api', function (Request $request): Limit {
+            $ssrIps = (array) config('services.shop_api.ssr_ips', []);
+
+            // Provider webhooks and gateway callbacks share the shop prefix but
+            // are machine callers whose deliveries cannot be replayed: a 429
+            // would drop a survey submission or a payment notification.
+            if ($request->is('api/v1/shop/webhooks/*', 'api/v1/shop/payment/gateway/callback/*')) {
+                return Limit::perMinute((int) config('services.shop_api.callback_per_minute', 6000))
+                    ->by('shop-api:callback:'.$request->ip());
+            }
+
+            if (in_array($request->ip(), $ssrIps, true)) {
+                $guestToken = $request->header('X-Guest-Token');
+                $identity   = is_string($guestToken) && Str::isUuid($guestToken)
+                    ? 'guest:'.$guestToken
+                    : 'ip:'.$request->ip();
+
+                return Limit::perMinute((int) config('services.shop_api.ssr_per_minute', 6000))
+                    ->by('shop-api:ssr:'.$identity);
+            }
+
+            // Everything else is untrusted, and the guest token there is
+            // caller-supplied and rotatable: only the address is unbypassable.
+            return Limit::perMinute((int) config('services.shop_api.per_minute', 120))
+                ->by('shop-api:ip:'.$request->ip());
         });
 
         Model::preventLazyLoading(! app()->isProduction());

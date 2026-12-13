@@ -10,7 +10,7 @@ use App\Exceptions\RefundValidationException;
 use App\Http\Middleware\AdminAuditMiddleware;
 use App\Http\Middleware\AuthenticateTokenFromCookie;
 use App\Http\Middleware\E2eResetGuard;
-use App\Http\Middleware\EnsureAdminNumericIdsMiddleware;
+use App\Http\Middleware\EnsureNumericRouteBindingsMiddleware;
 use App\Http\Middleware\ProfileCheckMiddleware;
 use App\Http\Middleware\ThrottlePasswordLogin;
 use App\Http\Responses\ShopPaymentOutcomeResponse;
@@ -123,8 +123,13 @@ return Application::configure(basePath: dirname(__DIR__))
                             require base_path('routes/Api/V1/admin/admin.php');
                         });
 
+                    // The only group reachable without a guard, so it is the
+                    // one that carries an abuse ceiling. The storefront server
+                    // renders behind a single address and is given a higher
+                    // bucket in the `shop-api` limiter.
                     Route::prefix('shop')
                         ->name('shop.')
+                        ->middleware('throttle:shop-api')
                         ->group(function (): void {
                             require base_path('routes/Api/V1/shop/shop.php');
                         });
@@ -140,7 +145,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
-            EnsureAdminNumericIdsMiddleware::class,
+            EnsureNumericRouteBindingsMiddleware::class,
             E2eResetGuard::class,
         ]);
         $middleware->validateCsrfTokens(except: [

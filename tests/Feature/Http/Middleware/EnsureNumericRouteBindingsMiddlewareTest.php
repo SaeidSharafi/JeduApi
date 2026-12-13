@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Middleware;
 
-use App\Http\Middleware\EnsureAdminNumericIdsMiddleware;
+use App\Http\Middleware\EnsureNumericRouteBindingsMiddleware;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -15,9 +15,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * Stub controller used to give the test routes a real controller action whose
  * signature type-hints Eloquent models, so that Route::signatureParameters()
- * can resolve them (see EnsureAdminNumericIdsMiddleware::handle()).
+ * can resolve them (see EnsureNumericRouteBindingsMiddleware::handle()).
  */
-final class EnsureAdminNumericIdsTestController
+final class EnsureNumericRouteBindingsTestController
 {
     public function show(User $user): string
     {
@@ -39,16 +39,16 @@ final class StringKeyedTestModel extends Model
     protected $keyType = 'string';
 }
 
-describe('EnsureAdminNumericIdsMiddleware', function (): void {
+describe('EnsureNumericRouteBindingsMiddleware', function (): void {
     beforeEach(function (): void {
-        $this->middleware = new EnsureAdminNumericIdsMiddleware();
+        $this->middleware = new EnsureNumericRouteBindingsMiddleware();
         $this->next       = fn ($request): Response => new Response('ok', 200);
     });
 
-    test('it passes requests outside the admin path through untouched', function (): void {
-        $request = Request::create('/api/v1/users/abc', 'GET');
-        $route   = new Route('GET', '/api/v1/users/{user}', [
-            'uses' => EnsureAdminNumericIdsTestController::class.'@show',
+    test('it passes requests outside the api path through untouched', function (): void {
+        $request = Request::create('/login/abc', 'GET');
+        $route   = new Route('GET', '/login/{user}', [
+            'uses' => EnsureNumericRouteBindingsTestController::class.'@show',
         ]);
         $route->bind($request);
         $route->setParameter('user', 'abc');
@@ -61,9 +61,9 @@ describe('EnsureAdminNumericIdsMiddleware', function (): void {
     });
 
     test('it passes numeric parameter values for integer-keyed models', function (mixed $value): void {
-        $request = Request::create('/api/v1/admin/users/123', 'GET');
-        $route   = new Route('GET', '/api/v1/admin/users/{user}', [
-            'uses' => EnsureAdminNumericIdsTestController::class.'@show',
+        $request = Request::create('/api/v1/shop/orders/123', 'GET');
+        $route   = new Route('GET', '/api/v1/shop/orders/{user}', [
+            'uses' => EnsureNumericRouteBindingsTestController::class.'@show',
         ]);
         $route->bind($request);
         $route->setParameter('user', $value);
@@ -78,11 +78,11 @@ describe('EnsureAdminNumericIdsMiddleware', function (): void {
         'integer'        => 5,
     ]);
 
-    test('it aborts with 404 when an admin route receives a non-numeric value for an integer-keyed model',
+    test('it aborts with 404 when any api route receives a non-numeric value for an integer-keyed model',
         function (string $value): void {
-            $request = Request::create("/api/v1/admin/users/{$value}", 'GET');
-            $route   = new Route('GET', '/api/v1/admin/users/{user}', [
-                'uses' => EnsureAdminNumericIdsTestController::class.'@show',
+            $request = Request::create("/api/v1/shop/cart/items/{$value}", 'GET');
+            $route   = new Route('GET', '/api/v1/shop/cart/items/{user}', [
+                'uses' => EnsureNumericRouteBindingsTestController::class.'@show',
             ]);
             $route->bind($request);
             $route->setParameter('user', $value);
@@ -97,13 +97,13 @@ describe('EnsureAdminNumericIdsMiddleware', function (): void {
         ]);
 
     test('it passes non-numeric values when the route binds to a custom field', function (): void {
-        $request = Request::create('/api/v1/admin/users/abc', 'GET');
-        $route   = new Route('GET', '/api/v1/admin/users/{user}', [
-            'uses' => EnsureAdminNumericIdsTestController::class.'@show',
+        $request = Request::create('/api/v1/shop/products/some-course', 'GET');
+        $route   = new Route('GET', '/api/v1/shop/products/{user}', [
+            'uses' => EnsureNumericRouteBindingsTestController::class.'@show',
         ]);
         $route->bind($request);
-        $route->setBindingFields(['user' => 'uuid']);
-        $route->setParameter('user', 'abc');
+        $route->setBindingFields(['user' => 'slug']);
+        $route->setParameter('user', 'some-course');
         $request->setRouteResolver(fn (): Route => $route);
 
         $response = $this->middleware->handle($request, $this->next);
@@ -113,9 +113,9 @@ describe('EnsureAdminNumericIdsMiddleware', function (): void {
     });
 
     test('it passes non-numeric values for models with a string key type', function (): void {
-        $request = Request::create('/api/v1/admin/string-keyed/550e8400-e29b-41d4-a716-446655440000', 'GET');
-        $route   = new Route('GET', '/api/v1/admin/string-keyed/{model}', [
-            'uses' => EnsureAdminNumericIdsTestController::class.'@showStringKeyed',
+        $request = Request::create('/api/v1/shop/string-keyed/550e8400-e29b-41d4-a716-446655440000', 'GET');
+        $route   = new Route('GET', '/api/v1/shop/string-keyed/{model}', [
+            'uses' => EnsureNumericRouteBindingsTestController::class.'@showStringKeyed',
         ]);
         $route->bind($request);
         $route->setParameter('model', '550e8400-e29b-41d4-a716-446655440000');

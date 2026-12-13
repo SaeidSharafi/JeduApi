@@ -46,4 +46,23 @@ return [
         'webhook_secret' => env('PORSLINE_WEBHOOK_SECRET'),
     ],
 
+    /*
+    | The public shop API is the only unguarded surface, so it carries a
+    | request ceiling. The storefront server-side rendering calls it from one
+    | address for every visitor, which a per-address bucket would throttle for
+    | the whole shop; those addresses get their own, much higher, ceiling and
+    | are counted per guest token instead. Which addresses those are is a
+    | deployment fact, so SHOP_SSR_IPS carries it (see deploy/production/
+    | app.env.example); an empty list simply means no address is exempt.
+    */
+    'shop_api' => [
+        'per_minute'          => (int) env('SHOP_API_RATE_LIMIT', 120),
+        'ssr_per_minute'      => (int) env('SHOP_API_SSR_RATE_LIMIT', 6000),
+        'callback_per_minute' => (int) env('SHOP_API_CALLBACK_RATE_LIMIT', 6000),
+        'ssr_ips'             => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('SHOP_SSR_IPS', '')),
+        ))),
+    ],
+
 ];
