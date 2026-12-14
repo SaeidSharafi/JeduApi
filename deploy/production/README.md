@@ -120,6 +120,19 @@ HSTS; everything behind it speaks plain HTTP.
 
 ### Optional private storefront transport
 
+On fresh installs (or `--reset-env`) the installer defaults to `http://api:8000`
+for both local and external TLS. If the API also joins an external datastore
+network, the default is public instead. The interactive prompt accepts a private
+origin for split hosts or `public` to opt out. For unattended runs use
+`--internal-api-origin https://private.example.test:9443` or `--internal-api-origin=`.
+This configures the bundled shop only; it does not provision a remote listener
+or copy settings to a separate frontend host.
+
+Fresh installs generate one random 32-byte secret shared by `STOREFRONT_API_SECRET`
+in `.env` and `SHOP_STOREFRONT_SECRET` in `app.env`, separate from revalidation.
+On reruns neither secret is changed, and an absent or blank origin stays public
+unless explicitly overridden. Do not use `--reset-env` to change routing alone.
+
 Leave `INTERNAL_API_ORIGIN` blank in `.env` to keep using the public API. Set it
 only for the shop server, then recreate `shop`. Use an origin (scheme, hostname,
 optional port), never credentials, a path, query or fragment. Keep `APP_URL`,

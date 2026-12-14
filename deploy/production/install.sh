@@ -122,6 +122,9 @@ Domains:
   --domain <suffix>        Derive all three hostnames from one suffix, e.g.
                            `--domain jedu.ir` gives api/shop/admin.jedu.ir
   --api-domain <host>      Public API hostname
+  --internal-api-origin <origin>  Server-only shop/auth/media upstream. Defaults to
+                           http://api:8000 on new isolated stacks. For split hosts
+                           specify the private listener; use = to keep public URLs.
   --shop-domain <host>     Public storefront hostname
   --admin-domain <host>    Public admin hostname
   --email <address>        Let's Encrypt account email (required with --edge caddy)
@@ -248,6 +251,8 @@ while [[ "$#" -gt 0 ]]; do
         --domain=*) set_flag DOMAIN_SUFFIX "${1#*=}"; shift ;;
         --api-domain) set_flag API_DOMAIN "$2"; shift 2 ;;
         --api-domain=*) set_flag API_DOMAIN "${1#*=}"; shift ;;
+        --internal-api-origin) set_flag INTERNAL_API_ORIGIN "$2"; shift 2 ;;
+        --internal-api-origin=*) set_flag INTERNAL_API_ORIGIN "${1#*=}"; shift ;;
         --shop-domain) set_flag SHOP_DOMAIN "$2"; shift 2 ;;
         --shop-domain=*) set_flag SHOP_DOMAIN "${1#*=}"; shift ;;
         --admin-domain) set_flag ADMIN_DOMAIN "$2"; shift 2 ;;
@@ -1184,6 +1189,36 @@ if [[ "$DB_MODE" == container || "$REDIS_MODE" == container || "$TYPESENSE_MODE"
     COMPOSE_FILES+=":docker-compose.external-net.yml"
 fi
 
+# The edge terminates public TLS; it does not determine where SSR connects.
+# Do not opt an existing installation (including an absent or blank key) in.
+FRESH_STACK=false
+if [[ "$RESET_ENV" == true || ( "$STACK_ENV_EXISTED" == false && "$APP_ENV_EXISTED" == false ) ]]; then
+    FRESH_STACK=true
+fi
+if [[ "$FRESH_STACK" == true && -z "${FROM_FLAG[INTERNAL_API_ORIGIN]:-}" ]]; then
+    # An external datastore network may expose the API to unrelated peers.
+    if [[ "$COMPOSE_FILES" == *docker-compose.external-net.yml* ]]; then
+        INTERNAL_API_ORIGIN="${INTERNAL_API_ORIGIN:-}"
+    else
+        INTERNAL_API_ORIGIN="${INTERNAL_API_ORIGIN-http://api:8000}"
+    fi
+    ask INTERNAL_API_ORIGIN "SSR origin (split hosts: private listener; type public for public routing)"
+fi
+INTERNAL_API_ORIGIN="${INTERNAL_API_ORIGIN:-}"
+[[ "$INTERNAL_API_ORIGIN" != public ]] || INTERNAL_API_ORIGIN=''
+if [[ -n "$INTERNAL_API_ORIGIN" ]]; then
+    origin_pattern='^https?://([[:alnum:]]([[:alnum:]._-]*[[:alnum:]])?|\[[[:xdigit:]:]+\])(:([0-9]{1,5}))?/?$'
+    if [[ ! "$INTERNAL_API_ORIGIN" =~ $origin_pattern ]]; then
+        log_error "INTERNAL_API_ORIGIN must be an HTTP(S) origin without credentials, path, query or fragment."
+        exit 1
+    fi
+    origin_port="${BASH_REMATCH[4]:-80}"
+    if (( 10#$origin_port < 1 || 10#$origin_port > 65535 )); then
+        log_error "Invalid INTERNAL_API_ORIGIN port."
+        exit 1
+    fi
+fi
+
 PROFILES=()
 [[ "$ROUTER" == caddy ]] && PROFILES+=(caddy)
 [[ "$SKIP_ADMIN" != true ]] && PROFILES+=(admin)
@@ -1245,6 +1280,10 @@ fi
 # Secrets are generated only when absent, which is what makes re-running safe.
 gen_if_empty APP_KEY gen_app_key
 gen_if_empty STOREFRONT_REVALIDATE_SECRET gen_secret 32
+# A rerun must not rotate, enable or overwrite existing credentials.
+if [[ "$FRESH_STACK" == true ]]; then
+    STOREFRONT_API_SECRET="$(gen_secret 32)"
+fi
 gen_if_empty HORIZON_PASSWORD gen_secret 16
 if [[ "$DB_MODE" == bundled ]]; then
     gen_if_empty POSTGRES_PASSWORD gen_secret 24
@@ -1411,6 +1450,11 @@ set_env POSTGRES_PASSWORD "${POSTGRES_PASSWORD:-}"
 set_env REDIS_IMAGE "$REDIS_IMAGE"
 set_env POSTGRES_IMAGE "$POSTGRES_IMAGE"
 set_env TYPESENSE_IMAGE "$TYPESENSE_IMAGE"
+set_env INTERNAL_API_ORIGIN "$INTERNAL_API_ORIGIN"
+if [[ "$FRESH_STACK" == true ]]; then
+    set_env STOREFRONT_API_SECRET "$STOREFRONT_API_SECRET"
+    set_app_env SHOP_STOREFRONT_SECRET "$STOREFRONT_API_SECRET"
+fi
 set_env STOREFRONT_REVALIDATE_SECRET "$STOREFRONT_REVALIDATE_SECRET"
 
 # Laravel's environment.
