@@ -266,7 +266,7 @@ describe('Teacher Moodle SSO', function (): void {
             ->assertJsonFragment(['message' => __('messages.enrollments.not_moodle')]);
     });
 
-    it('returns 422 when teacher civil_id is empty', function (): void {
+    it('returns 403 with a profile completion code when teacher civil_id is empty', function (): void {
         $this->user->forceFill(['civil_id' => null])->save();
 
         $this->customer($this->user->fresh());
@@ -283,8 +283,8 @@ describe('Teacher Moodle SSO', function (): void {
         });
 
         $this->postJson(route('api.v1.shop.teacher.courses.moodle.sso', ['deliveryOption' => $pdo->uuid]))
-            ->assertUnprocessable()
-            ->assertJsonFragment(['message' => __('messages.enrollments.moodle_provisioning_incomplete')]);
+            ->assertForbidden()
+            ->assertJsonPath('error_code', 'PROFILE_INCOMPLETE');
     });
 
     it('returns 422 when the teacher course has no Moodle course id', function (): void {

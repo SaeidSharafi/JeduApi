@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Shop\GenerateQuizMoodleSsoUrlAction;
 use App\Data\Shop\Student\MoodleSsoUrlData;
 use App\Models\Teacher;
+use App\Models\User;
 use App\Services\Integrations\MoodleService;
 
 uses(Tests\Support\Traits\AuthTestTrait::class);
@@ -117,6 +118,18 @@ it('returns 422 when Moodle cannot generate the quiz login URL', function (): vo
         ->assertUnprocessable()
         ->assertJsonFragment(['message' => __('messages.enrollments.moodle_service_error')]);
 });
+
+it('returns 403 before Moodle lookup when the quiz user has no civil ID', function (string $panel): void {
+    $this->customer(User::factory()->create(['civil_id' => null]));
+    if ($panel === 'teacher') {
+        Teacher::factory()->create(['user_id' => $this->user->id]);
+    }
+    $this->mock(MoodleService::class)->shouldNotReceive('findOrCreateUser');
+
+    $this->postJson(route("api.v1.shop.{$panel}.quizzes.moodle.sso", ['courseModuleId' => 42]))
+        ->assertForbidden()
+        ->assertJsonPath('error_code', 'PROFILE_INCOMPLETE');
+})->with(['student', 'teacher']);
 
 it('requires authentication for quiz SSO', function (): void {
     $this->postJson(route('api.v1.shop.student.quizzes.moodle.sso', ['courseModuleId' => 42]))

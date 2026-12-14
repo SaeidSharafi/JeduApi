@@ -922,6 +922,7 @@ Output: console table plus summary counts, or one JSON document (`--json`) with 
 - `canAccessQuiz(moodleUserId, courseModuleId, asTeacher)` checks current Moodle enrollment, student visibility or teacher course capability, and the specific quiz before issuing quiz SSO. It never trusts the cached Shop quiz list.
 
 #### GenerateMoodleSsoUrlAction and GenerateQuizMoodleSsoUrlAction (`app/Actions/Shop/`)
+- Direct Eight login, Moodle quiz launches (both panels) and teacher Moodle course login require `profile.check:sso` (a usable learner key and a complete profile) before provider calls. On `PROFILE_INCOMPLETE` the shop closes the pending tab and opens profile completion instead of displaying provisioning errors. Enrolled student course launches use stored provider references, not a new learner key.
 - `GenerateMoodleSsoUrlAction` shares login URL generation across the student and teacher course and quiz controllers. `GenerateQuizMoodleSsoUrlAction` resolves the Shop account's Moodle identity, verifies current role-specific quiz access, and derives `/mod/quiz/view.php?id={courseModuleId}`. The course controllers derive `/course/view.php?id={moodle_course_id}` from their authorized Shop records.
 
 #### MoodleService (`app/Services/Integrations/MoodleService.php`)

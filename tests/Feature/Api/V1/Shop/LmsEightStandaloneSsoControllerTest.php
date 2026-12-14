@@ -55,20 +55,24 @@ it('refuses a course-less SSO URL when LMS Eight is not configured', function ()
         ->assertJsonFragment(['message' => __('messages.enrollments.lms_eight_not_ready')]);
 });
 
-it('refuses a course-less SSO URL when the profile cannot produce a learner key', function (): void {
-    $user = User::factory()->create(['civil_id' => null, 'civil_id_type' => null]);
+it('returns 403 with a profile completion code when the learner identity is unusable', function (array $identity): void {
+    $user = User::factory()->create($identity);
     $this->customer($user);
 
     $this->mock(LmsEightClientContract::class, function ($mock): void {
-        $mock->shouldReceive('isReady')->once()->andReturnTrue();
+        $mock->shouldNotReceive('isReady');
         $mock->shouldNotReceive('createOrSyncUser');
         $mock->shouldNotReceive('createLoginUrl');
     });
 
     $this->postJson(route('api.v1.shop.student.lms-eight.sso'))
-        ->assertUnprocessable()
-        ->assertJsonFragment(['message' => __('messages.provisioning.learner_key_missing')]);
-});
+        ->assertForbidden()
+        ->assertJsonPath('error_code', 'PROFILE_INCOMPLETE')
+        ->assertJsonPath('message', __('shop.profile_incomplete_message'));
+})->with([
+    'missing identity'          => [['civil_id' => null, 'civil_id_type' => null]],
+    'empty after normalization' => [['civil_id' => '---']],
+]);
 
 it('requires an authenticated customer', function (): void {
     $this->postJson(route('api.v1.shop.student.lms-eight.sso'))->assertUnauthorized();

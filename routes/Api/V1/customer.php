@@ -53,6 +53,7 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
                 ->name('product-access');
 
             Route::post('lms-eight/sso', StudentLmsEightSsoController::class)
+                ->middleware('profile.check:sso')
                 ->name('lms-eight.sso');
 
             // Enrolled Courses
@@ -87,6 +88,7 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
 
             Route::get('quizzes', QuizController::class)->name('quizzes');
             Route::post('quizzes/{courseModuleId}/moodle/sso', StudentQuizMoodleSsoController::class)
+                ->middleware('profile.check:sso')
                 ->whereNumber('courseModuleId')->name('quizzes.moodle.sso');
 
             // Enrolled Digital Assets
@@ -139,6 +141,7 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
                     ->name('show');
 
                 Route::post('/{deliveryOption:uuid}/moodle/sso', TeacherCourseMoodleSsoController::class)
+                    ->middleware('profile.check:sso')
                     ->name('moodle.sso');
 
                 Route::apiResource('/{courseCode}/attendances', AttendanceController::class)->except('destroy');
@@ -151,6 +154,7 @@ Route::middleware(['auth.cookie:user', 'auth:user'])
             });
             Route::get('/quizzes', TeacherQuizController::class)->name('quizzes');
             Route::post('/quizzes/{courseModuleId}/moodle/sso', TeacherQuizMoodleSsoController::class)
+                ->middleware('profile.check:sso')
                 ->whereNumber('courseModuleId')->name('quizzes.moodle.sso');
             Route::prefix('seminars')->name('seminars.')->group(function (): void {
                 Route::get('/', TeacherSeminarController::class)->name('seminars');

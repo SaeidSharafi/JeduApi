@@ -27,7 +27,7 @@ final class StudentLmsEightSsoController extends Controller
      * @responseFile resources/responses/shop/enrollments/lms-eight-generic-sso.json
      *
      * @response 422 {"message": "LMS Eight is not configured."}
-     * @response 422 {"message": "The learner profile cannot produce a username."}
+     * @response 403 {"message": "Your profile is incomplete. Please complete your profile to proceed.", "error_code": "PROFILE_INCOMPLETE"}
      */
     public function __invoke(CreateLmsEightSsoUrlAction $action): ApiResponseInterface
     {
