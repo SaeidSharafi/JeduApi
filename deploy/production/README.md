@@ -134,7 +134,11 @@ public edge; private transport is not an access control or a rate-limit exemptio
   browser input. It does not send `X-Forwarded-For`.
 - **Separate hosts:** use a dedicated private nginx listener reachable only by
   the storefront via firewall and source ACL. Use verified TLS or an encrypted
-  tunnel for cross-host credentials. Never publish the API container directly.
+  tunnel for cross-host credentials. With HTTPS, configure the private listener
+  for the public API host (the overridden `Host` can also determine TLS SNI);
+  its certificate must cover that name and any private hostname verified by the
+  client. Never disable certificate verification. HTTP inside an encrypted
+  tunnel avoids this requirement. Never publish the API container directly.
   Allow only required shop/auth/media paths. Overwrite the four headers above
   from fixed public deployment values (e.g. public API hostname, `https`, `443`),
   not the internal `$scheme` or `$server_port`. Strip `Forwarded` and
@@ -512,6 +516,10 @@ This directory is a **separate deployment path** from `deploy.php`:
 | Absolute URLs come out as `https://host:8000` | `X-Forwarded-Port` is not reaching the app; check the router config and that `TRUSTED_PROXIES` is set |
 
 ## Verifying this bundle without a production host
+
+From the repository root, `python3 scripts/test-storefront-compose.py` renders
+all three Compose shapes with synthetic settings and checks that transport
+changes affect only the shop server. It starts no containers.
 
 ```bash
 bash -n install.sh
