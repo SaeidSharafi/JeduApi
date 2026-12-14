@@ -198,6 +198,8 @@ services:
       NEXT_PUBLIC_API_URL: ${PUBLIC_SCHEME}://${API_DOMAIN}/api/v1/shop
       NEXT_PUBLIC_AUTH_API_URL: ${PUBLIC_SCHEME}://${API_DOMAIN}/api/v1/auth
       NEXT_PUBLIC_SITE_URL: ${PUBLIC_SCHEME}://${SHOP_DOMAIN}
+      # Private transport only; never replace the public origins above.
+      INTERNAL_API_ORIGIN: ${INTERNAL_API_ORIGIN:-}
       REVALIDATE_SECRET: ${STOREFRONT_REVALIDATE_SECRET:?}
       # Identifies this storefront's server-side calls to the API
       # (X-Storefront-Secret). Must equal the API's SHOP_STOREFRONT_SECRET;

@@ -118,13 +118,40 @@ over the compose network.
 TLS terminates exactly once. The edge owns the certificate, the redirect and
 HSTS; everything behind it speaks plain HTTP.
 
+### Optional private storefront transport
+
+Leave `INTERNAL_API_ORIGIN` blank in `.env` to keep using the public API. Set it
+only for the shop server, then recreate `shop`. Use an origin (scheme, hostname,
+optional port), never credentials, a path, query or fragment. Keep `APP_URL`,
+`NEXT_PUBLIC_*` and admin `VITE_API_URL` public. Browser requests still need the
+public edge; private transport is not an access control or a rate-limit exemption.
+
+- **Same Compose stack, local or external TLS:** `INTERNAL_API_ORIGIN=http://api:8000`
+  is suitable only if every peer able to reach the API is trusted. Check shared
+  and external networks too. This route skips the edge and its filtering. Next.js
+  keeps the public path and supplies `Host`, `X-Forwarded-Host`,
+  `X-Forwarded-Proto` and `X-Forwarded-Port` from the public API URL, not from
+  browser input. It does not send `X-Forwarded-For`.
+- **Separate hosts:** use a dedicated private nginx listener reachable only by
+  the storefront via firewall and source ACL. Use verified TLS or an encrypted
+  tunnel for cross-host credentials. Never publish the API container directly.
+  Allow only required shop/auth/media paths. Overwrite the four headers above
+  from fixed public deployment values (e.g. public API hostname, `https`, `443`),
+  not the internal `$scheme` or `$server_port`. Strip `Forwarded` and
+  `X-Forwarded-Prefix`; replace `X-Forwarded-For` with the verified peer address,
+  never append client input. Do not reuse a listener that trusts only the edge.
+
+Before enabling, verify a real download link uses the public HTTPS domain and
+port, not the internal address. If isolation or canonical forwarding is missing,
+leave the setting blank. To roll back, clear it and recreate `shop`.
+
 ### Headers that matter
 
-The API container is always behind a proxy, so `TRUSTED_PROXIES=*` is written
-into `app.env`. In Laravel `*` is **not** "trust everything": it becomes
-`setTrustedProxies([REMOTE_ADDR])`, i.e. trust the immediate peer only
-(`Illuminate\Http\Middleware\TrustProxies`). The API publishes no public port, so
-that peer is always the router.
+The installer writes `TRUSTED_PROXIES=*` into `app.env`. Laravel trusts the
+immediate peer (`REMOTE_ADDR`) on **every** request. That includes containers
+reaching `api:8000` directly, not just the router. Loopback port publishing
+alone does not isolate Docker networks. Restrict ingress and use explicit trusted
+proxy addresses where isolation cannot be guaranteed.
 
 Each router then has to produce the right headers:
 

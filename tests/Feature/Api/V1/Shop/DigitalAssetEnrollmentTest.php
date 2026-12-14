@@ -87,6 +87,35 @@ it('returns flat row with file metadata and human labels', function (): void {
         ->and($row['download_url'])->toContain($asset->uuid);
 });
 
+it('uses the forwarded HTTPS origin for download links only from trusted peers', function (string $trusted, string $port, string $origin): void {
+    config(['trustedproxy.proxies' => $trusted]);
+    $asset      = App\Models\DigitalAsset::factory()->create();
+    $enrollment = createEnrollmentForAsset($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, $asset);
+    $enrollment->forceFill([
+        'enrollment_status' => App\Enums\EnrollmentStatusEnum::ACTIVE,
+        'access_start_date' => now()->subDay()->toDateString(),
+        'access_end_date'   => now()->addMonth()->toDateString(),
+    ])->saveQuietly();
+    $path     = route('api.v1.shop.student.digital-assets.index', absolute: false);
+    $download = route('api.v1.shop.student.digital-assets.download', [
+        'enrollment'   => $enrollment->uuid,
+        'digitalAsset' => $asset->uuid,
+    ], absolute: false);
+
+    $host     = $port === '443' ? 'api.example.test' : 'api.example.test:'.$port;
+    $response = $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])->getJson('http://'.$host.$path, [
+        'X-Forwarded-Host'  => $host,
+        'X-Forwarded-Proto' => 'https',
+        'X-Forwarded-Port'  => $port,
+    ]);
+
+    $response->assertOk()->assertJsonPath('data.data.0.download_url', $origin.$download);
+})->with([
+    'isolated Compose network' => ['*', '443', 'https://api.example.test'],
+    'trusted private proxy'    => ['192.0.2.10', '8443', 'https://api.example.test:8443'],
+    'untrusted caller'         => ['192.0.2.11', '443', 'http://api.example.test'],
+]);
+
 it('keeps an expired purchase visible without offering its download link', function (): void {
     $asset      = App\Models\DigitalAsset::factory()->create();
     $enrollment = createEnrollmentForAsset($this->user, DeliveryMethodEnum::DIRECT_DOWNLOAD, $asset);
