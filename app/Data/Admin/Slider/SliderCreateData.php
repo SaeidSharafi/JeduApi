@@ -18,17 +18,19 @@ final class SliderCreateData extends Data
         public int $image,
         public ?string $link,
         public int $order,
+        public ?bool $show_text = null,
     ) {}
 
     public static function rules(?ValidationContext $context = null): array
     {
         return [
-            'title'   => ['required', 'string', 'max:255'],
-            'caption' => ['nullable', 'string', 'max:255'],
-            'status'  => ['required', 'string', Rule::enum(PublicationStatusEnum::class)],
-            'image'   => ['required', 'integer', 'exists:media,id'],
-            'link'    => ['nullable', 'string', 'max:255'],
-            'order'   => ['required', 'integer', 'min:0'],
+            'title'     => ['required', 'string', 'max:255'],
+            'caption'   => ['nullable', 'string', 'max:255'],
+            'status'    => ['required', 'string', Rule::enum(PublicationStatusEnum::class)],
+            'image'     => ['required', 'integer', 'exists:media,id'],
+            'link'      => ['nullable', 'string', 'max:255'],
+            'order'     => ['required', 'integer', 'min:0'],
+            'show_text' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -41,7 +43,7 @@ final class SliderCreateData extends Data
     {
         return [
             'title' => [
-                'description' => 'Title of the slider.',
+                'description' => 'Title used to identify the slider in the admin list and shown over the image when show_text is enabled.',
                 'example'     => 'Welcome Banner',
             ],
             'caption' => [
@@ -63,6 +65,10 @@ final class SliderCreateData extends Data
             'order' => [
                 'description' => 'Display order for the slider.',
                 'example'     => 1,
+            ],
+            'show_text' => [
+                'description' => 'Whether the title, caption and link button overlay is shown. When false, the image is shown without text and the whole slide links to link when present. Omit on update to keep the current value.',
+                'example'     => true,
             ],
         ];
     }

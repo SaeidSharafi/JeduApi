@@ -103,6 +103,42 @@ it('can create a slider', function (): void {
 
 });
 
+it('can create a slider without overlay text', function (): void {
+    $this->authorized_user([App\Enums\PermissionEnum::SLIDER_CREATE->value]);
+    $data = [
+        'title'     => 'Image only slide',
+        'image'     => $this->image1->id,
+        'status'    => App\Enums\Content\PublicationStatusEnum::PUBLISHED->value,
+        'link'      => '/offer',
+        'order'     => 1,
+        'show_text' => false,
+    ];
+    $response = $this->postJson(route('api.v1.admin.settings.slider.store'), $data);
+
+    $response->assertStatus(201);
+    $slider = Slider::query()->findOrFail($response->json('data.id'));
+    expect($slider->show_text)->toBeFalse()
+        ->and($slider->title)->toBe('Image only slide');
+});
+
+it('keeps show_text when the update omits it', function (): void {
+    $this->authorized_user([App\Enums\PermissionEnum::SLIDER_UPDATE->value]);
+    $slider = Slider::factory()->create([
+        'title'     => 'Image only slide',
+        'show_text' => false,
+    ]);
+    $data = [
+        'title'  => 'Renamed slide',
+        'status' => App\Enums\Content\PublicationStatusEnum::PUBLISHED->value,
+        'image'  => $this->image1->id,
+        'order'  => 1,
+    ];
+    $response = $this->putJson(route('api.v1.admin.settings.slider.update', $slider), $data);
+
+    $response->assertStatus(200);
+    expect($slider->refresh()->show_text)->toBeFalse();
+});
+
 it('can update a slider', function (): void {
     $this->authorized_user([App\Enums\PermissionEnum::SLIDER_UPDATE->value]);
 

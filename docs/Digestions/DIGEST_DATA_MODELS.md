@@ -388,7 +388,7 @@ Reference for uploaded-doc chat: model purpose, relationships, casts, and helper
 
 ### Slider (`app/Models/Slider.php`)
 - **Purpose:** Homepage and promotional slider management with publication workflow
-- **Key Fields:** `title`, `caption`, `image_id`, `image_url`, `image_alt`, `status`, `link`, `order`
+- **Key Fields:** `title`, `caption`, `image_id`, `image_url`, `image_alt`, `status`, `link`, `order`, `show_text` (title is the required admin-list label; `show_text=false` hides the text/gradient overlay on the storefront and makes the whole slide link when `link` is present)
 - **Relationships:** Media attachments for slider images, `getImage()` helper returns hydrated `MediaData`
 - **Special Features:** `active()` scope filters to published sliders via `PublicationStatusEnum`; leverages Mediable for tagged image retrieval
 

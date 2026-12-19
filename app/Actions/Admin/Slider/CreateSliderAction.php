@@ -25,10 +25,13 @@ final class CreateSliderAction
                 $image = Media::find($data->image);
             }
             $sliderData = [
-                ...$data->except('image')->toArray(),
+                ...$data->except('image', 'show_text')->toArray(),
                 'image_url' => $image?->getUrl(),
                 'image_alt' => $data->title,
             ];
+            if ($data->show_text !== null) {
+                $sliderData['show_text'] = $data->show_text;
+            }
             $slider = Slider::query()->create($sliderData)->fresh();
             $slider->syncMedia($image, 'image');
 

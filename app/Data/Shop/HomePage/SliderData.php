@@ -15,5 +15,6 @@ final class SliderData extends Data
         public ?string $image_alt,
         public ?string $link,
         public ?int $order,
+        public bool $show_text,
     ) {}
 }

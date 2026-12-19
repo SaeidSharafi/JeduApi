@@ -25,10 +25,13 @@ final class UpdateSliderAction
                 $image = Media::find($data->image);
             }
             $sliderData = [
-                ...$data->except('image')->toArray(),
+                ...$data->except('image', 'show_text')->toArray(),
                 'image_url' => $image ? $image->getUrl() : null,
                 'image_alt' => $image ? $data->title : null,
             ];
+            if ($data->show_text !== null) {
+                $sliderData['show_text'] = $data->show_text;
+            }
             $slider->update($sliderData);
             $slider->syncMedia($image, 'image');
 

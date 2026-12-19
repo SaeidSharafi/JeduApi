@@ -23,6 +23,7 @@ final class SliderFactory extends Factory
             'status'    => PublicationStatusEnum::PUBLISHED,
             'link'      => $this->faker->optional()->url,
             'order'     => $this->faker->numberBetween(0, 100),
+            'show_text' => $this->faker->boolean(80),
         ];
     }
 }

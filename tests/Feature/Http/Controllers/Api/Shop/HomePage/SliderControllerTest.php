@@ -50,6 +50,7 @@ describe('SliderController', function (): void {
                         'image_alt' => $slider->image_alt,
                         'link'      => $slider->link,
                         'order'     => $slider->order,
+                        'show_text' => $slider->show_text,
                     ];
                 })->all(),
             ]);
@@ -63,5 +64,20 @@ describe('SliderController', function (): void {
             ->assertJson([
                 'data' => [],
             ]);
+    });
+
+    it('returns the overlay visibility flag', function (): void {
+        App\Models\Slider::factory()->create([
+            'title'     => 'Image only slide',
+            'link'      => '/offer',
+            'show_text' => false,
+            'status'    => PublicationStatusEnum::PUBLISHED,
+        ]);
+
+        $response = $this->getJson(route('api.v1.shop.sliders.index'));
+
+        $response->assertStatus(200)
+            ->assertJsonPath('data.0.show_text', false)
+            ->assertJsonPath('data.0.link', '/offer');
     });
 });

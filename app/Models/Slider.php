@@ -28,6 +28,7 @@ final class Slider extends Model
             'status',
             'link',
             'order',
+            'show_text',
         ];
 
     public function getImage(): ?MediaData
@@ -56,6 +57,7 @@ final class Slider extends Model
         return [
             'status'     => \App\Enums\Content\PublicationStatusEnum::class,
             'order'      => 'integer',
+            'show_text'  => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

@@ -16,7 +16,8 @@
       "thumbnail": null
     },
     "link": "\/test",
-    "order": 1
+    "order": 1,
+    "show_text": true
   },
   "metadata": []
 }

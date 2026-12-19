@@ -380,7 +380,7 @@ Five read-only blocks for the admin home, each its own endpoint, cache entry, pe
 
 #### SliderController (`app/Http/Controllers/Api/Admin/Content/Slider/SliderController.php`)
 - `index()`: **Route:** `GET /api/v1/admin/settings/slider` - **Response DTO:** SliderData collection
-- `store(SliderCreateData $request)`: **Route:** `POST /api/v1/admin/settings/slider` - **Request DTO:** SliderCreateData - **Response DTO:** SliderData
+- `store(SliderCreateData $request)`: **Route:** `POST /api/v1/admin/settings/slider` - **Request DTO:** SliderCreateData - **Response DTO:** SliderData. `title`, `image`, `status`, and `order` are required; `caption` and `link` are optional. `show_text` is an optional boolean (default true on create); omitting it on update preserves the stored value.
 - `show(Slider $slider)`: **Route:** `GET /api/v1/admin/settings/slider/{slider}` - **Response DTO:** SliderData
 - `update(SliderUpdateData $request, Slider $slider)`: **Route:** `PUT /api/v1/admin/settings/slider/{slider}` - **Response DTO:** SliderData
 - `destroy(Slider $slider)`: **Route:** `DELETE /api/v1/admin/settings/slider/{slider}` - **Delegates to:** Slider deletion
@@ -767,7 +767,7 @@ All teacher endpoints require a `auth:user` account linked to a `Teacher` profil
 - `show(HomePageBlock $homePageBlock, GetHomePageBlockAction $action)`: **Route:** `GET /api/v1/shop/home-page-blocks/{home_page_block}` - **Response DTO:** HomePageBlockData for the requested block, including curated and dynamic list payloads
 
 #### SliderController (`app/Http/Controllers/Api/Shop/HomePage/SliderController.php`)
-- `__invoke()`: **Route:** `GET /api/v1/shop/sliders` - **Response DTO:** SliderData collection cached through the `CacheStore` gateway under `CacheKey::Slider`
+- `__invoke()`: **Route:** `GET /api/v1/shop/sliders` - **Response DTO:** SliderData collection cached through the `CacheStore` gateway under `CacheKey::Slider`. Each slider includes `show_text`; the storefront hides the overlay when it is false and wraps the whole slide in the link when `link` is present.
 
 #### PartnerController (`app/Http/Controllers/Api/Shop/HomePage/PartnerController.php`)
 - `__invoke(Request $request)`: **Route:** `GET /api/v1/shop/partners` - **Query Params:** `show_in=home|course` - **Response DTO:** PartnerData collection filtered by display location and cached per `PartnerShowInEnum`

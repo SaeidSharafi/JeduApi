@@ -7,7 +7,8 @@
       "image_url": "https://via.placeholder.com/800x600.png/00ddee?text=nature+voluptas",
       "image_alt": "Ipsam amet quos eos voluptas officiis pariatur nulla.",
       "link": null,
-      "order": 42
+      "order": 42,
+      "show_text": true
     },
     {
       "title": "Nobis sit consequatur accusantium dolores.",
@@ -15,7 +16,8 @@
       "image_url": "https://via.placeholder.com/800x600.png/00aaaa?text=nature+non",
       "image_alt": "Exercitationem sunt aliquid natus vel natus reprehenderit.",
       "link": null,
-      "order": 46
+      "order": 46,
+      "show_text": true
     }
   ],
   "metadata": []

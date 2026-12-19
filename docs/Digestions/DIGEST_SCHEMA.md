@@ -615,7 +615,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
 
 ### Table: `sliders`
 - Purpose: Slider images.
-- Columns: id (PK), title, caption (nullable), image_url (nullable), image_alt (nullable), link (nullable), order (INT default 0), timestamps
+- Columns: id (PK), title, caption (nullable), image_url (nullable), image_alt (nullable), status (VARCHAR default draft), link (nullable), order (INT default 0), show_text (BOOLEAN default true), timestamps
 
 ### Table: `student_stories`
 - Purpose: Student testimonials.
