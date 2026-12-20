@@ -41,6 +41,7 @@ it('serializes historical enrollment and order items without a live delivery opt
     ]);
     $item = OrderItem::factory()->create([
         'order_id'                   => $order->id,
+        'vendor_id'                  => null,
         'product_delivery_option_id' => null,
         'name'                       => $snapshot['name'],
         'sku'                        => 'legacy-admin-53',
@@ -68,11 +69,13 @@ it('serializes historical enrollment and order items without a live delivery opt
         ->assertOk()
         ->assertJsonPath('data.productDeliveryOption', null)
         ->assertJsonPath('data.orderItem.product_delivery_option_id', null)
+        ->assertJsonPath('data.orderItem.vendor', null)
         ->assertJsonPath('data.orderItem.product_identity.product_name', 'Legacy Admin Course');
 
     $this->getJson(route('api.v1.admin.orders.show', ['order' => $order->id]))
         ->assertOk()
         ->assertJsonPath('data.items.0.product_delivery_option_id', null)
+        ->assertJsonPath('data.items.0.vendor', null)
         ->assertJsonPath('data.items.0.product_identity.product_name', 'Legacy Admin Course')
         ->assertJsonPath('data.items.0.product_identity.productable_type.value', 'course');
 });

@@ -47,7 +47,6 @@ final class OrderItemData extends Data
         public ?int $total_refunded,
         #[WithCast(EnumCast::class), WithTransformer(TranslatableEnumData::class)]
         public OrderItemStatusEnum $status,
-        public ShowVendorData $vendor,
         #[MapOutputName('product_snapshot')]
         public array $product_data_snapshot_json,
         public ?int $bundle_purchase_id = null,
@@ -58,6 +57,7 @@ final class OrderItemData extends Data
          * shapes (legacy flat and ProductDeliveryOptionShowData).
          */
         public ?ProductIdentityData $product_identity = null,
+        public ?ShowVendorData $vendor = null,
     ) {}
 
     public static function fromOrderItem(OrderItem $item): self
