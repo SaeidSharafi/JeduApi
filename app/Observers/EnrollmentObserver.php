@@ -17,7 +17,7 @@ final readonly class EnrollmentObserver
 
     public function updated(Enrollment $enrollment): void
     {
-        if (! $enrollment->wasChanged('provisioning_status')) {
+        if ($enrollment->product_delivery_option_id === null || ! $enrollment->wasChanged('provisioning_status')) {
             return;
         }
 
@@ -32,7 +32,11 @@ final readonly class EnrollmentObserver
 
     public function creating(Enrollment $enrollment): void
     {
-        $enrollment->uuid                = (string) Str::uuid7();
+        $enrollment->uuid = (string) Str::uuid7();
+        if ($enrollment->isHistorical()) {
+            return;
+        }
+
         $plan                            = $this->planResolver->resolve($enrollment->productDeliveryOption()->firstOrFail());
         $enrollment->provisioning_plan   = $plan;
         $enrollment->provisioning_status = $plan['status'];

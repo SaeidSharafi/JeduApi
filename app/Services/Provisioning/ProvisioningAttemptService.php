@@ -15,6 +15,7 @@ use App\Enums\ProvisioningReadinessEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Exceptions\BundleStructuralInvariantException;
+use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Helpers\ProvisioningErrorContext;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
@@ -34,7 +35,12 @@ final class ProvisioningAttemptService
         ProvisioningProviderEnum $provider = ProvisioningProviderEnum::MOODLE
     ): ProvisioningAttempt {
         return DB::transaction(function () use ($enrollment, $trigger, $staffId, $provider): ProvisioningAttempt {
-            Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            $enrollment = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            if ($enrollment->isHistorical()) {
+                throw new UnrecoverableProvisioningException(
+                    __('messages.enrollments.provisioning_incomplete')
+                );
+            }
             $enrollment->loadMissing('productDeliveryOption.product');
             if ($enrollment->productDeliveryOption?->product?->productable_type === ProductableEnum::BUNDLE->value) {
                 throw new BundleStructuralInvariantException();

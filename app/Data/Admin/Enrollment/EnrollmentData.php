@@ -39,6 +39,6 @@ final class EnrollmentData extends Data
         public OrderListItemData $order,
         public OrderItemData $orderItem,
         public ShowUserData $customer,
-        public ProductDeliveryOptionShowData $productDeliveryOption,
+        public ?ProductDeliveryOptionShowData $productDeliveryOption,
     ) {}
 }

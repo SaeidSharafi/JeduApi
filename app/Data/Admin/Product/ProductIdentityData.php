@@ -70,7 +70,13 @@ final class ProductIdentityData extends Data
     {
         $option   = $item->productDeliveryOption;
         $snapshot = is_array($item->product_data_snapshot_json) ? $item->product_data_snapshot_json : [];
-        $live     = self::fromDeliveryOption($option);
+
+        $historicalCourse = $snapshot['historical_course'] ?? null;
+        if ($item->product_delivery_option_id === null && is_array($historicalCourse)) {
+            return self::fromHistoricalCourse($historicalCourse);
+        }
+
+        $live = self::fromDeliveryOption($option);
 
         return new self(
             product_id: $live?->product_id,
@@ -83,6 +89,31 @@ final class ProductIdentityData extends Data
             product_delivery_option_name: self::snapshotString($snapshot, 'pdo_name', 'name')
                 ?? $live?->product_delivery_option_name,
             product_delivery_option_sku: self::firstNonEmpty($item->sku, $live?->product_delivery_option_sku),
+        );
+    }
+
+    /**
+     * Identity of an imported historical course without a live catalog option.
+     * No catalog identifiers are fabricated from the historical snapshot.
+     *
+     * @param  array<string, mixed>  $course
+     */
+    public static function fromHistoricalCourse(array $course): self
+    {
+        $name = self::firstNonEmpty(
+            is_string($course['name'] ?? null) ? $course['name'] : null,
+            is_string($course['short_name'] ?? null) ? $course['short_name'] : null,
+        );
+
+        return new self(
+            product_id: null,
+            product_name: $name,
+            productable_type: MorphTypeEnum::COURSE,
+            productable_name: $name,
+            productable_id: null,
+            product_delivery_option_id: null,
+            product_delivery_option_name: $name,
+            product_delivery_option_sku: null,
         );
     }
 

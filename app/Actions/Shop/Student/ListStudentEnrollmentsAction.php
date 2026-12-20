@@ -33,21 +33,36 @@ final readonly class ListStudentEnrollmentsAction
         int $perPage,
     ): LengthAwarePaginator {
         $enrollments = $user->enrollments()
-            ->withWhereHas(
-                'productDeliveryOption', function ($query) use ($filters, $productableType): void {
+            ->where(function ($query) use ($filters, $productableType): void {
+                $query->whereHas('productDeliveryOption', function ($query) use ($filters, $productableType): void {
                     $query->when(data_get($filters, 'fulfillment_type'), function ($query, $fulfillmentType): void {
                         $query->where('fulfillment_type', $fulfillmentType);
-                    })->withWhereHas(
-                        'product', function ($query) use ($filters, $productableType): void {
-                            $query
-                                ->where('productable_type', $productableType->value)
-                                ->when(data_get($filters, 'name'), function ($query, $name): void {
-                                    $query->whereLike('name', "%{$name}%");
-                                })
-                                ->with(['productableWithAllRelations']);
-                        })->with('teachers.media');
+                    })->whereHas('product', function ($query) use ($filters, $productableType): void {
+                        $query->where('productable_type', $productableType->value)
+                            ->when(data_get($filters, 'name'), function ($query, $name): void {
+                                $query->whereLike('name', "%{$name}%");
+                            });
+                    });
+                });
+
+                if ($productableType !== ProductableEnum::COURSE) {
+                    return;
                 }
-            )
+
+                $query->orWhere(function ($query) use ($filters): void {
+                    $query->whereNull('product_delivery_option_id')
+                        ->whereHas('orderItem', function ($query) use ($filters): void {
+                            $query->whereNotNull('product_data_snapshot_json->historical_course')
+                                ->when(data_get($filters, 'fulfillment_type'), function ($query, $fulfillmentType): void {
+                                    $query->where('product_data_snapshot_json->historical_course->fulfillment_type', $fulfillmentType);
+                                })
+                                ->when(data_get($filters, 'name'), function ($query, $name): void {
+                                    $query->where('product_data_snapshot_json->historical_course->name', 'like', "%{$name}%");
+                                });
+                        });
+                });
+            })
+            ->with(['productDeliveryOption.product.productableWithAllRelations', 'productDeliveryOption.teachers.media'])
             ->with(['orderItem.vendor'])
             ->paginate($perPage)
             ->withQueryString();
@@ -65,8 +80,8 @@ final readonly class ListStudentEnrollmentsAction
 
         try {
             $window                        = $this->windows->for($enrollment);
-            $enrollment->access_start_date = $window->start?->toDateString();
-            $enrollment->access_end_date   = $window->end?->toDateString();
+            $enrollment->access_start_date = $window->start;
+            $enrollment->access_end_date   = $window->end;
         } catch (UnrecoverableProvisioningException) {
             // Preserve the original boundaries for an invalid window; status is still derived.
         }

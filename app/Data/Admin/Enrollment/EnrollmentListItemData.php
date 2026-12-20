@@ -36,7 +36,7 @@ final class EnrollmentListItemData extends Data
         public ProvisioningSummaryData $provisioning_summary,
         public OrderListItemData $order,
         public ShowUserData $customer,
-        public ProductDeliveryOptionShowData $productDeliveryOption,
+        public ?ProductDeliveryOptionShowData $productDeliveryOption,
         /**
          * Product / option / productable identity resolved server-side, so the
          * panel never depends on each productable's own DTO shape (a digital
@@ -52,7 +52,10 @@ final class EnrollmentListItemData extends Data
         $data = self::factory()->withoutMagicalCreation()->from($enrollment);
 
         /** @var self $data */
-        $data->product_identity = ProductIdentityData::fromDeliveryOption($enrollment->productDeliveryOption);
+        $historicalCourse       = $enrollment->historicalCourse();
+        $data->product_identity = $historicalCourse !== null
+            ? ProductIdentityData::fromHistoricalCourse($historicalCourse)
+            : ProductIdentityData::fromDeliveryOption($enrollment->productDeliveryOption);
 
         return $data;
     }

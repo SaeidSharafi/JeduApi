@@ -60,6 +60,16 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
             return;
         }
 
+        if ($attempt->enrollment->isHistorical()) {
+            $attempts->fail(
+                $attempt,
+                new UnrecoverableProvisioningException(__('messages.enrollments.provisioning_incomplete')),
+                true,
+            );
+
+            return;
+        }
+
         try {
             $provider    = $providers->resolve($attempt->provider);
             $reconciling = $this->shouldReconcile($attempt, $provider);

@@ -55,6 +55,16 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        if ($attempt->enrollment->isHistorical()) {
+            $revocations->fail(
+                $attempt,
+                new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported')),
+                true,
+            );
+
+            return;
+        }
+
         $adapter = $providers->resolve($attempt->provider);
         if (! $adapter->capabilities()->revocation) {
             $exception = new UnrecoverableProvisioningException(

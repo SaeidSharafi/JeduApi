@@ -10,10 +10,14 @@ use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Models\Enrollment;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\ProductDeliveryOption;
 use App\Models\ProvisioningAttempt;
 use App\Models\Staff;
 use Illuminate\Validation\ValidationException;
+
+mutates(ManualProvisioningRecoveryAction::class);
 
 it('records a staff-attributed manual provider resolution', function (): void {
     $enrollment = Enrollment::factory()->create(['enrollment_status' => EnrollmentStatusEnum::ACTIVE]);
@@ -125,6 +129,50 @@ it('previews and archives a replaced provisioning plan with staff attribution', 
             'staff_id'   => $staff->id,
             'applied_at' => now()->toISOString(),
         ]]);
+});
+
+it('rejects historical preview, confirmed apply, and system apply without changing its plan', function (): void {
+    $customer = App\Models\User::factory()->create();
+    $order    = Order::factory()->create([
+        'customer_id'            => $customer->id,
+        'customer_email'         => $customer->email,
+        'customer_phone'         => $customer->phone,
+        'customer_first_name'    => $customer->first_name,
+        'customer_last_name'     => $customer->last_name,
+        'customer_snapshot_json' => $customer->toArray(),
+    ]);
+    $item = OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => null,
+        'name'                       => 'Legacy recovery course',
+        'sku'                        => 'legacy-recovery-1',
+        'product_data_snapshot_json' => ['historical_course' => [
+            'name'              => 'Legacy recovery course',
+            'short_name'        => 'Legacy recovery',
+            'delivery_method'   => DeliveryMethodEnum::LMS_MOODLE->value,
+            'fulfillment_type'  => 'online_service',
+            'price'             => 1000,
+            'details_json'      => ['moodle_course_id' => 777],
+            'legacy_product_id' => 777,
+            'uuid'              => 'legacy-recovery-course-777',
+        ]],
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'order_id'                   => $order->id,
+        'order_item_id'              => $item->id,
+        'customer_id'                => $customer->id,
+        'product_delivery_option_id' => null,
+        'provisioning_plan'          => ['version' => 3, 'providers' => [], 'status' => 'healthy'],
+    ]);
+    $plan   = $enrollment->provisioning_plan;
+    $action = app(ManualProvisioningRecoveryAction::class);
+
+    expect(fn () => $action->preview($enrollment))->toThrow(ValidationException::class)
+        ->and(fn () => $action->apply($enrollment, true, Staff::factory()->create()->id))->toThrow(ValidationException::class)
+        ->and(fn () => $action->applyAsSystem($enrollment))->toThrow(ValidationException::class);
+
+    expect($enrollment->fresh()->provisioning_plan)->toEqual($plan)
+        ->and(ProvisioningAttempt::query()->where('enrollment_id', $enrollment->id)->exists())->toBeFalse();
 });
 
 it('does not replace a provisioning plan without confirmation', function (): void {

@@ -347,7 +347,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - INDEX(customer_id, created_at) as idx_customer_created
 
 ### Table: `order_items`
-- Purpose: Order line items. A nullable `bundle_purchase_id` makes a line an internal Bundle component rather than a standalone commercial item; the `(bundle_purchase_id, product_delivery_option_id)` uniqueness constraint prevents duplicate component lines.
+- Purpose: Order line items. `product_delivery_option_id` may be null for imported historical course lines; those lines retain their identity under `product_data_snapshot_json.historical_course` instead of a catalog foreign key. A nullable `bundle_purchase_id` makes a line an internal Bundle component rather than a standalone commercial item; the `(bundle_purchase_id, product_delivery_option_id)` uniqueness constraint prevents duplicate component lines.
 - Columns:
   - id (BIGINT, PK)
   - order_id (BIGINT) FK -> orders(id) CASCADE
@@ -355,7 +355,7 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - vendor_id (BIGINT nullable) FK -> vendors(id) SET NULL
   - name (VARCHAR)
   - sku (VARCHAR)
-  - product_data_snapshot_json (JSONB)
+  - product_data_snapshot_json (JSONB) — immutable purchase snapshot; historical lines add nested `historical_course` with `name`, `short_name`, `delivery_method`, `fulfillment_type`, `price`, `details_json`, `legacy_product_id`, and a stable UUID
   - applied_discount_details_json (JSON nullable)
   - pricing_metadata (JSON nullable) — stores the immutable checkout snapshot: `{original_price, base_price_amount, paid_amount, product_discount_amount, cart_discount_amount, total_discount_amount, discount_type, discount_amount, discount_percentage}`. Pre-payment items receive zero discount metadata. Populated at order creation.
   - qty_ordered (INT default 1)
@@ -410,14 +410,14 @@ Reference for uploaded-doc chat: tables, columns, indexes, and constraints. Read
   - created_at/updated_at (TIMESTAMPS)
 
 ### Table: `enrollments`
-- Purpose: Access records resulting from orders.
+- Purpose: Access records linked to required orders and order items. `product_delivery_option_id` is nullable only for a historical course enrollment, whose matching order-item snapshot carries `historical_course`; no Course/Product/PDO row is created for that historical identity.
 - Columns:
   - id (BIGINT, PK)
   - uuid (UUID unique, indexed)
   - order_id (BIGINT) FK -> orders(id) CASCADE
   - order_item_id (BIGINT) FK -> order_items(id) CASCADE
   - customer_id (BIGINT) FK -> users(id) CASCADE
-  - product_delivery_option_id (BIGINT) FK -> product_delivery_options(id) CASCADE
+  - product_delivery_option_id (BIGINT nullable) FK -> product_delivery_options(id) CASCADE — null for historical course rows; Order, OrderItem, and customer remain required
   - enrollment_status (VARCHAR default active)
   - access_start_date (DATE nullable)
   - access_end_date (DATE nullable)

@@ -22,6 +22,7 @@ final readonly class ManualProvisioningRecoveryAction
 
     public function resolve(Enrollment $enrollment, ManualProvisioningResolutionData $data, int $staffId): Enrollment
     {
+        $this->assertLiveDeliveryOption($enrollment);
         $this->assertProvider($enrollment, $data->provider);
         $reference = $this->reference($data->provider, array_replace($data->references, [
             'provisioned_at' => now()->toISOString(),
@@ -33,6 +34,7 @@ final readonly class ManualProvisioningRecoveryAction
 
     public function waive(Enrollment $enrollment, ManualProvisioningWaiverData $data, int $staffId): Enrollment
     {
+        $this->assertLiveDeliveryOption($enrollment);
         $this->assertProvider($enrollment, $data->provider);
         $this->attempts->waive($enrollment, $data->provider, $data->reason, $staffId);
 
@@ -41,6 +43,8 @@ final readonly class ManualProvisioningRecoveryAction
 
     public function preview(Enrollment $enrollment): ProvisioningPlanPreviewData
     {
+        $this->assertLiveDeliveryOption($enrollment);
+
         $next    = $this->plans->resolve($enrollment->productDeliveryOption);
         $current = collect($enrollment->provisioning_plan['providers'] ?? [])->keyBy('provider');
         $rebuilt = collect($next['providers'])->keyBy('provider');
@@ -56,6 +60,8 @@ final readonly class ManualProvisioningRecoveryAction
 
     public function apply(Enrollment $enrollment, bool $confirm, int $staffId): Enrollment
     {
+        $this->assertLiveDeliveryOption($enrollment);
+
         if (! $confirm) {
             throw ValidationException::withMessages(['confirm' => 'Plan rebuild confirmation is required.']);
         }
@@ -73,7 +79,18 @@ final readonly class ManualProvisioningRecoveryAction
      */
     public function applyAsSystem(Enrollment $enrollment): Enrollment
     {
+        $this->assertLiveDeliveryOption($enrollment);
+
         return $this->rebuild($enrollment, null);
+    }
+
+    private function assertLiveDeliveryOption(Enrollment $enrollment): void
+    {
+        if ($enrollment->product_delivery_option_id === null) {
+            throw ValidationException::withMessages([
+                'product_delivery_option_id' => 'Provisioning changes require a live product delivery option.',
+            ]);
+        }
     }
 
     private function rebuild(Enrollment $enrollment, ?int $staffId): Enrollment

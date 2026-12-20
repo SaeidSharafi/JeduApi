@@ -24,6 +24,10 @@ final readonly class GetJoinUrlAction
     public function handle(Enrollment $enrollment): JoinUrlData
     {
         $deliveryOption = $enrollment->productDeliveryOption;
+        if ($deliveryOption === null) {
+            throw new ResourceNotProvisionedException(__('messages.enrollments.provisioning_incomplete'));
+        }
+
         $deliveryMethod = $deliveryOption->delivery_method;
         $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
 

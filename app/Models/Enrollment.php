@@ -68,6 +68,23 @@ final class Enrollment extends Model
         return $this->belongsTo(OrderItem::class);
     }
 
+    public function isHistorical(): bool
+    {
+        return $this->historicalCourse() !== null;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function historicalCourse(): ?array
+    {
+        if ($this->product_delivery_option_id !== null) {
+            return null;
+        }
+
+        $course = $this->orderItem?->product_data_snapshot_json['historical_course'] ?? null;
+
+        return is_array($course) ? $course : null;
+    }
+
     /**
      * @return BelongsTo<User, $this>
      */
@@ -162,6 +179,10 @@ final class Enrollment extends Model
      */
     public function isOfProductableType(ProductableEnum $type): bool
     {
+        if ($this->product_delivery_option_id === null) {
+            return $type === ProductableEnum::COURSE && $this->isHistorical();
+        }
+
         return $this->productDeliveryOption?->product?->productable_type === $type->value;
     }
 
@@ -229,6 +250,10 @@ final class Enrollment extends Model
         });
 
         self::saved(function (Enrollment $enrollment): void {
+            if ($enrollment->product_delivery_option_id === null) {
+                return;
+            }
+
             // Only dispatch when occupancy-relevant data changed. Access dates,
             // notes, provisioning_data and other metadata updates do NOT affect
             // enrolled_count / availability, so dispatching on every save floods
@@ -247,7 +272,9 @@ final class Enrollment extends Model
         // provisioning diagnostics, not by blocking status transitions.
 
         self::deleting(function (Enrollment $enrollment): void {
-            EnrollmentStatusChanged::dispatch($enrollment);
+            if ($enrollment->product_delivery_option_id !== null) {
+                EnrollmentStatusChanged::dispatch($enrollment);
+            }
         });
     }
 

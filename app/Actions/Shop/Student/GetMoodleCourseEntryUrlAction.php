@@ -25,7 +25,10 @@ final readonly class GetMoodleCourseEntryUrlAction
 
     public function handle(Enrollment $enrollment): MoodleSsoUrlData
     {
-        if ($enrollment->productDeliveryOption?->delivery_method !== DeliveryMethodEnum::LMS_MOODLE) {
+        $deliveryMethod = $enrollment->isHistorical()
+            ? data_get($enrollment->historicalCourse(), 'delivery_method')
+            : $enrollment->productDeliveryOption?->delivery_method?->value;
+        if ($deliveryMethod !== DeliveryMethodEnum::LMS_MOODLE->value) {
             throw new UnrecoverableProvisioningException(__('messages.enrollments.not_moodle'));
         }
 

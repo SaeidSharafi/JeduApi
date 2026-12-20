@@ -25,7 +25,7 @@ final class OrderItemData extends Data
     public function __construct(
         public int $id,
         public int $Order_id,
-        public int $product_delivery_option_id,
+        public ?int $product_delivery_option_id,
         public int $discount_amount,
         public int $qty_ordered,
         public int $tax_amount,

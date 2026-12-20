@@ -85,6 +85,12 @@ final class BackfillProviderEnrollmentsCommand extends Command
         $notApplicable      = 0;
 
         foreach ($enrollments as $enrollment) {
+            if ($enrollment->product_delivery_option_id === null) {
+                $notApplicable++;
+
+                continue;
+            }
+
             if ($this->alreadyProvisioned($enrollment, $provider)) {
                 $alreadyProvisioned++;
 

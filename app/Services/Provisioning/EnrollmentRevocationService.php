@@ -15,6 +15,7 @@ use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
@@ -48,6 +49,21 @@ final class EnrollmentRevocationService
                 return [];
             }
 
+            if ($locked->isHistorical()) {
+                // Only historical rows with evidence of a provider grant need
+                // manual cleanup. No evidence means there is no external access
+                // to revoke, so cancellation is local and complete.
+                $hasExternalEvidence       = $this->historicalProviders($locked) !== [];
+                $locked->revocation_status = $hasExternalEvidence
+                    ? EnrollmentRevocationStatusEnum::MANUAL_ACTION_REQUIRED
+                    : EnrollmentRevocationStatusEnum::REVOKED;
+                $locked->enrollment_status = $hasExternalEvidence
+                    ? EnrollmentStatusEnum::SUSPENDED
+                    : EnrollmentStatusEnum::CANCELLED;
+                $locked->save();
+
+                return [];
+            }
             $required = $this->requiredProviders($locked);
             $queued   = [];
             $active   = false;
@@ -101,7 +117,7 @@ final class EnrollmentRevocationService
     {
         return DB::transaction(function () use ($enrollment): array {
             $locked = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
-            if ($locked->isRevocationComplete()) {
+            if ($locked->isHistorical() || $locked->isRevocationComplete()) {
                 return [];
             }
 
@@ -136,7 +152,25 @@ final class EnrollmentRevocationService
                 return;
             }
 
-            foreach ($this->requiredProviders($locked) as $provider) {
+            $historical = $locked->isHistorical();
+            if ($historical) {
+                if ($locked->revocation_status !== EnrollmentRevocationStatusEnum::MANUAL_ACTION_REQUIRED) {
+                    throw ValidationException::withMessages([
+                        'enrollment' => __('messages.provisioning.revocation_not_supported'),
+                    ]);
+                }
+
+                $providers = $this->historicalProviders($locked);
+                if ($providers === []) {
+                    throw ValidationException::withMessages([
+                        'enrollment' => __('messages.provisioning.revocation_not_supported'),
+                    ]);
+                }
+            } else {
+                $providers = $this->requiredProviders($locked);
+            }
+
+            foreach ($providers as $provider) {
                 if ($this->providerRevoked($locked, $provider)) {
                     continue;
                 }
@@ -158,7 +192,12 @@ final class EnrollmentRevocationService
                 ]);
             }
 
-            $this->recalculate($locked);
+            if ($historical) {
+                $locked->revocation_status = EnrollmentRevocationStatusEnum::REVOKED;
+                $locked->enrollment_status = EnrollmentStatusEnum::CANCELLED;
+            } else {
+                $this->recalculate($locked);
+            }
             $locked->save();
         });
     }
@@ -307,6 +346,39 @@ final class EnrollmentRevocationService
         }
 
         return $required;
+    }
+
+    /**
+     * Provider grants present in the legacy import payload. Moodle and
+     * SpotPlayer use the normalized provider outcome; IMS enrollment IDs are
+     * evidence even when the imported outcome has no success status.
+     *
+     * @return list<ProvisioningProviderEnum>
+     */
+    private function historicalProviders(Enrollment $enrollment): array
+    {
+        $data      = $enrollment->provisioning_data ?? [];
+        $providers = [];
+
+        if (filled(data_get($data, 'providers.ims.data.ims_enrollment_id'))) {
+            $providers[] = ProvisioningProviderEnum::IMS;
+        }
+
+        foreach ([
+            ProvisioningProviderEnum::MOODLE,
+            ProvisioningProviderEnum::SPOTPLAYER,
+        ] as $provider) {
+            $outcome = data_get($data, "providers.{$provider->value}");
+            if (is_array($outcome)
+                && ($outcome['status'] ?? null) === ProvisioningOutcomeStatusEnum::SUCCESS->value
+                && is_array($outcome['data'] ?? null)
+                && $outcome['data'] !== []
+            ) {
+                $providers[] = $provider;
+            }
+        }
+
+        return array_values(array_unique($providers, SORT_REGULAR));
     }
 
     private function queueOrFlagManual(Enrollment $enrollment, ProvisioningProviderEnum $provider): ?int
