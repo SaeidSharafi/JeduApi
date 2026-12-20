@@ -13,6 +13,7 @@ use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 use Hekmatinasser\Verta\Verta;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
@@ -52,10 +53,9 @@ final class EnrollmentListItemData extends Data
         $data = self::factory()->withoutMagicalCreation()->from($enrollment);
 
         /** @var self $data */
-        $historicalCourse       = $enrollment->historicalCourse();
-        $data->product_identity = $historicalCourse !== null
-            ? ProductIdentityData::fromHistoricalCourse($historicalCourse)
-            : ProductIdentityData::fromDeliveryOption($enrollment->productDeliveryOption);
+        $data->product_identity = ProductIdentityData::fromResolvedCourse(
+            app(EnrollmentCourseResolver::class)->resolve($enrollment),
+        );
 
         return $data;
     }

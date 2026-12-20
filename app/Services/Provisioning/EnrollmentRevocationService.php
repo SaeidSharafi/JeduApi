@@ -13,6 +13,7 @@ use App\Enums\ProvisioningTriggerEnum;
 use App\Jobs\Provisioning\RevokeEnrollmentProviderJob;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +33,7 @@ final class EnrollmentRevocationService
     public function __construct(
         private readonly ProvisioningProviderRegistry $providers,
         private readonly ProvisioningAttemptService $attempts,
+        private readonly EnrollmentManagementPolicy $management,
     ) {}
 
     /**
@@ -49,11 +51,11 @@ final class EnrollmentRevocationService
                 return [];
             }
 
-            if ($locked->isHistorical()) {
-                // Only historical rows with evidence of a provider grant need
-                // manual cleanup. No evidence means there is no external access
-                // to revoke, so cancellation is local and complete.
-                $hasExternalEvidence       = $this->historicalProviders($locked) !== [];
+            if (! $this->management->supportsManagedProvisioning($locked)) {
+                // Only records with evidence of an external grant need manual
+                // cleanup. No evidence means there is no external access to
+                // revoke, so cancellation is local and complete.
+                $hasExternalEvidence       = $this->externalGrantProviders($locked) !== [];
                 $locked->revocation_status = $hasExternalEvidence
                     ? EnrollmentRevocationStatusEnum::MANUAL_ACTION_REQUIRED
                     : EnrollmentRevocationStatusEnum::REVOKED;
@@ -117,7 +119,7 @@ final class EnrollmentRevocationService
     {
         return DB::transaction(function () use ($enrollment): array {
             $locked = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
-            if ($locked->isHistorical() || $locked->isRevocationComplete()) {
+            if (! $this->management->supportsManagedProvisioning($locked) || $locked->isRevocationComplete()) {
                 return [];
             }
 
@@ -152,15 +154,15 @@ final class EnrollmentRevocationService
                 return;
             }
 
-            $historical = $locked->isHistorical();
-            if ($historical) {
+            $managed = $this->management->supportsManagedProvisioning($locked);
+            if (! $managed) {
                 if ($locked->revocation_status !== EnrollmentRevocationStatusEnum::MANUAL_ACTION_REQUIRED) {
                     throw ValidationException::withMessages([
                         'enrollment' => __('messages.provisioning.revocation_not_supported'),
                     ]);
                 }
 
-                $providers = $this->historicalProviders($locked);
+                $providers = $this->externalGrantProviders($locked);
                 if ($providers === []) {
                     throw ValidationException::withMessages([
                         'enrollment' => __('messages.provisioning.revocation_not_supported'),
@@ -192,7 +194,7 @@ final class EnrollmentRevocationService
                 ]);
             }
 
-            if ($historical) {
+            if (! $managed) {
                 $locked->revocation_status = EnrollmentRevocationStatusEnum::REVOKED;
                 $locked->enrollment_status = EnrollmentStatusEnum::CANCELLED;
             } else {
@@ -355,7 +357,7 @@ final class EnrollmentRevocationService
      *
      * @return list<ProvisioningProviderEnum>
      */
-    private function historicalProviders(Enrollment $enrollment): array
+    private function externalGrantProviders(Enrollment $enrollment): array
     {
         $data      = $enrollment->provisioning_data ?? [];
         $providers = [];

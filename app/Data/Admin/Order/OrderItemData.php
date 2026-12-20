@@ -9,7 +9,9 @@ use App\Data\Admin\Vendor\ShowVendorData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\Order\OrderItemPaymentTypeEnum;
 use App\Enums\Order\OrderItemStatusEnum;
+use App\Models\Enrollment;
 use App\Models\OrderItem;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
@@ -62,10 +64,16 @@ final class OrderItemData extends Data
     {
         // Spatie dispatches any public static method starting with "from" to
         // custom creation, so plain self::from() would recurse into this method.
-        $data = self::factory()->withoutMagicalCreation()->from($item);
+        $data       = self::factory()->withoutMagicalCreation()->from($item);
+        $enrollment = $item->enrollment;
+        $course     = $enrollment instanceof Enrollment
+            ? app(EnrollmentCourseResolver::class)->resolve($enrollment)
+            : null;
 
         /** @var self $data */
-        $data->product_identity = ProductIdentityData::fromOrderItem($item);
+        $data->product_identity = $course !== null
+            ? ProductIdentityData::fromResolvedCourse($course, usePurchaseLine: true)
+            : ProductIdentityData::fromOrderItem($item);
 
         return $data;
     }

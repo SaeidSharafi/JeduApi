@@ -30,7 +30,7 @@ final class GetConfirmedCourseAccessAction
 
     public function allowsEntry(Enrollment $enrollment, ProvisioningProviderEnum $provider, ?AccessWindow $window): bool
     {
-        // Missing historical confirmation is distinct from a recorded, lapsed grant.
+        // Missing provider confirmation is distinct from a recorded, lapsed grant.
         if ($window === null) {
             return data_get($enrollment->provisioning_data, "providers.{$provider->value}.window") === null;
         }

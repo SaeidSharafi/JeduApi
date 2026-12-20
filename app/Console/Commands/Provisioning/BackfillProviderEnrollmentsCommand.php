@@ -13,6 +13,7 @@ use App\Enums\ProvisioningReadinessEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use Illuminate\Console\Command;
@@ -58,6 +59,7 @@ final class BackfillProviderEnrollmentsCommand extends Command
         ProvisioningPlanResolver $plans,
         ProvisioningAttemptService $attempts,
         ManualProvisioningRecoveryAction $recovery,
+        EnrollmentManagementPolicy $management,
     ): int {
         $providerName = (string) $this->argument('provider');
         $method       = self::DELIVERY_METHODS[$providerName] ?? null;
@@ -85,7 +87,7 @@ final class BackfillProviderEnrollmentsCommand extends Command
         $notApplicable      = 0;
 
         foreach ($enrollments as $enrollment) {
-            if ($enrollment->product_delivery_option_id === null) {
+            if (! $management->supportsManagedProvisioning($enrollment)) {
                 $notApplicable++;
 
                 continue;

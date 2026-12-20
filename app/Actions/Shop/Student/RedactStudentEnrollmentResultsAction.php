@@ -7,6 +7,7 @@ namespace App\Actions\Shop\Student;
 use App\Enums\ProvisioningProviderEnum;
 use App\Models\Enrollment;
 use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Enrollment\ResolvedEnrollmentCourse;
 use App\Services\Integrations\LmsEightHostPolicy;
 
 final readonly class RedactStudentEnrollmentResultsAction
@@ -17,7 +18,7 @@ final readonly class RedactStudentEnrollmentResultsAction
         private GetConfirmedCourseAccessAction $confirmedAccess,
     ) {}
 
-    public function handle(Enrollment $enrollment): Enrollment
+    public function handle(Enrollment $enrollment, ResolvedEnrollmentCourse $course): Enrollment
     {
         $provisioningData = $enrollment->provisioning_data;
         if ($provisioningData === null) {
@@ -25,7 +26,13 @@ final readonly class RedactStudentEnrollmentResultsAction
         }
 
         $canEnter = $this->accessState->hasEffectiveAccess($enrollment);
-        if (! $canEnter) {
+        if (! $course->isCatalogBacked()) {
+            unset(
+                $provisioningData['providers']['spotplayer']['data']['license_id'],
+                $provisioningData['providers']['spotplayer']['data']['license_key'],
+                $provisioningData['providers']['spotplayer']['data']['player_url'],
+            );
+        } elseif (! $canEnter) {
             unset(
                 $provisioningData['providers']['spotplayer']['data']['license_key'],
                 $provisioningData['providers']['spotplayer']['data']['player_url'],

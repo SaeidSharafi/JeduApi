@@ -12,6 +12,7 @@ use App\Enums\Product\ProductableEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 
 /**
  * @group Shop - Student - Seminars
@@ -57,13 +58,16 @@ final class SeminarController extends Controller
      *
      * @response 404 {"message": "Enrollment not found."}
      */
-    public function show(Enrollment $enrollment, GetEnrollmentDetailAction $action): ApiResponseInterface
-    {
+    public function show(
+        Enrollment $enrollment,
+        GetEnrollmentDetailAction $action,
+        EnrollmentCourseResolver $courses,
+    ): ApiResponseInterface {
         /** @var User $user */
         $user = auth()->user();
 
-        if ($user->id !== $enrollment->customer_id
-            || ! $enrollment->isOfProductableType(ProductableEnum::SEMINAR)
+        if ($user->id                                            !== $enrollment->customer_id
+            || $courses->resolve($enrollment)->productableType() !== ProductableEnum::SEMINAR
         ) {
             return apiResponse()->notFound(__('messages.enrollments.not_found'));
         }

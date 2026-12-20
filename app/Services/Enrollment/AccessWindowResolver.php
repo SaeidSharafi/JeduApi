@@ -20,6 +20,8 @@ final readonly class AccessWindowResolver
 {
     public const string TIMEZONE = 'Asia/Tehran';
 
+    public function __construct(private EnrollmentCourseResolver $courses) {}
+
     /**
      * End is the staff-set access end when present, otherwise the start plus the
      * delivery option's access duration, otherwise unlimited.
@@ -43,7 +45,7 @@ final readonly class AccessWindowResolver
             return null;
         }
 
-        $accessDays = $enrollment->productDeliveryOption?->access_days;
+        $accessDays = $this->courses->resolve($enrollment)->accessDays();
         if (! is_int($accessDays) || $accessDays < 1) {
             return null;
         }

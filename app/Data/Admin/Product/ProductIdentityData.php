@@ -8,6 +8,7 @@ use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\System\MorphTypeEnum;
 use App\Models\OrderItem;
 use App\Models\ProductDeliveryOption;
+use App\Services\Enrollment\ResolvedEnrollmentCourse;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\EnumCast;
@@ -70,13 +71,7 @@ final class ProductIdentityData extends Data
     {
         $option   = $item->productDeliveryOption;
         $snapshot = is_array($item->product_data_snapshot_json) ? $item->product_data_snapshot_json : [];
-
-        $historicalCourse = $snapshot['historical_course'] ?? null;
-        if ($item->product_delivery_option_id === null && is_array($historicalCourse)) {
-            return self::fromHistoricalCourse($historicalCourse);
-        }
-
-        $live = self::fromDeliveryOption($option);
+        $live     = self::fromDeliveryOption($option);
 
         return new self(
             product_id: $live?->product_id,
@@ -92,28 +87,27 @@ final class ProductIdentityData extends Data
         );
     }
 
-    /**
-     * Identity of an imported historical course without a live catalog option.
-     * No catalog identifiers are fabricated from the historical snapshot.
-     *
-     * @param  array<string, mixed>  $course
-     */
-    public static function fromHistoricalCourse(array $course): self
-    {
-        $name = self::firstNonEmpty(
-            is_string($course['name'] ?? null) ? $course['name'] : null,
-            is_string($course['short_name'] ?? null) ? $course['short_name'] : null,
-        );
+    public static function fromResolvedCourse(
+        ResolvedEnrollmentCourse $course,
+        bool $usePurchaseLine = false,
+    ): self {
+        $productableType = $course->productableType();
 
         return new self(
-            product_id: null,
-            product_name: $name,
-            productable_type: MorphTypeEnum::COURSE,
-            productable_name: $name,
-            productable_id: null,
-            product_delivery_option_id: null,
-            product_delivery_option_name: $name,
-            product_delivery_option_sku: null,
+            product_id: $course->productId(),
+            product_name: $usePurchaseLine ? $course->purchaseName() : $course->productName(),
+            productable_type: $productableType !== null
+                ? MorphTypeEnum::tryFrom($productableType->value)
+                : null,
+            productable_name: $course->productableName(),
+            productable_id: $course->productableId(),
+            product_delivery_option_id: $course->deliveryOptionId(),
+            product_delivery_option_name: $usePurchaseLine
+                ? $course->purchaseDeliveryOptionName()
+                : $course->deliveryOptionName(),
+            product_delivery_option_sku: $usePurchaseLine
+                ? $course->purchaseSku()
+                : $course->deliveryOptionSku(),
         );
     }
 

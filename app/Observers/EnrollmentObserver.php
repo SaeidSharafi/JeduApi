@@ -8,16 +8,22 @@ use App\Enums\EnrollmentStatusEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Events\EnrollmentAccessReadyEvent;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use Illuminate\Support\Str;
 
 final readonly class EnrollmentObserver
 {
-    public function __construct(private ProvisioningPlanResolver $planResolver) {}
+    public function __construct(
+        private ProvisioningPlanResolver $planResolver,
+        private EnrollmentManagementPolicy $management,
+    ) {}
 
     public function updated(Enrollment $enrollment): void
     {
-        if ($enrollment->product_delivery_option_id === null || ! $enrollment->wasChanged('provisioning_status')) {
+        if (! $this->management->supportsManagedProvisioning($enrollment)
+            || ! $enrollment->wasChanged('provisioning_status')
+        ) {
             return;
         }
 
@@ -33,7 +39,7 @@ final readonly class EnrollmentObserver
     public function creating(Enrollment $enrollment): void
     {
         $enrollment->uuid = (string) Str::uuid7();
-        if ($enrollment->isHistorical()) {
+        if (! $this->management->supportsManagedProvisioning($enrollment)) {
             return;
         }
 

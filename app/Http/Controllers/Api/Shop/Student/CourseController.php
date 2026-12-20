@@ -13,6 +13,7 @@ use App\Enums\Product\ProductableEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 
 /**
  * @group Shop - Student - Courses
@@ -63,12 +64,13 @@ final class CourseController extends Controller
         Enrollment $enrollment,
         GetEnrollmentDetailAction $action,
         QueueCourseProgressRefreshAction $refresh,
+        EnrollmentCourseResolver $courses,
     ): ApiResponseInterface {
         /** @var User $user */
         $user = auth()->user();
 
-        if ($user->id !== $enrollment->customer_id
-            || ! $enrollment->isOfProductableType(ProductableEnum::COURSE)
+        if ($user->id                                            !== $enrollment->customer_id
+            || $courses->resolve($enrollment)->productableType() !== ProductableEnum::COURSE
         ) {
             return apiResponse()->notFound(__('messages.enrollments.not_found'));
         }

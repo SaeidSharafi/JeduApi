@@ -148,6 +148,51 @@ it('does nothing when the attempt is no longer queueable', function (): void {
     expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::SUCCEEDED);
 });
 
+it('marks a stale historical revocation attempt for manual action without calling the provider', function (): void {
+    $order = Order::factory()->create();
+    $item  = OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => null,
+        'name'                       => 'Saved revocation course',
+        'sku'                        => 'saved-revocation-course',
+        'product_data_snapshot_json' => ['historical_course' => [
+            'name'             => 'Saved revocation course',
+            'short_name'       => 'Saved revocation',
+            'uuid'             => 'saved-revocation-course',
+            'price'            => 1000,
+            'delivery_method'  => 'lms_moodle',
+            'fulfillment_type' => 'online_service',
+            'details_json'     => ['moodle_course_id' => 22],
+        ]],
+    ]);
+    $enrollment = Enrollment::factory()->create([
+        'order_id'                   => $order->id,
+        'order_item_id'              => $item->id,
+        'customer_id'                => $order->customer_id,
+        'product_delivery_option_id' => null,
+    ]);
+    $attempt = ProvisioningAttempt::query()->create([
+        'enrollment_id' => $enrollment->id,
+        'provider'      => ProvisioningProviderEnum::MOODLE,
+        'trigger'       => ProvisioningTriggerEnum::REVOCATION,
+        'status'        => ProvisioningAttemptStatusEnum::QUEUED,
+        'sequence'      => 1,
+        'retryable'     => true,
+        'queued_at'     => now(),
+    ]);
+
+    $moodle = $this->mock(MoodleService::class);
+    $moodle->shouldNotReceive('unenrollUser');
+
+    (new RevokeEnrollmentProviderJob($attempt->id))->handle(
+        app(ProvisioningAttemptService::class),
+        app(ProvisioningProviderRegistry::class),
+        app(EnrollmentRevocationService::class),
+    );
+
+    expect($attempt->refresh()->status)->toBe(ProvisioningAttemptStatusEnum::MANUAL_ACTION_REQUIRED);
+});
+
 it('revokes lms eight access through the provider and keeps the local progress', function (): void {
     $enrollment                             = revocationJobEnrollment(['lms_eight']);
     $data                                   = $enrollment->provisioning_data;

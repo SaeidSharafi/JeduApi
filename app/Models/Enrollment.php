@@ -6,11 +6,11 @@ namespace App\Models;
 
 use App\Enums\EnrollmentRevocationStatusEnum;
 use App\Enums\EnrollmentStatusEnum;
-use App\Enums\Product\ProductableEnum;
 use App\Enums\ProvisioningOutcomeStatusEnum;
 use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningStatusEnum;
 use App\Events\EnrollmentStatusChanged;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use Database\Factories\EnrollmentFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -66,23 +66,6 @@ final class Enrollment extends Model
     public function orderItem(): BelongsTo
     {
         return $this->belongsTo(OrderItem::class);
-    }
-
-    public function isHistorical(): bool
-    {
-        return $this->historicalCourse() !== null;
-    }
-
-    /** @return array<string, mixed>|null */
-    public function historicalCourse(): ?array
-    {
-        if ($this->product_delivery_option_id !== null) {
-            return null;
-        }
-
-        $course = $this->orderItem?->product_data_snapshot_json['historical_course'] ?? null;
-
-        return is_array($course) ? $course : null;
     }
 
     /**
@@ -177,15 +160,6 @@ final class Enrollment extends Model
     /**
      * Whether the enrolled product's productable is of the given type.
      */
-    public function isOfProductableType(ProductableEnum $type): bool
-    {
-        if ($this->product_delivery_option_id === null) {
-            return $type === ProductableEnum::COURSE && $this->isHistorical();
-        }
-
-        return $this->productDeliveryOption?->product?->productable_type === $type->value;
-    }
-
     public function activateIfNoProvisioningRequired(): void
     {
         if (! array_key_exists('version', $this->provisioning_plan ?? [])
@@ -250,7 +224,7 @@ final class Enrollment extends Model
         });
 
         self::saved(function (Enrollment $enrollment): void {
-            if ($enrollment->product_delivery_option_id === null) {
+            if (! app(EnrollmentManagementPolicy::class)->supportsManagedProvisioning($enrollment)) {
                 return;
             }
 
@@ -272,7 +246,7 @@ final class Enrollment extends Model
         // provisioning diagnostics, not by blocking status transitions.
 
         self::deleting(function (Enrollment $enrollment): void {
-            if ($enrollment->product_delivery_option_id !== null) {
+            if (app(EnrollmentManagementPolicy::class)->supportsManagedProvisioning($enrollment)) {
                 EnrollmentStatusChanged::dispatch($enrollment);
             }
         });

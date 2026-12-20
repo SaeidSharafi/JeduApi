@@ -12,6 +12,7 @@ use App\Enums\Product\ProductableEnum;
 use App\Exceptions\BundleStructuralInvariantException;
 use App\Exceptions\Integrations\ResourceNotProvisionedException;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 use InvalidArgumentException;
 
 final readonly class GetJoinUrlAction
@@ -19,42 +20,38 @@ final readonly class GetJoinUrlAction
     public function __construct(
         private NiliroomClientContract $niliroomService,
         private SkyroomClientContract $skyroomService,
+        private EnrollmentCourseResolver $courses,
     ) {}
 
     public function handle(Enrollment $enrollment): JoinUrlData
     {
-        $deliveryOption = $enrollment->productDeliveryOption;
-        if ($deliveryOption === null) {
+        $course = $this->courses->resolve($enrollment);
+        if (! $course->supportsJoinUrl()) {
             throw new ResourceNotProvisionedException(__('messages.enrollments.provisioning_incomplete'));
         }
 
-        $deliveryMethod = $deliveryOption->delivery_method;
-        $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
-
-        $deliveryOption->loadMissing('product');
-        if ($deliveryOption->product?->productable_type === ProductableEnum::BUNDLE->value) {
+        if ($course->productableType() === ProductableEnum::BUNDLE) {
             throw new BundleStructuralInvariantException();
         }
 
+        $deliveryMethod = $course->deliveryMethod();
+        $provisioning   = $enrollment->provisioning_data['providers'] ?? [];
+
         return match ($deliveryMethod) {
-            DeliveryMethodEnum::LIVE_SESSION_NILIROOM => $this->buildNiliroomJoinUrl($enrollment, $deliveryOption->details_json ?? []),
+            DeliveryMethodEnum::LIVE_SESSION_NILIROOM => $this->buildNiliroomJoinUrl($enrollment, $course->niliRoomId()),
             DeliveryMethodEnum::LIVE_SESSION_SKYROOM  => $this->buildSkyroomJoinUrl($enrollment, $provisioning),
             default                                   => throw new InvalidArgumentException(
-                __('messages.enrollment.delivery_no_join_url', ['method' => $deliveryMethod->value])
+                __('messages.enrollment.delivery_no_join_url', ['method' => $deliveryMethod?->value])
             ),
         };
     }
 
     /**
      * Build the student's Niliroom meeting join URL for the delivery option's room.
-     *
-     * @param  array<string, mixed>  $details
      */
-    private function buildNiliroomJoinUrl(Enrollment $enrollment, array $details): JoinUrlData
+    private function buildNiliroomJoinUrl(Enrollment $enrollment, ?string $roomId): JoinUrlData
     {
-        $roomId = data_get($details, 'nili_room_id');
-
-        if (! is_string($roomId) || mb_trim($roomId) === '') {
+        if ($roomId === null) {
             throw new ResourceNotProvisionedException(__('messages.provisioning.niliroom_room_id_missing'));
         }
 
@@ -62,7 +59,7 @@ final readonly class GetJoinUrlAction
             throw new ResourceNotProvisionedException(__('messages.enrollments.niliroom_not_configured'));
         }
 
-        $joinUrl = $this->niliroomService->issueStudentMeetingJoinGrant($enrollment->customer, mb_trim($roomId));
+        $joinUrl = $this->niliroomService->issueStudentMeetingJoinGrant($enrollment->customer, $roomId);
 
         // The panel puts no lifetime on a meeting join grant, so there is no expiry to report.
         return new JoinUrlData(url: $joinUrl, type: 'niliroom');

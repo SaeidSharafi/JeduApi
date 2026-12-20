@@ -8,7 +8,6 @@ use App\Contracts\Integrations\ImsClientContract;
 use App\Contracts\Provisioning\ProvisioningReference;
 use App\Data\Provisioning\References\LmsEightProvisioningReference;
 use App\Data\Provisioning\References\MoodleProvisioningReference;
-use App\Data\Provisioning\References\SpotPlayerProvisioningReference;
 use App\Data\Shop\Product\ProductDeliveryOptionCardData;
 use App\Data\Shop\Student\Blocks\DigitalAssetFileData;
 use App\Data\Shop\Student\Enrollment\AccessWindowData;
@@ -37,11 +36,12 @@ use App\Exceptions\BundleStructuralInvariantException;
 use App\Exceptions\Integrations\ExternalProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Helpers\NumberHelper;
-use App\Models\DigitalAsset;
 use App\Models\Enrollment;
 use App\Models\Review;
 use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Enrollment\EnrollmentCourseResolver;
+use App\Services\Enrollment\ResolvedEnrollmentCourse;
 use App\Services\Integrations\LmsEightHostPolicy;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProvisioningReferenceFactory;
@@ -58,6 +58,7 @@ final readonly class GetEnrollmentDetailAction
         private AccessWindowResolver $accessWindows,
         private EnrollmentAccessState $accessState,
         private GetConfirmedCourseAccessAction $confirmedAccess,
+        private EnrollmentCourseResolver $courses,
     ) {}
 
     public function handle(Enrollment $enrollment): EnrollmentDetailData
@@ -69,37 +70,33 @@ final readonly class GetEnrollmentDetailAction
             'customer',
         ]);
 
-        $historicalCourse = $enrollment->historicalCourse();
-        $deliveryOption   = $enrollment->productDeliveryOption;
+        $course = $this->courses->resolve($enrollment);
 
-        if ($historicalCourse                               === null
-            && $deliveryOption?->product?->productable_type === ProductableEnum::BUNDLE->value
-        ) {
+        if ($course->productableType() === ProductableEnum::BUNDLE) {
             throw new BundleStructuralInvariantException();
         }
 
         $surveyBlock   = $this->buildSurveyBlock($enrollment);
         $resultsLocked = $surveyBlock->results_locked;
-        $product       = $historicalCourse !== null
-            ? ProductDeliveryOptionCardData::fromHistorical($historicalCourse)
-            : ProductDeliveryOptionCardData::fromModel($deliveryOption);
-        $teachers   = $this->buildTeachers($enrollment);
-        $reviewInfo = $this->buildReviewInfo($enrollment);
-        $certInfo   = $this->buildCertificateInfo($enrollment, $resultsLocked);
+        $product       = ProductDeliveryOptionCardData::fromResolvedCourse($course);
+        $teachers      = $this->buildTeachers($course);
+        $reviewInfo    = $this->buildReviewInfo($enrollment, $course);
+        $certInfo      = $this->buildCertificateInfo($enrollment, $course, $resultsLocked);
         // One derivation for the whole response: the root status, the entry
         // readiness of every delivery method and the downloadable files all
         // read the same decision, so they cannot disagree.
         $accessDecision = $this->accessState->decision($enrollment);
-        $files          = $this->buildFiles($enrollment, $accessDecision->enterable);
+        $files          = $this->buildFiles($enrollment, $course, $accessDecision->enterable);
         $quizzes        = $this->buildQuizzes($enrollment, $resultsLocked);
         $accessWindow   = $this->buildAccessWindow($enrollment);
         $deliveryAccess = $this->buildDeliveryAccess(
             $enrollment,
+            $course,
             $resultsLocked,
             $accessWindow,
             $accessDecision->enterable,
         );
-        $gradeInfo = $this->buildGradeInfo($enrollment, $resultsLocked, $historicalCourse);
+        $gradeInfo = $this->buildGradeInfo($enrollment, $course, $resultsLocked);
 
         return new EnrollmentDetailData(
             uuid: $enrollment->uuid,
@@ -135,13 +132,12 @@ final readonly class GetEnrollmentDetailAction
         }
     }
 
-    /** @param array<string, mixed>|null $historicalCourse */
-    private function buildGradeInfo(Enrollment $enrollment, bool $resultsLocked, ?array $historicalCourse = null): EnrollmentGradeInfoData
-    {
-        $details = is_array($historicalCourse['details_json'] ?? null)
-            ? $historicalCourse['details_json']
-            : ($enrollment->productDeliveryOption->details_json ?? []);
-        $courseCode       = data_get($details, 'ims_course_code');
+    private function buildGradeInfo(
+        Enrollment $enrollment,
+        ResolvedEnrollmentCourse $course,
+        bool $resultsLocked,
+    ): EnrollmentGradeInfoData {
+        $courseCode       = $course->imsCourseCode();
         $provisioning     = data_get($enrollment->provisioning_data, 'providers.ims.data', []);
         $imsEnrollmentId  = data_get($provisioning, 'ims_enrollment_id');
         $hasImsCourse     = is_string($courseCode)   && $courseCode !== '';
@@ -247,9 +243,13 @@ final readonly class GetEnrollmentDetailAction
     /**
      * @return DataCollection<int, TeacherDetailData>
      */
-    private function buildTeachers(Enrollment $enrollment): DataCollection
+    private function buildTeachers(ResolvedEnrollmentCourse $course): DataCollection
     {
-        $teachers = $enrollment->productDeliveryOption->teachers ?? collect([]);
+        if (! $course->supportsTeachers()) {
+            return new DataCollection(TeacherDetailData::class, []);
+        }
+
+        $teachers = $course->teachers();
 
         $items = $teachers->map(fn ($teacher): TeacherDetailData => new TeacherDetailData(
             uuid: $teacher->uuid,
@@ -265,21 +265,21 @@ final readonly class GetEnrollmentDetailAction
         return new DataCollection(TeacherDetailData::class, $items);
     }
 
-    private function buildReviewInfo(Enrollment $enrollment): EnrollmentReviewInfoData
-    {
-        if ($enrollment->isHistorical()) {
+    private function buildReviewInfo(
+        Enrollment $enrollment,
+        ResolvedEnrollmentCourse $course,
+    ): EnrollmentReviewInfoData {
+        if (! $course->supportsReviews()) {
             return new EnrollmentReviewInfoData(has_reviewed: false, review: null);
         }
-
-        $productable = $enrollment->productDeliveryOption->product->productable;
 
         // Pending reviews already count as "reviewed": the student must not be offered
         // the form again while moderation is in flight. A rejected review frees them
         // to resubmit, matching SubmitReviewAction.
         $review = Review::query()
             ->where('user_id', $enrollment->customer_id)
-            ->where('reviewable_type', $productable->getMorphClass())
-            ->where('reviewable_id', $productable->id)
+            ->where('reviewable_type', $course->reviewableType())
+            ->where('reviewable_id', $course->reviewableId())
             ->whereIn('status', [ReviewStatusEnum::PENDING, ReviewStatusEnum::APPROVED])
             ->first();
 
@@ -289,15 +289,16 @@ final readonly class GetEnrollmentDetailAction
         );
     }
 
-    private function buildCertificateInfo(Enrollment $enrollment, bool $resultsLocked): EnrollmentCertificateInfoData
-    {
-        if ($enrollment->isHistorical()) {
+    private function buildCertificateInfo(
+        Enrollment $enrollment,
+        ResolvedEnrollmentCourse $course,
+        bool $resultsLocked,
+    ): EnrollmentCertificateInfoData {
+        if (! $course->supportsCertificates()) {
             return new EnrollmentCertificateInfoData(provides_certificate: false, is_available: false, certificate_url: null);
         }
 
-        $productable = $enrollment->productDeliveryOption->product->productable;
-
-        $providesCertificate = (bool) ($productable->provides_certificate ?? false);
+        $providesCertificate = $course->providesCertificate();
 
         if (! $providesCertificate) {
             return new EnrollmentCertificateInfoData(
@@ -334,25 +335,19 @@ final readonly class GetEnrollmentDetailAction
     /**
      * @return DataCollection<int, DigitalAssetFileData>
      */
-    private function buildFiles(Enrollment $enrollment, bool $hasEffectiveAccess): DataCollection
-    {
-        if ($enrollment->isHistorical()) {
+    private function buildFiles(
+        Enrollment $enrollment,
+        ResolvedEnrollmentCourse $course,
+        bool $hasEffectiveAccess,
+    ): DataCollection {
+        if (! $course->supportsFiles()) {
             return new DataCollection(DigitalAssetFileData::class, []);
         }
         if (! $hasEffectiveAccess) {
             return new DataCollection(DigitalAssetFileData::class, []);
         }
 
-        $productable = $enrollment->productDeliveryOption->product->productable;
-
-        if ($productable instanceof DigitalAsset) {
-            $files = collect([$productable]);
-        } elseif (method_exists($productable, 'digitalAssets')) {
-            $productable->loadMissing('digitalAssets');
-            $files = $productable->digitalAssets ?? collect([]);
-        } else {
-            $files = collect();
-        }
+        $files = $course->digitalAssets();
 
         $items = $files->map(fn ($asset): DigitalAssetFileData => new DigitalAssetFileData(
             id: $asset->id,
@@ -403,54 +398,33 @@ final readonly class GetEnrollmentDetailAction
 
     private function buildDeliveryAccess(
         Enrollment $enrollment,
+        ResolvedEnrollmentCourse $course,
         bool $resultsLocked,
         AccessWindowData $access,
         bool $hasEffectiveAccess,
     ): DeliveryAccessData {
-        $deliveryOption   = $enrollment->productDeliveryOption;
-        $historicalCourse = $deliveryOption === null ? ($enrollment->historicalCourse() ?? []) : null;
-        $isHistorical     = $deliveryOption === null;
-        $historicalMethod = $isHistorical
-            ? DeliveryMethodEnum::tryFrom((string) ($historicalCourse['delivery_method'] ?? ''))
-            : null;
-        $deliveryMethod = $deliveryOption !== null ? $deliveryOption->delivery_method : $historicalMethod;
-
-        if ($isHistorical && ! in_array($deliveryMethod, [DeliveryMethodEnum::LMS_MOODLE, DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER], true)) {
+        $deliveryMethod = $course->deliveryMethod();
+        if (! $deliveryMethod instanceof DeliveryMethodEnum || ! $course->supportsDeliveryAccess()) {
             return new DeliveryAccessData(
-                type: $deliveryMethod instanceof DeliveryMethodEnum
-                    ? $deliveryMethod->value
-                    : (string) ($historicalCourse['delivery_method'] ?? ''),
+                type: $deliveryMethod->value ?? '',
                 access: $access,
                 is_ready: false,
             );
         }
 
-        $details = $deliveryOption !== null
-            ? ($deliveryOption->details_json ?? [])
-            : (is_array($historicalCourse['details_json'] ?? null) ? $historicalCourse['details_json'] : []);
         $provisioning = $enrollment->provisioning_data['providers'] ?? [];
 
-        $moodle                   = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE);
-        $spotPlayer               = $isHistorical ? null : $this->storedReference($enrollment, ProvisioningProviderEnum::SPOTPLAYER);
-        $historicalSpotPlayerData = $isHistorical ? data_get($provisioning, 'spotplayer.data', []) : [];
-        $spotPlayerUrl            = $isHistorical
-            ? data_get($historicalSpotPlayerData, 'player_url')
-            : ($spotPlayer instanceof SpotPlayerProvisioningReference ? $spotPlayer->player_url : null);
-        $spotPlayerUrl           = is_string($spotPlayerUrl) ? $spotPlayerUrl : null;
-        $spotPlayerLicenseKey    = $spotPlayer instanceof SpotPlayerProvisioningReference ? $spotPlayer->license_key : null;
-        $hasHistoricalSpotPlayer = is_string(data_get($historicalSpotPlayerData, 'license_id'))
-            && data_get($historicalSpotPlayerData, 'license_id') !== ''
-            && is_string($spotPlayerUrl)
-            && $spotPlayerUrl !== '';
+        $moodle     = $this->storedReference($enrollment, ProvisioningProviderEnum::MOODLE);
+        $spotPlayer = $hasEffectiveAccess
+            ? $course->spotPlayerAccess((array) data_get($provisioning, 'spotplayer', []))
+            : null;
         $moodleWindow = $deliveryMethod === DeliveryMethodEnum::LMS_MOODLE
             ? $this->confirmedAccess->handle($enrollment, ProvisioningProviderEnum::MOODLE)
             : null;
         $moodleReady = $hasEffectiveAccess     && $moodle instanceof MoodleProvisioningReference
                                                && data_get($provisioning, 'moodle.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
                                                && $this->confirmedAccess->allowsEntry($enrollment, ProvisioningProviderEnum::MOODLE, $moodleWindow);
-        $spotPlayerReady = $hasEffectiveAccess
-            && data_get($provisioning, 'spotplayer.status') === ProvisioningOutcomeStatusEnum::SUCCESS->value
-            && ($isHistorical ? $hasHistoricalSpotPlayer : $spotPlayer instanceof SpotPlayerProvisioningReference);
+        $spotPlayerReady = $spotPlayer !== null;
 
         return match ($deliveryMethod) {
             DeliveryMethodEnum::LIVE_SESSION_NILIROOM => new DeliveryAccessData(
@@ -458,7 +432,7 @@ final readonly class GetEnrollmentDetailAction
                 access: $access,
                 session_label: 'کلاس آنلاین',
                 join_url_path: $this->joinUrlPath($enrollment),
-                is_ready: filled(data_get($details, 'nili_room_id')) && $hasEffectiveAccess,
+                is_ready: $course->niliRoomId() !== null && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::LIVE_SESSION_SKYROOM => new DeliveryAccessData(
                 type: $deliveryMethod->value,
@@ -490,16 +464,16 @@ final readonly class GetEnrollmentDetailAction
             DeliveryMethodEnum::VIDEO_PLATFORM_SPOTPLAYER => new DeliveryAccessData(
                 type: $deliveryMethod->value,
                 access: $access,
-                license_key: $spotPlayerReady ? $spotPlayerLicenseKey : null,
-                player_url: $spotPlayerReady ? $spotPlayerUrl : null,
+                license_key: $spotPlayer['license_key'] ?? null,
+                player_url: $spotPlayer['player_url']   ?? null,
                 is_ready: $spotPlayerReady,
             ),
             DeliveryMethodEnum::IN_PERSON => new DeliveryAccessData(
                 type: $deliveryMethod->value,
                 access: $access,
-                address: data_get($details, 'address'),
-                map_url: data_get($details, 'map_url'),
-                is_ready: filled(data_get($details, 'address')) && $hasEffectiveAccess,
+                address: $course->address(),
+                map_url: $course->mapUrl(),
+                is_ready: filled($course->address()) && $hasEffectiveAccess,
             ),
             DeliveryMethodEnum::DIRECT_DOWNLOAD => new DeliveryAccessData(
                 type: $deliveryMethod->value,

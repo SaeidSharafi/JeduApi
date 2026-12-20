@@ -10,6 +10,7 @@ use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
 use App\Models\Payment;
 use App\Models\ProductDeliveryOption;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +20,7 @@ describe('RetryProvisioningAction', function (): void {
         $this->action = new RetryProvisioningAction(
             app(ProvisioningPlanResolver::class),
             app(App\Services\Provisioning\ProvisioningAttemptService::class),
+            app(EnrollmentManagementPolicy::class),
         );
         Queue::fake([ProvisionEnrollmentProviderJob::class]);
     });

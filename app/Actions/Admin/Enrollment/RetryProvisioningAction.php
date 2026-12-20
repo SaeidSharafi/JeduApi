@@ -8,6 +8,7 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Enums\ProvisioningTriggerEnum;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Enrollment\ProvisioningPlanResolver;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use Illuminate\Validation\ValidationException;
@@ -17,6 +18,7 @@ final readonly class RetryProvisioningAction
     public function __construct(
         private ProvisioningPlanResolver $planResolver,
         private ProvisioningAttemptService $attemptService,
+        private EnrollmentManagementPolicy $management,
     ) {}
 
     /**
@@ -26,7 +28,7 @@ final readonly class RetryProvisioningAction
      */
     public function handle(Enrollment $enrollment, ?string $provider = null): array
     {
-        $this->assertLiveDeliveryOption($enrollment);
+        $this->assertSupportsManagedProvisioning($enrollment);
 
         // Retry eligibility is based on the exact planned provider set acted on below.
         $dispatchableProviderKeys = $enrollment->dispatchableProviderKeys();
@@ -57,9 +59,9 @@ final readonly class RetryProvisioningAction
         ];
     }
 
-    private function assertLiveDeliveryOption(Enrollment $enrollment): void
+    private function assertSupportsManagedProvisioning(Enrollment $enrollment): void
     {
-        if ($enrollment->product_delivery_option_id === null) {
+        if (! $this->management->supportsManagedProvisioning($enrollment)) {
             throw ValidationException::withMessages([
                 'product_delivery_option_id' => 'Provisioning retries require a live product delivery option.',
             ]);

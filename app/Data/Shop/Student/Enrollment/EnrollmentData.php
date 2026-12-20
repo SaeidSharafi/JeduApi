@@ -7,9 +7,10 @@ namespace App\Data\Shop\Student\Enrollment;
 use App\Data\Shop\Product\ProductDeliveryOptionCardData;
 use App\Data\Transformer\TranslatableEnumData;
 use App\Enums\EnrollmentStatusEnum;
-use App\Enums\Product\DeliveryMethodEnum;
+use App\Models\Enrollment;
 use App\Models\OrderItem;
 use App\Models\ProductDeliveryOption;
+use App\Services\Enrollment\ResolvedEnrollmentCourse;
 use Hekmatinasser\Verta\Verta;
 use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
@@ -37,25 +38,19 @@ final class EnrollmentData extends Data
         public OrderItem $orderItem,
         public bool $is_virtual = false,
         public ?ProductDeliveryOptionCardData $product = null,
-    ) {
-        if ($productDeliveryOption === null) {
-            $historicalCourse = $orderItem->product_data_snapshot_json['historical_course'] ?? [];
-            if (is_array($this->provisioning_data['providers']['spotplayer']['data'] ?? null)) {
-                unset(
-                    $this->provisioning_data['providers']['spotplayer']['data']['license_id'],
-                    $this->provisioning_data['providers']['spotplayer']['data']['license_key'],
-                    $this->provisioning_data['providers']['spotplayer']['data']['player_url'],
-                );
-            }
-            $this->product    = ProductDeliveryOptionCardData::fromHistorical($historicalCourse);
-            $deliveryMethod   = DeliveryMethodEnum::tryFrom((string) ($historicalCourse['delivery_method'] ?? ''));
-            $this->is_virtual = $deliveryMethod?->isVirtual() ?? false;
+    ) {}
 
-            return;
-        }
+    public static function forResolvedCourse(
+        Enrollment $enrollment,
+        ResolvedEnrollmentCourse $course,
+    ): self {
+        $data = self::factory()->withoutMagicalCreation()->from($enrollment);
 
-        $this->product    = ProductDeliveryOptionCardData::fromModel($productDeliveryOption);
-        $this->is_virtual = $productDeliveryOption->delivery_method->isVirtual();
+        /** @var self $data */
+        $data->product    = ProductDeliveryOptionCardData::fromResolvedCourse($course);
+        $data->is_virtual = $course->deliveryMethod()?->isVirtual() ?? false;
+
+        return $data;
     }
 
     protected function exceptProperties(): array

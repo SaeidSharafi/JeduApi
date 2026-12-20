@@ -20,13 +20,17 @@ use App\Helpers\ProvisioningErrorContext;
 use App\Jobs\Provisioning\ProvisionEnrollmentProviderJob;
 use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
 final class ProvisioningAttemptService
 {
-    public function __construct(private readonly ProvisioningProviderRegistry $providers) {}
+    public function __construct(
+        private readonly ProvisioningProviderRegistry $providers,
+        private readonly EnrollmentManagementPolicy $management,
+    ) {}
 
     public function queue(
         Enrollment $enrollment,
@@ -36,7 +40,7 @@ final class ProvisioningAttemptService
     ): ProvisioningAttempt {
         return DB::transaction(function () use ($enrollment, $trigger, $staffId, $provider): ProvisioningAttempt {
             $enrollment = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
-            if ($enrollment->isHistorical()) {
+            if (! $this->management->supportsManagedProvisioning($enrollment)) {
                 throw new UnrecoverableProvisioningException(
                     __('messages.enrollments.provisioning_incomplete')
                 );
@@ -249,7 +253,11 @@ final class ProvisioningAttemptService
         ?ProvisioningProviderEnum $repairProvider = null,
     ): bool {
         return DB::transaction(function () use ($enrollment, $context, $staffId, $repairProvider): bool {
-            $enrollment           = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            $enrollment = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
+            if (! $this->management->supportsManagedProvisioning($enrollment)) {
+                return false;
+            }
+
             $providers            = collect($enrollment->provisioning_plan['providers'] ?? [])->pluck('provider')->unique();
             $data                 = $enrollment->provisioning_data ?? [];
             $manualActionRequired = false;

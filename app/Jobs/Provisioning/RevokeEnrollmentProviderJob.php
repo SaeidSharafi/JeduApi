@@ -8,6 +8,7 @@ use App\Actions\Shop\Student\ForgetStudentQuizCacheAction;
 use App\Exceptions\Integrations\RecoverableProvisioningException;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\ProvisioningAttempt;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Provisioning\EnrollmentRevocationService;
 use App\Services\Provisioning\ProvisioningAttemptService;
 use App\Services\Provisioning\ProvisioningProviderRegistry;
@@ -49,13 +50,15 @@ final class RevokeEnrollmentProviderJob implements ShouldBeUnique, ShouldQueue
         ProvisioningAttemptService $attempts,
         ProvisioningProviderRegistry $providers,
         EnrollmentRevocationService $revocations,
+        ?EnrollmentManagementPolicy $management = null,
     ): void {
+        $management ??= app(EnrollmentManagementPolicy::class);
         $attempt = $attempts->start($this->attemptId);
         if (! $attempt) {
             return;
         }
 
-        if ($attempt->enrollment->isHistorical()) {
+        if (! $management->supportsManagedProvisioning($attempt->enrollment)) {
             $revocations->fail(
                 $attempt,
                 new UnrecoverableProvisioningException(__('messages.provisioning.revocation_not_supported')),

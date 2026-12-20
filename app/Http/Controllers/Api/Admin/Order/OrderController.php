@@ -121,6 +121,7 @@ final class OrderController extends Controller
             ->defaultSort('-created_at')
             ->with([
                 'items.vendor',
+                'items.enrollment',
                 'items.productDeliveryOption.product.productable',
                 'payments',
             ])

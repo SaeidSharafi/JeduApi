@@ -93,6 +93,7 @@ final class OrderData extends Data implements WalletTransactionSourceableDataCon
     {
         $order->loadMissing([
             'items.vendor',
+            'items.enrollment',
             'items.productDeliveryOption.product.productable',
             'bundlePurchases.components.vendor',
             'bundlePurchases.components.enrollment',

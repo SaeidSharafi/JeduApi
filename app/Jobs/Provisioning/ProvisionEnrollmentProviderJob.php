@@ -15,6 +15,7 @@ use App\Models\Enrollment;
 use App\Models\ProvisioningAttempt;
 use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Enrollment\EnrollmentManagementPolicy;
 use App\Services\Provisioning\AccessWindow;
 use App\Services\Provisioning\ProviderIdentityService;
 use App\Services\Provisioning\ProvisioningAttemptService;
@@ -54,13 +55,15 @@ final class ProvisionEnrollmentProviderJob implements ShouldBeUnique, ShouldQueu
         ProvisioningProviderRegistry $providers,
         AccessWindowResolver $windows,
         ProviderIdentityService $identities,
+        ?EnrollmentManagementPolicy $management = null,
     ): void {
+        $management ??= app(EnrollmentManagementPolicy::class);
         $attempt = $attempts->start($this->attemptId);
         if (! $attempt) {
             return;
         }
 
-        if ($attempt->enrollment->isHistorical()) {
+        if (! $management->supportsManagedProvisioning($attempt->enrollment)) {
             $attempts->fail(
                 $attempt,
                 new UnrecoverableProvisioningException(__('messages.enrollments.provisioning_incomplete')),

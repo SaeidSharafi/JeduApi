@@ -13,6 +13,7 @@ use App\Enums\ProvisioningProviderEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 use InvalidArgumentException;
 
 final readonly class GetMoodleCourseEntryUrlAction
@@ -21,14 +22,12 @@ final readonly class GetMoodleCourseEntryUrlAction
         private GenerateMoodleSsoUrlAction $generateSsoUrl,
         private EnrollmentAccessState $accessState,
         private GetConfirmedCourseAccessAction $confirmedAccess,
+        private EnrollmentCourseResolver $courses,
     ) {}
 
     public function handle(Enrollment $enrollment): MoodleSsoUrlData
     {
-        $deliveryMethod = $enrollment->isHistorical()
-            ? data_get($enrollment->historicalCourse(), 'delivery_method')
-            : $enrollment->productDeliveryOption?->delivery_method?->value;
-        if ($deliveryMethod !== DeliveryMethodEnum::LMS_MOODLE->value) {
+        if ($this->courses->resolve($enrollment)->deliveryMethod() !== DeliveryMethodEnum::LMS_MOODLE) {
             throw new UnrecoverableProvisioningException(__('messages.enrollments.not_moodle'));
         }
 

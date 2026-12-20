@@ -28,7 +28,7 @@ final class OrderItemController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $orderItems = $order->items()->with(['vendor'])->get();
+        $orderItems = $order->items()->with(['vendor', 'enrollment'])->get();
 
         return apiResponse()->success(OrderItemData::collect($orderItems));
     }
@@ -43,7 +43,7 @@ final class OrderItemController extends Controller
     {
         Gate::authorize('view', $order);
 
-        $orderItem->load(['vendor']);
+        $orderItem->load(['vendor', 'enrollment']);
 
         return apiResponse()->success(OrderItemData::from($orderItem));
     }

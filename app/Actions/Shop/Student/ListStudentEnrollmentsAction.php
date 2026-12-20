@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Actions\Shop\Student;
 
+use App\Data\Shop\Student\Enrollment\EnrollmentData;
 use App\Enums\Product\ProductableEnum;
 use App\Exceptions\Integrations\UnrecoverableProvisioningException;
 use App\Models\Enrollment;
 use App\Models\User;
 use App\Services\Enrollment\AccessWindowResolver;
 use App\Services\Enrollment\EnrollmentAccessState;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final readonly class ListStudentEnrollmentsAction
@@ -18,13 +20,14 @@ final readonly class ListStudentEnrollmentsAction
         private RedactStudentEnrollmentResultsAction $redactResults,
         private EnrollmentAccessState $accessState,
         private AccessWindowResolver $windows,
+        private EnrollmentCourseResolver $courses,
     ) {}
 
     /**
      * Paginate the given customer's enrollments of a single productable type.
      *
      * @param  array<string, mixed>  $filters
-     * @return LengthAwarePaginator<int, Enrollment>
+     * @return LengthAwarePaginator<int, EnrollmentData>
      */
     public function handle(
         User $user,
@@ -67,9 +70,12 @@ final readonly class ListStudentEnrollmentsAction
             ->paginate($perPage)
             ->withQueryString();
 
-        $enrollments->setCollection($enrollments->getCollection()->map(
-            fn (Enrollment $enrollment): Enrollment => $this->projectAccess($this->redactResults->handle($enrollment))
-        ));
+        $enrollments->through(function (Enrollment $enrollment): EnrollmentData {
+            $course     = $this->courses->resolve($enrollment);
+            $enrollment = $this->projectAccess($this->redactResults->handle($enrollment, $course));
+
+            return EnrollmentData::forResolvedCourse($enrollment, $course);
+        });
 
         return $enrollments;
     }

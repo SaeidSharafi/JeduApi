@@ -6,17 +6,16 @@ namespace App\Actions\Shop\Student;
 
 use App\Enums\EnrollmentStatusEnum;
 use App\Enums\EnrollmentSurveyStateEnum;
-use App\Enums\Product\ProductableEnum;
 use App\Models\Enrollment;
+use App\Services\Enrollment\EnrollmentCourseResolver;
 
 final readonly class EnrollmentSurveyPolicyAction
 {
+    public function __construct(private EnrollmentCourseResolver $courses) {}
+
     public function supportsSurvey(Enrollment $enrollment): bool
     {
-        $productableType = $enrollment->productDeliveryOption?->product?->productable_type;
-
-        return is_string($productableType)
-            && (ProductableEnum::tryFrom($productableType)?->supportsEnrollmentSurvey() ?? false);
+        return $this->courses->resolve($enrollment)->supportsSurvey();
     }
 
     public function allowsSurveyCompletion(Enrollment $enrollment): bool
