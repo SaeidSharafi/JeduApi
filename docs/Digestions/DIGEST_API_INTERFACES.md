@@ -8,6 +8,9 @@
 - **Price Bound listings** report the scope's catalogue **Price Bound** in that slot as `metadata.filters.price = {min: int|null, max: int|null}` — the lowest and highest Purchase Price of the endpoint's **default** scope. The endpoints are `GET /api/v1/shop/courses`, `GET /api/v1/shop/seminars`, `GET /api/v1/shop/digital-assets`, `GET /api/v1/shop/category/{slug}/courses`, `GET /api/v1/shop/category/{slug}/seminars`, `GET /api/v1/shop/category/{slug}/digital-assets` and `GET /api/v1/shop/search` (which follows its own rule below). A type listing bounds its own productable type's whole catalogue; each category listing bounds **that category's** catalogue for the endpoint's productable type only, so two categories report their own ranges and a category with no available product of that type reports `{min: null, max: null}`. Both members are null together when the scope is empty, never `0` (a free product legitimately reports `0`). The bound ignores every request filter and the paginated `data` payload is unchanged; the category endpoints accept only `page`/`per_page` today, so there is no request filter to ignore there. `/bundles`, `/good-for-start/category/{slug}/courses` and `/category/{slug}` carry no bound. See the [CataloguePriceBoundService workflow](DIGEST_CORE_LOGIC.md#cataloguepriceboundservice-appservicescataloguepriceboundservice).
 - `GET /api/v1/shop/search` reports the same slot over what the search can actually return: the requested `productable_type`'s bound, or — when the request names none — the bound across every shopped type (courses, seminars, digital assets; never bundles). A search whose `result_types` excludes `product`, or that names a `productable_type` outside the shopped catalogue (e.g. `bundle`, which has no price range to describe), can never return a priced product, so it omits the bound and leaves `metadata` an empty array. The bound is the catalogue constant of that scope: the request's `filter.*` and `q` never move it, and search product cards keep `price_data: null` because the bound is envelope-level.
 
+## API authentication cookies
+- Customer and staff login/OTP success responses (`PasswordLoginController`, `OtpAuthenticationController`, `StaffPasswordLoginController`, `StaffOtpAuthenticationController`) set an encrypted `HttpOnly` cookie (`user_token` / `staff_token`) with `SameSite=Lax`, path `/`, `Secure` in production or when `session.secure` is true, and lifetime `sanctum.expiration` minutes. The response body returns `expires_at` and the identity payload (plus staff access/permissions) but never the bearer `token` or `type`. `AuthenticateTokenFromCookie` (`auth.cookie:user|staff`) copies the cookie into `Authorization` when no header is present, and non-safe cookie-authenticated requests require an `Origin`/`Referer` matching `cors.allowed_origins` or `app.url`; an explicit `Authorization` header takes precedence. Logout revokes the current token and expires the cookie.
+
 Reference for uploaded-doc chat: routes, auth, documented request/response contracts, and implementation pointers. DTO names without field definitions are not complete payload specifications; flag missing fields/shapes. Code and generated API docs usable only when available. Reading guide: `CODEBASE_DIGEST.md` when uploaded.
 
 ## E2E Control Interface (`/api/v1/e2e/*`)
@@ -15,7 +18,7 @@ Reference for uploaded-doc chat: routes, auth, documented request/response contr
 **Authentication:** Destructive control requests require the `X-E2E-Key` header matching `E2E_CONTROL_KEY` using constant-time comparison.
 
 ### TestingDatabaseResetController (`app/Http/Controllers/Testing/TestingDatabaseResetController.php`)
-- `reset()`: **Route:** `POST /api/v1/e2e/reset` - Requires `X-E2E-Key`, takes a distributed reset lock, blocks application work, drains and terminates E2E workers, flushes the dedicated E2E Redis queue/cache databases, clears the dedicated E2E media disk, rebuilds the isolated E2E database, synchronizes staff/user permissions, and waits for worker readiness. The standard success envelope contains a unique `reset_id`, `readiness: ready`, and fresh bootstrap staff/customer credentials, passwords, and Sanctum tokens. Requests outside E2E or with a missing/invalid control key are rejected without touching data; infrastructure failures return `E2E_RESET_FAILED` with a correlation ID.
+- `reset()`: **Route:** `POST /api/v1/e2e/reset` - Requires `X-E2E-Key`, takes a distributed reset lock, blocks application work, drains and terminates E2E workers, flushes the dedicated E2E Redis queue/cache databases, clears the dedicated E2E media disk, rebuilds the isolated E2E database, synchronizes staff/user permissions, and waits for worker readiness. The standard success envelope contains a unique `reset_id`, `readiness: ready`, and fresh bootstrap staff/customer credentials and passwords; no Sanctum token is returned. Requests outside E2E or with a missing/invalid control key are rejected without touching data; infrastructure failures return `E2E_RESET_FAILED` with a correlation ID.
 
 ### Simulator payment method
 - **Availability:** `simulator` is included by `GET /api/v1/shop/payment/gateways` and accepted by checkout/retry only in E2E when `PAYMENT_SIMULATOR_ENABLED=true`.
@@ -24,7 +27,7 @@ Reference for uploaded-doc chat: routes, auth, documented request/response contr
 
 ### Black-box E2E operating contract
 - **Runbook:** `docs/e2e/BLACK_BOX_STACK.md` version 1 is the source-independent contract for stack variables, image overrides, service health, startup/shutdown, reset authentication, bootstrap identities, caller-owned API arrangement, browser actions, and Mailpit/gateway reset.
-- **Reset response:** Successful reset data contains `reset_id`, `readiness`, and fresh `staff`/`customer` records with IDs, email, phone, password, and Sanctum token. Invalid control keys and non-E2E requests return 403 without state mutation; infrastructure failures return 503 with `E2E_RESET_FAILED` and `reset_id`.
+- **Reset response:** Successful reset data contains `reset_id`, `readiness`, and fresh `staff`/`customer` records with IDs, email, phone, and password (no Sanctum token). Invalid control keys and non-E2E requests return 403 without state mutation; infrastructure failures return 503 with `E2E_RESET_FAILED` and `reset_id`.
 - **Safety verification:** Provider fakes, production configuration rejection, reset authorization/isolation, and signed simulator lifecycle/idempotency are covered by automated tests; the external browser scenario consumes these interfaces through the assembled stack.
 
 ## Admin API Interface (`/api/v1/admin/*`)
@@ -605,10 +608,10 @@ Every DB-backed select-option endpoint is paginated with Laravel's `paginate()`:
 - **Registration velocity caps:** New customer phone registrations are capped at `config('registration_velocity.max_per_day', 3)` per IP and per device hash (sha256 of ip + user-agent). Returns 429 with `messages.auth.register.throttled` when either cap is reached. Device fingerprint recorded on successful creation. Existing-user logins, staff auth, and email identifiers are unaffected. ADR: `docs/adr/0004-server-side-device-fingerprint.md`
 
 #### PasswordLoginController (`app/Http/Controllers/Api/Shop/Auth/PasswordLoginController.php`)
-- `__invoke(PasswordLoginData $request)`: **Route:** `POST /api/v1/auth/login/password` - **Request DTO:** PasswordLoginData - **Delegates to:** Password authentication - **Response DTO:** AuthTokenData
+- `__invoke(PasswordLoginData $request)`: **Route:** `POST /api/v1/auth/login/password` - **Request DTO:** PasswordLoginData - **Delegates to:** Password authentication - **Response:** `data.expires_at` and `data.user` (`CustomerData`); sets the `user_token` cookie and omits the bearer token/type from the body.
 
 #### OtpAuthenticationController (`app/Http/Controllers/Api/Shop/Auth/OtpAuthenticationController.php`)
-- `__invoke(OtpVerifyData $request)`: **Route:** `POST /api/v1/auth/otp/verify` - **Request DTO:** OtpVerifyData - **Delegates to:** OTP validation - **Response DTO:** AuthTokenData
+- `__invoke(OtpVerifyData $request)`: **Route:** `POST /api/v1/auth/otp/verify` - **Request DTO:** OtpVerifyData - **Delegates to:** OTP validation - **Response:** `data.expires_at` and `data.user` (`CustomerData`); sets the `user_token` cookie and omits the bearer token/type from the body.
 
 #### ResendOtpController (`app/Http/Controllers/Api/Shop/Auth/ResendOtpController.php`)
 - `__invoke(ResendOtpData $request)`: **Route:** `POST /api/v1/auth/otp/resend` - **Request DTO:** ResendOtpData - **Response DTO:** OtpResendData
@@ -620,7 +623,7 @@ Every DB-backed select-option endpoint is paginated with Laravel's `paginate()`:
 - `__invoke(ResetPasswordData $request)`: **Route:** `POST /api/v1/auth/password/reset/otp` - **Request DTO:** ResetPasswordData - **Response DTO:** PasswordResetCompleteData
 
 #### LogoutController (`app/Http/Controllers/Api/Shop/Auth/LogoutController.php`)
-- `__invoke()`: **Route:** `POST /api/v1/auth/logout` - **Middleware:** `auth:user` - **Delegates to:** Token revocation - **Response DTO:** LogoutResponseData
+- `__invoke()`: **Route:** `POST /api/v1/auth/logout` - **Middleware:** `auth:user` - **Delegates to:** current token revocation; expires the `user_token` cookie - **Response:** 204 No Content
 
 ### Shop Protected Endpoints (`/api/v1/shop/*`)
 **Middleware:** `auth:user`
@@ -940,10 +943,10 @@ All teacher endpoints require a `auth:user` account linked to a `Teacher` profil
 - `__invoke(StaffAuthInitiateData $request)`: **Route:** `POST /api/v1/admin/auth/initiate` - **Request DTO:** StaffAuthInitiateData - **Response DTO:** AuthResponseData
 
 #### StaffPasswordLoginController (`app/Http/Controllers/Api/Admin/Auth/StaffPasswordLoginController.php`)
-- `__invoke(StaffPasswordLoginData $request)`: **Route:** `POST /api/v1/admin/auth/login/password` - **Request DTO:** StaffPasswordLoginData - **Delegates to:** PasswordLoginAction + GetStaffAccessAction - **Response DTO:** StaffAuthTokenData. `data.user` carries the identity plus `is_admin`, `roles`, and the effective `permissions` list used by the admin panel's access checks; `data.permissions` remains the complete staff-guard permission list.
+- `__invoke(StaffPasswordLoginData $request)`: **Route:** `POST /api/v1/admin/auth/login/password` - **Request DTO:** StaffPasswordLoginData - **Delegates to:** PasswordLoginAction + GetStaffAccessAction - **Response:** `data.expires_at`, `data.user`, and `data.permissions`; sets the `staff_token` cookie and omits the bearer token/type from the body. `data.user` carries the identity plus `is_admin`, `roles`, and the effective `permissions` list used by the admin panel's access checks; `data.permissions` remains the complete staff-guard permission list.
 
 #### StaffOtpAuthenticationController (`app/Http/Controllers/Api/Admin/Auth/StaffOtpAuthenticationController.php`)
-- `__invoke(StaffOtpVerifyData $request)`: **Route:** `POST /api/v1/admin/auth/otp/verify` - **Request DTO:** StaffOtpVerifyData - **Delegates to:** VerifyOtpAction + AuthenticateUserAction + GetStaffAccessAction - **Response DTO:** StaffAuthTokenData. Returns the same `data.user` access payload (`is_admin`, `roles`, effective `permissions`) and top-level permission list as the password path.
+- `__invoke(StaffOtpVerifyData $request)`: **Route:** `POST /api/v1/admin/auth/otp/verify` - **Request DTO:** StaffOtpVerifyData - **Delegates to:** VerifyOtpAction + AuthenticateUserAction + GetStaffAccessAction - **Response:** `data.expires_at`, `data.user`, and `data.permissions`; sets the `staff_token` cookie and omits the bearer token/type from the body. Returns the same `data.user` access payload (`is_admin`, `roles`, effective `permissions`) and top-level permission list as the password path.
 
 #### StaffResendOtpController (`app/Http/Controllers/Api/Admin/Auth/StaffResendOtpController.php`)
 - `__invoke(StaffResendOtpData $request)`: **Route:** `POST /api/v1/admin/auth/otp/resend` - **Request DTO:** StaffResendOtpData - **Response DTO:** StaffOtpResendData
@@ -955,7 +958,7 @@ All teacher endpoints require a `auth:user` account linked to a `Teacher` profil
 - `__invoke(StaffResetPasswordData $request)`: **Route:** `POST /api/v1/admin/auth/password/reset/otp` - **Request DTO:** StaffResetPasswordData - **Response DTO:** StaffPasswordResetCompleteData
 
 #### StaffLogoutController (`app/Http/Controllers/Api/Admin/Auth/StaffLogoutController.php`)
-- `__invoke()`: **Route:** `POST /api/v1/admin/auth/logout` - **Middleware:** `auth:staff` - **Delegates to:** Staff token revocation - **Response DTO:** StaffLogoutResponseData
+- `__invoke()`: **Route:** `POST /api/v1/admin/auth/logout` - **Middleware:** `auth:staff` - **Delegates to:** current staff token revocation; expires the `staff_token` cookie - **Response:** 204 No Content
 
 ### Staff Profile Endpoints (`/api/v1/admin/*`)
 

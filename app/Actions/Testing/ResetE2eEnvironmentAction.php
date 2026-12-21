@@ -141,14 +141,12 @@ final class ResetE2eEnvironmentAction
                 'email'    => $staff->email,
                 'phone'    => $staff->phone,
                 'password' => self::PASSWORD,
-                'token'    => $staff->createToken('e2e-reset')->plainTextToken,
             ],
             'customer' => [
                 'id'       => $customer->id,
                 'email'    => $customer->email,
                 'phone'    => $customer->phone,
                 'password' => self::PASSWORD,
-                'token'    => $customer->createToken('e2e-reset')->plainTextToken,
             ],
         ];
     }

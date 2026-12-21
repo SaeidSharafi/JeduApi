@@ -1,9 +1,7 @@
 {
   "message": "Authenticated successfully",
   "data": {
-    "token": "1|laravel_sanctum_token_example_abc123def456ghi789jkl",
     "expires_at": "2026-03-15T12:00:00.000000Z",
-    "type": "Bearer",
     "user": {
       "uuid": "01993d34-24d6-7080-894d-6a72bff73ac8",
       "phone": "09123456789",

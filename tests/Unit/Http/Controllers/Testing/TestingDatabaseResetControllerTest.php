@@ -48,8 +48,8 @@ it('returns a standard success envelope for a completed reset', function (): voi
     $action->shouldReceive('handle')->once()->andReturn([
         'reset_id'  => 'reset-1',
         'readiness' => 'ready',
-        'staff'     => ['token' => 'staff-token'],
-        'customer'  => ['token' => 'customer-token'],
+        'staff'     => ['email' => 'staff@example.com'],
+        'customer'  => ['email' => 'customer@example.com'],
     ]);
 
     $request  = Request::create('/api/v1/e2e/reset', 'POST', server: ['HTTP_X_E2E_KEY' => 'expected-secret']);

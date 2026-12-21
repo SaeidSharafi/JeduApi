@@ -64,9 +64,7 @@ final class PasswordLoginController extends Controller
             );
 
             return apiResponse()->success([
-                'token'      => $token->plainTextToken,
                 'expires_at' => $token->accessToken->expires_at,
-                'type'       => 'Bearer',
                 'user'       => CustomerData::fromUser($user),
             ], __('messages.auth.login.success'));
         } catch (UserNotFoundException $exception) {

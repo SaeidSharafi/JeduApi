@@ -37,7 +37,7 @@ final class StaffOtpAuthenticationController extends Controller
      * Verify an OTP code and potentially log in staff
      *
      * User submits phone number (or email if already registered) and OTP code.
-     * If valid for login/registration, authenticates the user (creating if necessary) and returns auth token.
+     * If valid for login/registration, authenticates the user (creating if necessary) and sets the auth cookie.
      *
      *
      * @throws InvalidOtpCodeException
@@ -92,9 +92,7 @@ final class StaffOtpAuthenticationController extends Controller
 
         return apiResponse()->success(
             [
-                'token'      => $token->plainTextToken,
                 'expires_at' => $token->accessToken->expires_at,
-                'type'       => 'Bearer',
                 'user'       => StaffData::from($user)
                     ->additional($this->access->handle($user)),
                 'permissions' => $permissions,

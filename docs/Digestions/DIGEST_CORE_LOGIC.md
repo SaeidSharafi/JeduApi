@@ -9,9 +9,9 @@ Reference for uploaded-doc chat: workflows, side effects, events/jobs, invariant
 #### ResetE2eEnvironmentAction (`app/Actions/Testing/ResetE2eEnvironmentAction.php`)
 - **Purpose:** Rebuilds the isolated E2E database and returns fresh bootstrap identities for black-box tests.
 - **Concurrency:** Acquires the distributed `e2e:database-reset` lock for five minutes through Laravel's native `Cache::lock()` on the default cache store's lock connection. That connection is cleared by the reset's own `Redis::connection('default')->flushdb()`, so the lock may be released before the reset finishes — accepted because the environment is a throwaway CI/CD one. It marks the E2E application as resetting, drains active jobs, and prevents new HTTP/queue work until cleanup is complete; returns `null` when another reset already owns the lock.
-- **Functionality:** Terminates E2E Horizon workers, flushes the dedicated E2E Redis queue database plus the E2E cache store via the framework's `cache:clear e2e` command, clears the dedicated E2E media disk, runs `migrate:fresh`, synchronizes staff/user permissions, creates one super-admin staff identity and one complete customer identity, issues Sanctum tokens for both, and waits for a worker heartbeat before returning.
+- **Functionality:** Terminates E2E Horizon workers, flushes the dedicated E2E Redis queue database plus the E2E cache store via the framework's `cache:clear e2e` command, clears the dedicated E2E media disk, runs `migrate:fresh`, synchronizes staff/user permissions, creates one super-admin staff identity and one complete customer identity, and waits for a worker heartbeat before returning.
 - **Failures:** Cleanup and worker readiness failures are logged with the reset ID and raised as `E2eResetFailedException`; the API exposes only the stable `E2E_RESET_FAILED` code and correlation ID.
-- **Output:** Returns a unique `reset_id`, `readiness: ready`, and each bootstrap identity's ID, email, phone, password, and token.
+- **Output:** Returns a unique `reset_id`, `readiness: ready`, and each bootstrap identity's ID, email, phone, and password.
 
 #### SimulatorPaymentProcessor (`app/Services/Payment/SimulatorPaymentProcessor.php`)
 - **Purpose:** Provides the browser-facing gateway boundary used by black-box E2E payment scenarios.

@@ -81,7 +81,7 @@ project has separate named PostgreSQL/Redis volumes and service DNS names.
 
 Before each serialized scenario, call the E2E reset endpoint with the per-run
 control key, then reset Mailpit and the simulator through their own control
-APIs. The reset response supplies the bootstrap credentials and tokens needed
+APIs. The reset response supplies the bootstrap credentials needed
 to arrange scenario data through ordinary application APIs.
 
 ```sh
@@ -94,8 +94,8 @@ The successful response is an `apiResponse()` envelope whose `data` contains:
 
 - `reset_id`: a unique reset identifier for logs and scenario correlation.
 - `readiness`: `ready` only after workers have resumed and reported readiness.
-- `staff`: `id`, `email`, `phone`, `password`, and a fresh Sanctum `token`.
-- `customer`: `id`, `email`, `phone`, `password`, and a fresh Sanctum `token`.
+- `staff`: `id`, `email`, `phone`, and `password`.
+- `customer`: `id`, `email`, `phone`, and `password`.
 
 The caller creates products, carts, orders, and other prerequisites through
 ordinary APIs using those identities. It does not write directly to the Jedu

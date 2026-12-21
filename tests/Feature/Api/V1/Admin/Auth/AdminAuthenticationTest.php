@@ -171,12 +171,12 @@ test('staff can verify otp and login', function (): void {
         ->assertJsonStructure([
             'message',
             'data' => [
-                'token',
                 'expires_at',
-                'type',
                 'user',
             ],
-        ]);
+        ])
+        ->assertJsonMissingPath('data.token')
+        ->assertJsonMissingPath('data.type');
 });
 
 test('staff can verify otp and login with phone', function (): void {
@@ -197,12 +197,12 @@ test('staff can verify otp and login with phone', function (): void {
         ->assertJsonStructure([
             'message',
             'data' => [
-                'token',
                 'expires_at',
-                'type',
                 'user',
             ],
-        ]);
+        ])
+        ->assertJsonMissingPath('data.token')
+        ->assertJsonMissingPath('data.type');
 });
 
 test('staff can login with password', function (): void {
@@ -221,18 +221,17 @@ test('staff can login with password', function (): void {
         ->assertJsonStructure([
             'message',
             'data' => [
-                'token',
                 'expires_at',
-                'type',
                 'user',
             ],
         ])
-        ->assertCookie('staff_token', $response->json('data.token'));
+        ->assertCookie('staff_token')
+        ->assertJsonMissingPath('data.token')
+        ->assertJsonMissingPath('data.type');
 
     $cookie = $response->getCookie('staff_token');
 
-    expect($response->json('data.token'))->toBeString()->not->toBeEmpty()
-        ->and($response->json('data.expires_at'))->not->toBeNull()
+    expect($response->json('data.expires_at'))->not->toBeNull()
         ->and($cookie->isHttpOnly())->toBeTrue()
         ->and($cookie->isSecure())->toBeFalse()
         ->and($cookie->getSameSite())->toBe('lax')
@@ -255,12 +254,12 @@ test('staff can login with phone and password', function (): void {
         ->assertJsonStructure([
             'message',
             'data' => [
-                'token',
                 'expires_at',
-                'type',
                 'user',
             ],
-        ]);
+        ])
+        ->assertJsonMissingPath('data.token')
+        ->assertJsonMissingPath('data.type');
 });
 test('non existent staff can not verify otp', function (): void {
 

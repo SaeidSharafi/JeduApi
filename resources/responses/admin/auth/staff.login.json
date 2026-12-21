@@ -1,9 +1,7 @@
 {
   "message": "User Logged in successfully",
   "data": {
-    "token": "<token>",
     "expires_at": null,
-    "type": "Bearer",
     "user": {
       "id": 1,
       "name": "Admin",

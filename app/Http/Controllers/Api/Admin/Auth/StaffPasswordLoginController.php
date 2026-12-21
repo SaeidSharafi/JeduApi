@@ -95,9 +95,7 @@ final class StaffPasswordLoginController extends Controller
         );
 
         return apiResponse()->success([
-            'token'      => $token->plainTextToken,
             'expires_at' => $token->accessToken->expires_at,
-            'type'       => 'Bearer',
             'user'       => StaffData::from($user)
                 ->additional($this->access->handle($user)),
             'permissions' => $permissions,
