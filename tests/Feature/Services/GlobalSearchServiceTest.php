@@ -2,11 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Cache\CacheStore;
 use App\Data\Shop\Search\SearchData;
+use App\Enums\System\SearchEngine;
+use App\Enums\System\SettingKeyEnum;
 use App\Models\Blog\BlogPost;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Services\GlobalSearchService;
+use App\Services\SettingsService;
 
 describe('Searchable Arrays Schema Integrity', function (): void {
     it('prepares the correct searchable data array for Product', function (): void {
@@ -147,4 +151,59 @@ describe('Database Search Fallback & Filter Verification', function (): void {
         expect($names)->toContain('Modern Course')
             ->and($names)->not->toContain('Legacy Course');
     });
+});
+
+it('uses the configured Scout prefix for collection names and result hydration', function (): void {
+    $prefix = config('scout.prefix');
+    Config::set('scout.prefix', 'jamohtava_');
+
+    app(SettingsService::class)->set(SettingKeyEnum::SEARCH_ENGINE, SearchEngine::TYPESENSE->value, 'string', 'search');
+
+    $product  = Product::factory()->withDeliveryOptions(1)->create(['name' => 'Prefixed Result']);
+    $post     = BlogPost::factory()->create(['title' => 'Prefixed Article', 'status' => 'published']);
+    $requests = null;
+    $cached   = false;
+
+    $cache = Mockery::mock(CacheStore::class);
+    $cache->shouldReceive('flexible')->once()->andReturnUsing(
+        function ($key, $params, Closure $callback) use (&$cached) {
+            $cached = true;
+
+            return $callback();
+        }
+    );
+
+    $multiSearch = Mockery::mock(Typesense\MultiSearch::class);
+    $multiSearch->shouldReceive('perform')->once()->withArgs(function (array $request) use (&$requests): bool {
+        $requests = $request;
+
+        return true;
+    })->andReturn([
+        'found' => 2,
+        'hits'  => [
+            ['collection' => 'jamohtava_products', 'document' => ['id' => (string) $product->id]],
+            ['collection' => 'jamohtava_blog_posts', 'document' => ['id' => (string) $post->id]],
+        ],
+    ]);
+
+    $client = Mockery::mock(Typesense\Client::class);
+    $client->shouldReceive('getMultiSearch')->once()->andReturn($multiSearch);
+
+    try {
+        $service  = new GlobalSearchService($cache, app(App\Services\SearchEngineService::class));
+        $property = new ReflectionProperty($service, 'typesenseClient');
+        $property->setAccessible(true);
+        $property->setValue($service, $client);
+
+        $results = $service->search(SearchData::from(['q' => 'Prefixed']));
+    } finally {
+        Config::set('scout.prefix', $prefix);
+    }
+
+    expect($cached)->toBeTrue()
+        ->and(collect($requests['searches'])->pluck('collection')->sort()->values()->all())
+        ->toBe(['jamohtava_blog_posts', 'jamohtava_products'])
+        ->and($results->total())->toBe(2)
+        ->and($results->items()[0]->id)->toBe($product->id)
+        ->and($results->items()[1]->id)->toBe($post->id);
 });

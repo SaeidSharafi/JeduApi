@@ -125,9 +125,8 @@ final class GlobalSearchService
             $productFilters = $this->buildProductFilters($searchData);
             $blogFilters    = $this->buildBlogFilters($searchData);
 
-            $prefix          = config('scout.prefix', '');
-            $productIndex    = $prefix.(new Product())->searchableAs();
-            $blogPostIndex   = $prefix.(new BlogPost())->searchableAs();
+            $productIndex    = (new Product())->searchableAs();
+            $blogPostIndex   = (new BlogPost())->searchableAs();
             $searchProducts  = $searchData->returnsProducts();
             $searchBlogPosts = (empty($searchData->result_types) || in_array('blog_post', $searchData->result_types))
                 && ! $this->requestCarriesProductFilter($searchData);
@@ -200,7 +199,7 @@ final class GlobalSearchService
                 'user_id'                   => auth()->id(),
             ]);
 
-            $models = $this->hydrateModels($hits);
+            $models = $this->hydrateModels($hits, $productIndex, $blogPostIndex);
 
             return new LengthAwarePaginator(
                 $models,
@@ -377,7 +376,7 @@ final class GlobalSearchService
      * @param  array<int, array<string, mixed>>  $hits
      * @return Collection<int, Model>
      */
-    private function hydrateModels(array $hits): Collection
+    private function hydrateModels(array $hits, string $productIndex, string $blogPostIndex): Collection
     {
         $productIds  = [];
         $blogPostIds = [];
@@ -392,10 +391,10 @@ final class GlobalSearchService
             }
 
             // Map collection type to model type
-            if ($collectionType === 'products') {
+            if ($collectionType === $productIndex) {
                 $productIds[]        = $id;
                 $orderedHits[$index] = ['type' => 'product', 'id' => $id];
-            } elseif ($collectionType === 'blog_posts') {
+            } elseif ($collectionType === $blogPostIndex) {
                 $blogPostIds[]       = $id;
                 $orderedHits[$index] = ['type' => 'blog_post', 'id' => $id];
             }

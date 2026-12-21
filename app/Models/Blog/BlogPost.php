@@ -79,7 +79,7 @@ final class BlogPost extends Model
      */
     public function searchableAs(): string
     {
-        return 'blog_posts';
+        return config('scout.prefix').'blog_posts';
     }
 
     /**
