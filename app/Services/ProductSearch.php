@@ -105,9 +105,11 @@ final class ProductSearch
 
         $query = Product::scoutSearch($requestData->q ?: '*')
             ->options([
-                'query_by'  => 'embedding',
-                'prefix'    => 'false',
-                'num_typos' => '0',
+                // Scout hydrates cards from SQL; both page and count searches only need IDs.
+                'include_fields' => 'id',
+                'query_by'       => 'embedding',
+                'prefix'         => 'false',
+                'num_typos'      => '0',
             ]);
 
         $scope->applyToScout($query);

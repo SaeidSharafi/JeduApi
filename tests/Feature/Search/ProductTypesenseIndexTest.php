@@ -217,6 +217,7 @@ it('composes Typesense capacity and price constraints and sorts utilization desc
     ))->searchScout($request);
 
     expect($engine->lastBuilder)->not->toBeNull()
+        ->and($engine->lastBuilder->options)->toHaveKey('include_fields', 'id')
         ->and($engine->lastBuilder->options)->not->toHaveKey('filter_by')
         ->and($engine->lastBuilder->wheres)->toMatchArray([
             'status'                        => PublicationStatusEnum::PUBLISHED->value,
