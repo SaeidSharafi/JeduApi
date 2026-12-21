@@ -25,7 +25,7 @@ it('returns collection of HomePageBlockListData for active blocks only', functio
         'is_active' => false,
     ]);
 
-    $action = new GetHomePageBlocksListAction();
+    $action = app(GetHomePageBlocksListAction::class);
     $result = $action->handle();
 
     expect($result)->toHaveCount(2)
@@ -51,7 +51,7 @@ it('extracts preset from block content', function (): void {
         ],
     ]);
 
-    $action = new GetHomePageBlocksListAction();
+    $action = app(GetHomePageBlocksListAction::class);
     $result = $action->handle();
 
     expect($result->first()->preset)->toBe('custom_preset');
@@ -65,7 +65,7 @@ it('returns null preset when not present in content', function (): void {
         ],
     ]);
 
-    $action = new GetHomePageBlocksListAction();
+    $action = app(GetHomePageBlocksListAction::class);
     $result = $action->handle();
 
     expect($result->first()->preset)->toBeNull();

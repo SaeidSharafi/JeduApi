@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\Shop\HomePage;
 use App\Actions\Shop\GetHomePageBlockAction;
 use App\Actions\Shop\GetHomePageBlocksListAction;
 use App\Contracts\ApiResponseInterface;
+use App\Data\Shop\HomePage\HomePageBlocksListRequestData;
 use App\Http\Controllers\Controller;
 use App\Models\HomePageBlock;
 
@@ -22,15 +23,14 @@ final class HomePageContentController extends Controller
     /**
      * Get home page blocks list
      *
-     * Retrieves a simplified list of all home page blocks with id, location, and preset.
-     * This is useful for the frontend to get an overview of available blocks without loading
-     * the full content.
+     * Retrieves active home page blocks with id, location, and preset. Full content may be
+     * included for all blocks with the include_content query parameter.
      *
      * @responseFile 200 resources/responses/shop/home/index.json
      */
-    public function index(GetHomePageBlocksListAction $action): ApiResponseInterface
+    public function index(HomePageBlocksListRequestData $data, GetHomePageBlocksListAction $action): ApiResponseInterface
     {
-        return apiResponse()->success($action->handle());
+        return apiResponse()->success($action->handle($data->include_content));
     }
 
     /**

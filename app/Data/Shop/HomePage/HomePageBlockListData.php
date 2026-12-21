@@ -10,6 +10,7 @@ use Spatie\LaravelData\Attributes\WithCast;
 use Spatie\LaravelData\Attributes\WithTransformer;
 use Spatie\LaravelData\Casts\EnumCast;
 use Spatie\LaravelData\Data;
+use Spatie\LaravelData\Optional;
 
 final class HomePageBlockListData extends Data
 {
@@ -20,5 +21,6 @@ final class HomePageBlockListData extends Data
         public string $location,
         public int $order = 0,
         public ?string $preset = null,
+        public HomePageBlockData|Optional $detail = new Optional(),
     ) {}
 }

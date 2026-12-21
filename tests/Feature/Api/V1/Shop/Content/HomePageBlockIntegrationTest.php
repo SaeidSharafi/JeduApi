@@ -9,6 +9,7 @@ use App\Models\Blog\BlogPost;
 use App\Models\Category;
 use App\Models\HomePageBlock;
 use App\Models\Product;
+use App\Models\Teacher;
 
 use function Pest\Laravel\getJson;
 
@@ -84,6 +85,7 @@ describe('HomePageContentController', function (): void {
         $blocksData = $blocksResponse->json('data');
 
         expect(count($blocksData))->toBe(2)
+            ->and($blocksData[0])->not->toHaveKey('detail')
             ->and($blocksData[0]['id'])->toBe($categoryBlock->id)
             ->and($blocksData[0]['location'])->toBe('main_content')
             ->and($blocksData[1]['id'])->toBe($productBlock->id)
@@ -322,6 +324,73 @@ describe('HomePageContentController', function (): void {
             ->and($responseData[0]['location'])->toBe('hero')
             ->and($responseData[1]['id'])->toBe($block2->id)
             ->and($responseData[1]['location'])->toBe('main_content');
+    });
+
+    it('includes exact hydrated block details when include_content is enabled', function (): void {
+        $block = HomePageBlock::factory()->banner()->create([
+            'title'     => 'Homepage hero',
+            'location'  => 'hero',
+            'order'     => 1,
+            'is_active' => true,
+        ]);
+
+        $listResponse   = getJson(route('api.v1.shop.home-page-blocks.index', ['include_content' => 1]));
+        $detailResponse = getJson(route('api.v1.shop.home-page-blocks.show', ['homePageBlock' => $block->id]));
+
+        $listResponse->assertOk()->assertJsonPath('data.0.detail', $detailResponse->json('data'));
+        expect($listResponse->json('data.0'))->toHaveKeys(['id', 'type', 'location', 'order', 'preset', 'detail']);
+    });
+
+    it('omits a failed detail without affecting other blocks when include_content is enabled', function (): void {
+        $validBlock = HomePageBlock::factory()->banner()->create([
+            'title'     => 'Valid hero',
+            'location'  => 'hero',
+            'order'     => 1,
+            'is_active' => true,
+        ]);
+        $invalidBlock = HomePageBlock::factory()->dynamicList(
+            DynamicListEntityTypeEnum::ALL_PRODUCTS,
+            DynamicListSortByEnum::CREATED_AT_DESC,
+            3
+        )->create([
+            'title'     => 'Malformed block',
+            'location'  => 'main_content',
+            'order'     => 1,
+            'is_active' => true,
+            'content'   => [],
+        ]);
+
+        $response = getJson(route('api.v1.shop.home-page-blocks.index', ['include_content' => 1]));
+
+        $response->assertOk();
+        expect($response->json('data'))->toHaveCount(2)
+            ->and($response->json('data.0.id'))->toBe($validBlock->id)
+            ->and($response->json('data.0.detail.title'))->toBe('Valid hero')
+            ->and($response->json('data.1.id'))->toBe($invalidBlock->id)
+            ->and($response->json('data.1'))->not->toHaveKey('detail');
+    });
+
+    it('includes seminar dates and teachers in webinar block details without legacy date fields', function (): void {
+        $product = Product::factory()->withDeliveryOptions(1)->withSeminar()->create([
+            'details_json'   => [],
+            'event_start_at' => '2026-12-28 09:30:00',
+            'event_ended_at' => '2026-12-28 12:45:00',
+        ]);
+        $teacher = Teacher::factory()->create(['first_name' => 'Sara', 'last_name' => 'Teacher']);
+        $option  = $product->productDeliveryOptions()->firstOrFail();
+        $option->teachers()->detach();
+        $option->teachers()->attach($teacher->id, ['sort_order' => 0]);
+        $block = HomePageBlock::factory()->webinarBanner(productId: $product->id)->create([
+            'is_active' => true,
+        ]);
+
+        $response = getJson(route('api.v1.shop.home-page-blocks.index', ['include_content' => 1]));
+
+        $response->assertOk()
+            ->assertJsonPath('data.0.detail.id', $block->id)
+            ->assertJsonPath('data.0.detail.content.product.teacher_name', 'Sara Teacher')
+            ->assertJsonPath('data.0.detail.content.product.event_start_datetime', '1405-10-07 09:30:00')
+            ->assertJsonPath('data.0.detail.content.product.event_end_datetime', '1405-10-07 12:45:00');
     });
 
     it('can retrieve single home page block', function (): void {
