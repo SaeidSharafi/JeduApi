@@ -63,6 +63,16 @@ x-api-environment: &api-environment
   REDIS_PORT: ${REDIS_PORT:-6379}
   REDIS_USERNAME: ${REDIS_USERNAME:-}
   REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+  REDIS_DB: ${REDIS_DB:-0}
+  REDIS_CACHE_DB: ${REDIS_CACHE_DB:-1}
+  # Optional dedicated Redis for queued jobs and Horizon (e.g. a noeviction
+  # instance). Unset values keep the main Redis connection.
+  REDIS_QUEUE_CONNECTION: ${REDIS_QUEUE_CONNECTION:-default}
+  REDIS_QUEUE_HOST: ${REDIS_QUEUE_HOST:-${REDIS_HOST}}
+  REDIS_QUEUE_PORT: ${REDIS_QUEUE_PORT:-${REDIS_PORT:-6379}}
+  REDIS_QUEUE_USERNAME: ${REDIS_QUEUE_USERNAME:-${REDIS_USERNAME:-}}
+  REDIS_QUEUE_PASSWORD: ${REDIS_QUEUE_PASSWORD:-${REDIS_PASSWORD:-}}
+  REDIS_QUEUE_DB: ${REDIS_QUEUE_DB:-${REDIS_DB:-0}}
   REDIS_CLIENT: phpredis
   CACHE_STORE: redis
   QUEUE_CONNECTION: redis

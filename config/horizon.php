@@ -9,7 +9,8 @@ return [
     'name'   => env('HORIZON_NAME'),
     'domain' => env('HORIZON_DOMAIN'),
     'path'   => env('HORIZON_PATH', 'horizon'),
-    'use'    => 'default',
+    // Keep Horizon metadata and supervisors on the same Redis as queued jobs.
+    'use'    => env('HORIZON_CONNECTION', env('REDIS_QUEUE_CONNECTION', 'default')),
     'prefix' => env(
         'HORIZON_PREFIX',
         Str::slug(env('APP_NAME', 'laravel'), '_').(env('APP_ENV') === 'e2e' ? '_e2e_horizon:' : '_horizon:')

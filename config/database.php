@@ -181,6 +181,18 @@ return [
             'database' => env('E2E_REDIS_CACHE_DB', env('REDIS_CACHE_DB', env('APP_ENV') === 'e2e' ? '3' : '1')),
         ],
 
+        'queue' => [
+            'url'      => env('REDIS_QUEUE_URL'),
+            'host'     => env('REDIS_QUEUE_HOST', env('REDIS_HOST', '127.0.0.1')),
+            'username' => env('REDIS_QUEUE_USERNAME', env('REDIS_USERNAME')),
+            'password' => env('REDIS_QUEUE_PASSWORD', env('REDIS_PASSWORD')),
+            'port'     => env('REDIS_QUEUE_PORT', env('REDIS_PORT', '6379')),
+            'database' => env(
+                'REDIS_QUEUE_DB',
+                env('E2E_REDIS_DB', env('REDIS_DB', env('APP_ENV') === 'e2e' ? '2' : '0'))
+            ),
+        ],
+
         'e2e_lock' => [
             'url'      => env('REDIS_URL'),
             'host'     => env('REDIS_HOST', '127.0.0.1'),
