@@ -45,6 +45,7 @@ describe('HomePageContentController', function (): void {
         $categories = Category::factory()->count(3)->create();
         $products   = Product::factory()->withDeliveryOptions()
             ->count(3)->create();
+        $categories[0]->products()->attach($products->take(2));
 
         // Create a MAIN_CATEGORIES block
         $categoryBlock = HomePageBlock::factory()->curatedList(
@@ -99,6 +100,9 @@ describe('HomePageContentController', function (): void {
         expect($categoryData['title'])->toBe('Main Categories')
             ->and($categoryData['type'])->toBe('MAIN_CATEGORIES')
             ->and(count($categoryData['content']['items']))->toBe(3);
+        $categoryItems = collect($categoryData['content']['items'])->keyBy('slug');
+        expect($categoryItems[$categories[0]->slug]['products_count'])->toBe(2)
+            ->and($categoryItems[$categories[1]->slug]['products_count'])->toBe(0);
 
         // Test individual product block
         $productResponse = getJson(route('api.v1.shop.home-page-blocks.show', ['homePageBlock' => $productBlock->id]));

@@ -91,6 +91,13 @@ final readonly class GetHomePageBlockAction
         $categories = $categoryIds->filter()->isNotEmpty()
             ? Category::whereIn('id', $categoryIds->unique()->values())
                 ->with('media')
+                ->withCount([
+                    'products' => fn ($query) => $query
+                        ->publishedAndVisible()
+                        ->hasPublishedDeliveryOption()
+                        ->publishedProductable()
+                        ->activeTerm(),
+                ])
                 ->get()
                 ->keyBy('id')
             : collect();
