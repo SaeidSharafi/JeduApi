@@ -12,6 +12,7 @@ use App\Enums\Product\ProductableEnum;
 use App\Enums\ProvisioningOutcomeStatusEnum;
 use App\Models\DigitalAsset;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -64,6 +65,26 @@ final readonly class ResolvedEnrollmentCourse
     public function productName(): ?string
     {
         return $this->deliveryOption?->product->name ?? $this->saved['name'] ?? null;
+    }
+
+    /** @return array{name: string, slug: string}|null */
+    public function category(): ?array
+    {
+        $product = $this->deliveryOption?->product;
+        if (! $product instanceof Product || ! $product->relationLoaded('categories')) {
+            return null;
+        }
+
+        $category = $product->categories->first(static fn ($category): bool => $category->parent_id === null);
+
+        if ($category === null) {
+            return null;
+        }
+
+        return [
+            'name' => $category->name,
+            'slug' => $category->slug,
+        ];
     }
 
     public function productableType(): ?ProductableEnum

@@ -36,7 +36,11 @@
                     },
                     "status": "published",
                     "productable_type": "course",
-                    "cover": null
+                    "cover": null,
+                    "category": {
+                        "name": "Programming",
+                        "slug": "programming"
+                    }
                 }
             }
         ],
@@ -71,5 +75,12 @@
         "to": 1,
         "total": 1
     },
-    "metadata": []
+    "metadata": {
+        "categories": [
+            {
+                "name": "Programming",
+                "slug": "programming"
+            }
+        ]
+    }
 }

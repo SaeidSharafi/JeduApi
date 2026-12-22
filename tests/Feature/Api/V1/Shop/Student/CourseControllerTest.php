@@ -8,6 +8,10 @@ use App\Enums\Product\DeliveryMethodEnum;
 use App\Enums\Product\FulfillmentTypeEnum;
 use App\Enums\Product\ProductableEnum;
 use App\Http\Controllers\Api\Shop\Student\CourseController;
+use App\Models\Category;
+use App\Models\Enrollment;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\ProductDeliveryOption;
 use App\Models\User;
@@ -112,6 +116,110 @@ it('should paginate results', function (): void {
         ->assertOk()
         ->assertJsonCount(1, 'data.data')
         ->assertJsonPath('data.total', 5);
+});
+
+it('filters by enrolled school slug and returns distinct own categories independent of pagination', function (): void {
+    $school             = Category::factory()->create(['name' => 'North School', 'slug' => 'north-school']);
+    $secondSchool       = Category::factory()->create(['name' => 'South School', 'slug' => 'south-school']);
+    $otherStudentSchool = Category::factory()->create(['name' => 'Other School', 'slug' => 'other-school']);
+
+    $createCategorizedEnrollment = function (User $user, Category $category): void {
+        $product = Product::factory()->withCourse()->create();
+        $product->categories()->attach($category->id);
+        $option = ProductDeliveryOption::factory()->create([
+            'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+            'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+            'product_id'       => $product->id,
+        ]);
+
+        createEnrollment($user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $option);
+    };
+
+    $createCategorizedEnrollment($this->user, $school);
+    $createCategorizedEnrollment($this->user, $school);
+    $createCategorizedEnrollment($this->user, $secondSchool);
+    $createCategorizedEnrollment(User::factory()->create(), $otherStudentSchool);
+
+    $order = Order::factory()->create([
+        'customer_id'            => $this->user->id,
+        'customer_email'         => $this->user->email,
+        'customer_phone'         => $this->user->phone,
+        'customer_first_name'    => $this->user->first_name,
+        'customer_last_name'     => $this->user->last_name,
+        'customer_snapshot_json' => $this->user->toArray(),
+    ]);
+    $orderItem = OrderItem::factory()->create([
+        'order_id'                   => $order->id,
+        'product_delivery_option_id' => null,
+        'name'                       => 'Historical Course',
+        'sku'                        => 'historical-course',
+        'product_data_snapshot_json' => ['historical_course' => [
+            'name'             => 'Historical Course',
+            'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE->value,
+            'fulfillment_type' => FulfillmentTypeEnum::ONLINE_SERVICE->value,
+        ]],
+    ]);
+    Enrollment::factory()->create([
+        'order_id'                   => $order->id,
+        'order_item_id'              => $orderItem->id,
+        'customer_id'                => $this->user->id,
+        'product_delivery_option_id' => null,
+        'enrollment_status'          => EnrollmentStatusEnum::ACTIVE,
+    ]);
+
+    $this->getJson(route('api.v1.shop.student.courses.index', [
+        'filter'   => ['category' => $school->slug],
+        'per_page' => 1,
+    ]))
+        ->assertOk()
+        ->assertJsonCount(1, 'data.data')
+        ->assertJsonPath('data.total', 2)
+        ->assertJsonPath('metadata.categories', [
+            ['name' => $school->name, 'slug' => $school->slug],
+            ['name' => $secondSchool->name, 'slug' => $secondSchool->slug],
+        ]);
+});
+
+it('returns the first root product category in course list and detail and null when uncategorized', function (): void {
+    $root  = Category::factory()->create(['name' => 'Root School', 'slug' => 'root-school']);
+    $child = Category::factory()->create([
+        'name'      => 'Child School',
+        'slug'      => 'child-school',
+        'parent_id' => $root->id,
+    ]);
+    $product = Product::factory()->withCourse()->create();
+    $product->categories()->attach([$root->id, $child->id]);
+    $option = ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => $product->id,
+    ]);
+    $enrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $option);
+
+    $this->getJson(route('api.v1.shop.student.courses.index'))
+        ->assertOk()
+        ->assertJsonPath('data.data.0.product.category', ['name' => $root->name, 'slug' => $root->slug]);
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $enrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.product.category', ['name' => $root->name, 'slug' => $root->slug]);
+
+    $uncategorizedProduct = Product::factory()->withCourse()->create();
+    $uncategorizedOption  = ProductDeliveryOption::factory()->create([
+        'delivery_method'  => DeliveryMethodEnum::LMS_MOODLE,
+        'fulfillment_type' => fulfillmentTypeFor(DeliveryMethodEnum::LMS_MOODLE),
+        'product_id'       => $uncategorizedProduct->id,
+    ]);
+    $uncategorizedEnrollment = createEnrollment($this->user, DeliveryMethodEnum::LMS_MOODLE, deliveryOption: $uncategorizedOption);
+
+    $this->getJson(route('api.v1.shop.student.courses.index'))
+        ->assertOk()
+        ->assertJsonPath('data.data', fn (array $items): bool => collect($items)
+            ->firstWhere('uuid', $uncategorizedEnrollment->uuid)['product']['category'] === null);
+
+    $this->getJson(route('api.v1.shop.student.courses.show', ['enrollment' => $uncategorizedEnrollment->uuid]))
+        ->assertOk()
+        ->assertJsonPath('data.product.category', null);
 });
 
 it('shows current user specific enrollment details', function (): void {

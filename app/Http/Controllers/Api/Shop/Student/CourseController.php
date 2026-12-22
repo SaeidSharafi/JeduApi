@@ -30,6 +30,7 @@ final class CourseController extends Controller
      *
      * @queryParam filter[fulfillment_type] string Filter by fulfillment type. Example: digital
      * @queryParam filter[name] string Filter by product name. Example: Course Name
+     * @queryParam filter[category] string Filter by enrolled school's root category slug. Example: programming
      * @queryParam page integer Page number for pagination. Example: 1
      * @queryParam per_page integer Number of results per page. Example: 15
      *
@@ -47,7 +48,10 @@ final class CourseController extends Controller
             request()->integer('per_page', config('app.page_size')),
         );
 
-        return apiResponse()->success(EnrollmentData::collect($enrollments));
+        return apiResponse()->success(
+            EnrollmentData::collect($enrollments),
+            metadata: ['categories' => $action->categoriesFor($user)],
+        );
     }
 
     /**
@@ -77,6 +81,9 @@ final class CourseController extends Controller
 
         $enrollment->loadMissing([
             'productDeliveryOption.product.productableWithAllRelations',
+            'productDeliveryOption.product.categories' => fn ($query) => $query
+                ->whereNull('categories.parent_id')
+                ->orderBy('categories.id'),
             'productDeliveryOption.teachers.media',
             'orderItem.vendor',
         ]);

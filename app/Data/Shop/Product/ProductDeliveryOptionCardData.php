@@ -30,6 +30,7 @@ final class ProductDeliveryOptionCardData extends Data
         public ?string $status = null,
         public ?string $productable_type = null,
         public ?array $cover = [],
+        public ?array $category = null,
 
     ) {}
 
@@ -70,6 +71,7 @@ final class ProductDeliveryOptionCardData extends Data
             status: $course->status(),
             productable_type: $course->productableType()?->value,
             cover: $course->cover(),
+            category: $course->category(),
         );
     }
 }
